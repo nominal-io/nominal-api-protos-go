@@ -72,6 +72,9 @@ type EventServiceClient interface {
 	//
 	// RIDs with no event, and events the caller cannot view, are omitted without an error. The order
 	// is not defined. GetEvents takes legacy UUIDs.
+	//
+	// Errors:
+	// - INVALID_ARGUMENT: a RID is malformed, or the request has more than 1000 RIDs.
 	BatchGetEvents(ctx context.Context, in *BatchGetEventsRequest, opts ...grpc.CallOption) (*BatchGetEventsResponse, error)
 	// Returns the events among the given RIDs that match a filter query on labels, properties, assets,
 	// times, origins, or other fields.
@@ -401,6 +404,9 @@ type EventServiceServer interface {
 	//
 	// RIDs with no event, and events the caller cannot view, are omitted without an error. The order
 	// is not defined. GetEvents takes legacy UUIDs.
+	//
+	// Errors:
+	// - INVALID_ARGUMENT: a RID is malformed, or the request has more than 1000 RIDs.
 	BatchGetEvents(context.Context, *BatchGetEventsRequest) (*BatchGetEventsResponse, error)
 	// Returns the events among the given RIDs that match a filter query on labels, properties, assets,
 	// times, origins, or other fields.

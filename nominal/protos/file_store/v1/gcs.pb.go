@@ -31,10 +31,14 @@ type GcsVirtualDriveConnectionDetails struct {
 	// Object-name prefix within the bucket, bounded to the GCS object-name limit (1024). Empty is allowed and means
 	// the bucket root.
 	Prefix string `protobuf:"bytes,2,opt,name=prefix,proto3" json:"prefix,omitempty"`
-	// Secret holding the Google service-account JSON used to read the bucket (scoped to object get/list).
+	// Secret holding the Google service-account JSON used to read the bucket (scoped to object get/list). Exactly one
+	// of this or workload_identity is set; empty means unset.
 	CredentialsSecretRid string `protobuf:"bytes,3,opt,name=credentials_secret_rid,json=credentialsSecretRid,proto3" json:"credentials_secret_rid,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// Reads the bucket through workload identity federation instead of a stored key. Fails with
+	// GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED on a deployment without federation.
+	WorkloadIdentity *GcpWorkloadIdentityCredentials `protobuf:"bytes,4,opt,name=workload_identity,json=workloadIdentity,proto3" json:"workload_identity,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GcsVirtualDriveConnectionDetails) Reset() {
@@ -86,6 +90,13 @@ func (x *GcsVirtualDriveConnectionDetails) GetCredentialsSecretRid() string {
 		return x.CredentialsSecretRid
 	}
 	return ""
+}
+
+func (x *GcsVirtualDriveConnectionDetails) GetWorkloadIdentity() *GcpWorkloadIdentityCredentials {
+	if x != nil {
+		return x.WorkloadIdentity
+	}
+	return nil
 }
 
 type GcsFileIdentity struct {
@@ -209,12 +220,15 @@ var File_nominal_protos_file_store_v1_gcs_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_file_store_v1_gcs_proto_rawDesc = "" +
 	"\n" +
-	"&nominal/protos/file_store/v1/gcs.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xcd\x01\n" +
+	"&nominal/protos/file_store/v1/gcs.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a8nominal/protos/file_store/v1/gcp_workload_identity.proto\x1a!nominal/protos/gen/v1/alias.proto\"\x80\x04\n" +
 	" GcsVirtualDriveConnectionDetails\x12)\n" +
 	"\x06bucket\x18\x01 \x01(\tB\x11\xbaH\x0er\f\x10\x03\x18\xde\x012\x05^\\S+$R\x06bucket\x12 \n" +
-	"\x06prefix\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\x06prefix\x12\\\n" +
-	"\x16credentials_secret_rid\x18\x03 \x01(\tB&\x9a\xb2\x1a\"\n" +
-	" io.nominal.secrets.api.SecretRidR\x14credentialsSecretRid\"f\n" +
+	"\x06prefix\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\x06prefix\x12k\n" +
+	"\x16credentials_secret_rid\x18\x03 \x01(\tB5\xbaH\fr\n" +
+	"\x18\x80\x042\x05^\\S*$\x9a\xb2\x1a\"\n" +
+	" io.nominal.secrets.api.SecretRidR\x14credentialsSecretRid\x12b\n" +
+	"\x11workload_identity\x18\x04 \x01(\v25.nominal.file_store.v1.GcpWorkloadIdentityCredentialsR\x10workloadIdentity:\xbd\x01\xbaH\xb9\x01\x1a\xb6\x01\n" +
+	"(gcs_virtual_drive.exactly_one_credential\x12Fexactly one of credentials_secret_rid or workload_identity must be set\x1aB(this.credentials_secret_rid != '') != has(this.workload_identity)\"f\n" +
 	"\x0fGcsFileIdentity\x12?\n" +
 	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
 	"\x1cio.nominal.api.rids.DriveRidR\bdriveRid\x12\x12\n" +
@@ -245,13 +259,15 @@ var file_nominal_protos_file_store_v1_gcs_proto_goTypes = []any{
 	(*GcsVirtualDriveConnectionDetails)(nil), // 0: nominal.file_store.v1.GcsVirtualDriveConnectionDetails
 	(*GcsFileIdentity)(nil),                  // 1: nominal.file_store.v1.GcsFileIdentity
 	(*GcsFileRevisionRef)(nil),               // 2: nominal.file_store.v1.GcsFileRevisionRef
+	(*GcpWorkloadIdentityCredentials)(nil),   // 3: nominal.file_store.v1.GcpWorkloadIdentityCredentials
 }
 var file_nominal_protos_file_store_v1_gcs_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: nominal.file_store.v1.GcsVirtualDriveConnectionDetails.workload_identity:type_name -> nominal.file_store.v1.GcpWorkloadIdentityCredentials
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_file_store_v1_gcs_proto_init() }
@@ -259,6 +275,7 @@ func file_nominal_protos_file_store_v1_gcs_proto_init() {
 	if File_nominal_protos_file_store_v1_gcs_proto != nil {
 		return
 	}
+	file_nominal_protos_file_store_v1_gcp_workload_identity_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

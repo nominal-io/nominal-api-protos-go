@@ -24,6 +24,56 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The order of file search results.
+type FileSearchOrder int32
+
+const (
+	// Same as FILE_SEARCH_ORDER_BEST_MATCH.
+	FileSearchOrder_FILE_SEARCH_ORDER_UNSPECIFIED FileSearchOrder = 0
+	// The server's estimate of how well each file matches. The order can depend on how many files match, and can
+	// change between releases.
+	FileSearchOrder_FILE_SEARCH_ORDER_BEST_MATCH FileSearchOrder = 1
+)
+
+// Enum value maps for FileSearchOrder.
+var (
+	FileSearchOrder_name = map[int32]string{
+		0: "FILE_SEARCH_ORDER_UNSPECIFIED",
+		1: "FILE_SEARCH_ORDER_BEST_MATCH",
+	}
+	FileSearchOrder_value = map[string]int32{
+		"FILE_SEARCH_ORDER_UNSPECIFIED": 0,
+		"FILE_SEARCH_ORDER_BEST_MATCH":  1,
+	}
+)
+
+func (x FileSearchOrder) Enum() *FileSearchOrder {
+	p := new(FileSearchOrder)
+	*p = x
+	return p
+}
+
+func (x FileSearchOrder) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FileSearchOrder) Descriptor() protoreflect.EnumDescriptor {
+	return file_nominal_protos_file_store_v1_files_proto_enumTypes[0].Descriptor()
+}
+
+func (FileSearchOrder) Type() protoreflect.EnumType {
+	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[0]
+}
+
+func (x FileSearchOrder) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FileSearchOrder.Descriptor instead.
+func (FileSearchOrder) EnumDescriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{0}
+}
+
 // What a batch of changes does when one of them fails.
 type FailurePolicy int32
 
@@ -63,11 +113,11 @@ func (x FailurePolicy) String() string {
 }
 
 func (FailurePolicy) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_file_store_v1_files_proto_enumTypes[0].Descriptor()
+	return file_nominal_protos_file_store_v1_files_proto_enumTypes[1].Descriptor()
 }
 
 func (FailurePolicy) Type() protoreflect.EnumType {
-	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[0]
+	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[1]
 }
 
 func (x FailurePolicy) Number() protoreflect.EnumNumber {
@@ -76,7 +126,7 @@ func (x FailurePolicy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FailurePolicy.Descriptor instead.
 func (FailurePolicy) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{0}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{1}
 }
 
 // Reading a file revision's bytes, whether already stored or materialized on demand.
@@ -120,11 +170,11 @@ func (x RevisionReadError) String() string {
 }
 
 func (RevisionReadError) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_file_store_v1_files_proto_enumTypes[1].Descriptor()
+	return file_nominal_protos_file_store_v1_files_proto_enumTypes[2].Descriptor()
 }
 
 func (RevisionReadError) Type() protoreflect.EnumType {
-	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[1]
+	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[2]
 }
 
 func (x RevisionReadError) Number() protoreflect.EnumNumber {
@@ -133,7 +183,7 @@ func (x RevisionReadError) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RevisionReadError.Descriptor instead.
 func (RevisionReadError) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{1}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{2}
 }
 
 // Applying a single file change. Reported per item on FileChangeFailure, and thrown for the whole
@@ -197,11 +247,11 @@ func (x FileChangeError) String() string {
 }
 
 func (FileChangeError) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_file_store_v1_files_proto_enumTypes[2].Descriptor()
+	return file_nominal_protos_file_store_v1_files_proto_enumTypes[3].Descriptor()
 }
 
 func (FileChangeError) Type() protoreflect.EnumType {
-	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[2]
+	return &file_nominal_protos_file_store_v1_files_proto_enumTypes[3]
 }
 
 func (x FileChangeError) Number() protoreflect.EnumNumber {
@@ -210,7 +260,7 @@ func (x FileChangeError) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FileChangeError.Descriptor instead.
 func (FileChangeError) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{2}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{3}
 }
 
 // References an object already uploaded to File Store storage, to be committed as a new revision.
@@ -392,13 +442,9 @@ func (*Destination_FileRevisionRid) isDestination_Target() {}
 
 // Multiple puts of the same object to the same destination reconcile. Each succeeds and returns the same file.
 type PutFile struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Object *UploadedObjectRef     `protobuf:"bytes,1,opt,name=object,proto3" json:"object,omitempty"`
-	// Ignored. The server reads the size from object storage.
-	//
-	// Deprecated: Marked as deprecated in nominal/protos/file_store/v1/files.proto.
-	SizeBytes     uint64       `protobuf:"varint,2,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	Destination   *Destination `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Object        *UploadedObjectRef     `protobuf:"bytes,1,opt,name=object,proto3" json:"object,omitempty"`
+	Destination   *Destination           `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -438,14 +484,6 @@ func (x *PutFile) GetObject() *UploadedObjectRef {
 		return x.Object
 	}
 	return nil
-}
-
-// Deprecated: Marked as deprecated in nominal/protos/file_store/v1/files.proto.
-func (x *PutFile) GetSizeBytes() uint64 {
-	if x != nil {
-		return x.SizeBytes
-	}
-	return 0
 }
 
 func (x *PutFile) GetDestination() *Destination {
@@ -1255,6 +1293,380 @@ func (x *ListFilesResponse) GetNextPageToken() string {
 	return ""
 }
 
+type SearchFilesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Query string                 `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	// Unset searches every drive in every workspace the caller can fully view.
+	Scope *SearchScope `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
+	// Searches only the files under this directory in each searched drive. Unset or empty searches whole drives. The
+	// directory matches regardless of case, so a sibling directory whose path differs only in case is searched too.
+	Directory *LogicalPath    `protobuf:"bytes,3,opt,name=directory,proto3,oneof" json:"directory,omitempty"`
+	Order     FileSearchOrder `protobuf:"varint,4,opt,name=order,proto3,enum=nominal.file_store.v1.FileSearchOrder" json:"order,omitempty"`
+	// Defaults to 100. Clamped to 1,000 if larger, and to 1 if non-positive.
+	PageSize      *int32  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3,oneof" json:"page_size,omitempty"`
+	PageToken     *string `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3,oneof" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchFilesRequest) Reset() {
+	*x = SearchFilesRequest{}
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchFilesRequest) ProtoMessage() {}
+
+func (x *SearchFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchFilesRequest.ProtoReflect.Descriptor instead.
+func (*SearchFilesRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SearchFilesRequest) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
+}
+
+func (x *SearchFilesRequest) GetScope() *SearchScope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *SearchFilesRequest) GetDirectory() *LogicalPath {
+	if x != nil {
+		return x.Directory
+	}
+	return nil
+}
+
+func (x *SearchFilesRequest) GetOrder() FileSearchOrder {
+	if x != nil {
+		return x.Order
+	}
+	return FileSearchOrder_FILE_SEARCH_ORDER_UNSPECIFIED
+}
+
+func (x *SearchFilesRequest) GetPageSize() int32 {
+	if x != nil && x.PageSize != nil {
+		return *x.PageSize
+	}
+	return 0
+}
+
+func (x *SearchFilesRequest) GetPageToken() string {
+	if x != nil && x.PageToken != nil {
+		return *x.PageToken
+	}
+	return ""
+}
+
+// Where a search looks. Only drives in workspaces the caller can fully view are searched, and only those the caller
+// can read files in.
+type SearchScope struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Scope:
+	//
+	//	*SearchScope_Workspaces
+	//	*SearchScope_Drives
+	Scope         isSearchScope_Scope `protobuf_oneof:"scope"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchScope) Reset() {
+	*x = SearchScope{}
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchScope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchScope) ProtoMessage() {}
+
+func (x *SearchScope) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchScope.ProtoReflect.Descriptor instead.
+func (*SearchScope) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *SearchScope) GetScope() isSearchScope_Scope {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
+}
+
+func (x *SearchScope) GetWorkspaces() *WorkspacesScope {
+	if x != nil {
+		if x, ok := x.Scope.(*SearchScope_Workspaces); ok {
+			return x.Workspaces
+		}
+	}
+	return nil
+}
+
+func (x *SearchScope) GetDrives() *DrivesScope {
+	if x != nil {
+		if x, ok := x.Scope.(*SearchScope_Drives); ok {
+			return x.Drives
+		}
+	}
+	return nil
+}
+
+type isSearchScope_Scope interface {
+	isSearchScope_Scope()
+}
+
+type SearchScope_Workspaces struct {
+	// Every drive in these workspaces.
+	Workspaces *WorkspacesScope `protobuf:"bytes,1,opt,name=workspaces,proto3,oneof"`
+}
+
+type SearchScope_Drives struct {
+	// Only these drives.
+	Drives *DrivesScope `protobuf:"bytes,2,opt,name=drives,proto3,oneof"`
+}
+
+func (*SearchScope_Workspaces) isSearchScope_Scope() {}
+
+func (*SearchScope_Drives) isSearchScope_Scope() {}
+
+type WorkspacesScope struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceRids []string               `protobuf:"bytes,1,rep,name=workspace_rids,json=workspaceRids,proto3" json:"workspace_rids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WorkspacesScope) Reset() {
+	*x = WorkspacesScope{}
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WorkspacesScope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WorkspacesScope) ProtoMessage() {}
+
+func (x *WorkspacesScope) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WorkspacesScope.ProtoReflect.Descriptor instead.
+func (*WorkspacesScope) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *WorkspacesScope) GetWorkspaceRids() []string {
+	if x != nil {
+		return x.WorkspaceRids
+	}
+	return nil
+}
+
+type DrivesScope struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DriveRids     []string               `protobuf:"bytes,1,rep,name=drive_rids,json=driveRids,proto3" json:"drive_rids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DrivesScope) Reset() {
+	*x = DrivesScope{}
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DrivesScope) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DrivesScope) ProtoMessage() {}
+
+func (x *DrivesScope) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DrivesScope.ProtoReflect.Descriptor instead.
+func (*DrivesScope) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *DrivesScope) GetDriveRids() []string {
+	if x != nil {
+		return x.DriveRids
+	}
+	return nil
+}
+
+type SearchFilesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The server may limit how many files one request looks through. When a search has many files to look through, a
+	// page can stop at that limit with fewer results than the page size, or none, even though later files match.
+	//
+	// A short or empty page is therefore not the end of the results. Searching again with next_page_token continues
+	// from the file where this page stopped. Files already looked through are not looked through again, so every
+	// request makes progress and repeated requests reach the end. The search is complete only when next_page_token is
+	// absent.
+	Results       []*FileSearchResult `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	NextPageToken *string             `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3,oneof" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchFilesResponse) Reset() {
+	*x = SearchFilesResponse{}
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchFilesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchFilesResponse) ProtoMessage() {}
+
+func (x *SearchFilesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchFilesResponse.ProtoReflect.Descriptor instead.
+func (*SearchFilesResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *SearchFilesResponse) GetResults() []*FileSearchResult {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+func (x *SearchFilesResponse) GetNextPageToken() string {
+	if x != nil && x.NextPageToken != nil {
+		return *x.NextPageToken
+	}
+	return ""
+}
+
+// A file that matched a search, and the drive that holds it.
+type FileSearchResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DriveRid      string                 `protobuf:"bytes,1,opt,name=drive_rid,json=driveRid,proto3" json:"drive_rid,omitempty"`
+	File          *LogicalFile           `protobuf:"bytes,2,opt,name=file,proto3" json:"file,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileSearchResult) Reset() {
+	*x = FileSearchResult{}
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileSearchResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileSearchResult) ProtoMessage() {}
+
+func (x *FileSearchResult) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileSearchResult.ProtoReflect.Descriptor instead.
+func (*FileSearchResult) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *FileSearchResult) GetDriveRid() string {
+	if x != nil {
+		return x.DriveRid
+	}
+	return ""
+}
+
+func (x *FileSearchResult) GetFile() *LogicalFile {
+	if x != nil {
+		return x.File
+	}
+	return nil
+}
+
 type ApplyFileChangesRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	DriveRid string                 `protobuf:"bytes,1,opt,name=drive_rid,json=driveRid,proto3" json:"drive_rid,omitempty"`
@@ -1270,7 +1682,7 @@ type ApplyFileChangesRequest struct {
 
 func (x *ApplyFileChangesRequest) Reset() {
 	*x = ApplyFileChangesRequest{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[17]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1282,7 +1694,7 @@ func (x *ApplyFileChangesRequest) String() string {
 func (*ApplyFileChangesRequest) ProtoMessage() {}
 
 func (x *ApplyFileChangesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[17]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1295,7 +1707,7 @@ func (x *ApplyFileChangesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyFileChangesRequest.ProtoReflect.Descriptor instead.
 func (*ApplyFileChangesRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ApplyFileChangesRequest) GetDriveRid() string {
@@ -1331,7 +1743,7 @@ type ApplyFileChangesResponse struct {
 
 func (x *ApplyFileChangesResponse) Reset() {
 	*x = ApplyFileChangesResponse{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[18]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1343,7 +1755,7 @@ func (x *ApplyFileChangesResponse) String() string {
 func (*ApplyFileChangesResponse) ProtoMessage() {}
 
 func (x *ApplyFileChangesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[18]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1356,7 +1768,7 @@ func (x *ApplyFileChangesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyFileChangesResponse.ProtoReflect.Descriptor instead.
 func (*ApplyFileChangesResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ApplyFileChangesResponse) GetResults() []*FileChangeResult {
@@ -1376,7 +1788,7 @@ type FileChangeSuccess struct {
 
 func (x *FileChangeSuccess) Reset() {
 	*x = FileChangeSuccess{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[19]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1388,7 +1800,7 @@ func (x *FileChangeSuccess) String() string {
 func (*FileChangeSuccess) ProtoMessage() {}
 
 func (x *FileChangeSuccess) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[19]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1401,7 +1813,7 @@ func (x *FileChangeSuccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChangeSuccess.ProtoReflect.Descriptor instead.
 func (*FileChangeSuccess) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *FileChangeSuccess) GetFile() *LogicalFile {
@@ -1427,7 +1839,7 @@ type MoveDirectorySuccess struct {
 
 func (x *MoveDirectorySuccess) Reset() {
 	*x = MoveDirectorySuccess{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1439,7 +1851,7 @@ func (x *MoveDirectorySuccess) String() string {
 func (*MoveDirectorySuccess) ProtoMessage() {}
 
 func (x *MoveDirectorySuccess) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1452,7 +1864,7 @@ func (x *MoveDirectorySuccess) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveDirectorySuccess.ProtoReflect.Descriptor instead.
 func (*MoveDirectorySuccess) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{26}
 }
 
 type FileChangeFailure struct {
@@ -1469,7 +1881,7 @@ type FileChangeFailure struct {
 
 func (x *FileChangeFailure) Reset() {
 	*x = FileChangeFailure{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1481,7 +1893,7 @@ func (x *FileChangeFailure) String() string {
 func (*FileChangeFailure) ProtoMessage() {}
 
 func (x *FileChangeFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1494,7 +1906,7 @@ func (x *FileChangeFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChangeFailure.ProtoReflect.Descriptor instead.
 func (*FileChangeFailure) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *FileChangeFailure) GetError() isFileChangeFailure_Error {
@@ -1559,7 +1971,7 @@ type FileChangeResult struct {
 
 func (x *FileChangeResult) Reset() {
 	*x = FileChangeResult{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1571,7 +1983,7 @@ func (x *FileChangeResult) String() string {
 func (*FileChangeResult) ProtoMessage() {}
 
 func (x *FileChangeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1584,7 +1996,7 @@ func (x *FileChangeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChangeResult.ProtoReflect.Descriptor instead.
 func (*FileChangeResult) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *FileChangeResult) GetResult() isFileChangeResult_Result {
@@ -1657,7 +2069,7 @@ type ListFileRevisionsRequest struct {
 
 func (x *ListFileRevisionsRequest) Reset() {
 	*x = ListFileRevisionsRequest{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1669,7 +2081,7 @@ func (x *ListFileRevisionsRequest) String() string {
 func (*ListFileRevisionsRequest) ProtoMessage() {}
 
 func (x *ListFileRevisionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1682,7 +2094,7 @@ func (x *ListFileRevisionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFileRevisionsRequest.ProtoReflect.Descriptor instead.
 func (*ListFileRevisionsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListFileRevisionsRequest) GetDriveRid() string {
@@ -1723,7 +2135,7 @@ type ListFileRevisionsResponse struct {
 
 func (x *ListFileRevisionsResponse) Reset() {
 	*x = ListFileRevisionsResponse{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[24]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1735,7 +2147,7 @@ func (x *ListFileRevisionsResponse) String() string {
 func (*ListFileRevisionsResponse) ProtoMessage() {}
 
 func (x *ListFileRevisionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[24]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1748,7 +2160,7 @@ func (x *ListFileRevisionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFileRevisionsResponse.ProtoReflect.Descriptor instead.
 func (*ListFileRevisionsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{24}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListFileRevisionsResponse) GetFileRevisions() []*ManagedFileRevision {
@@ -1774,7 +2186,7 @@ type PurgeFileRequest struct {
 
 func (x *PurgeFileRequest) Reset() {
 	*x = PurgeFileRequest{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[25]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1786,7 +2198,7 @@ func (x *PurgeFileRequest) String() string {
 func (*PurgeFileRequest) ProtoMessage() {}
 
 func (x *PurgeFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[25]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1799,7 +2211,7 @@ func (x *PurgeFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeFileRequest.ProtoReflect.Descriptor instead.
 func (*PurgeFileRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{25}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PurgeFileRequest) GetFileRevisionRid() string {
@@ -1817,7 +2229,7 @@ type PurgeFileResponse struct {
 
 func (x *PurgeFileResponse) Reset() {
 	*x = PurgeFileResponse{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[26]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1829,7 +2241,7 @@ func (x *PurgeFileResponse) String() string {
 func (*PurgeFileResponse) ProtoMessage() {}
 
 func (x *PurgeFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[26]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1842,7 +2254,7 @@ func (x *PurgeFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurgeFileResponse.ProtoReflect.Descriptor instead.
 func (*PurgeFileResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{26}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{32}
 }
 
 type GetDownloadUrlRequest struct {
@@ -1858,7 +2270,7 @@ type GetDownloadUrlRequest struct {
 
 func (x *GetDownloadUrlRequest) Reset() {
 	*x = GetDownloadUrlRequest{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[27]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1870,7 +2282,7 @@ func (x *GetDownloadUrlRequest) String() string {
 func (*GetDownloadUrlRequest) ProtoMessage() {}
 
 func (x *GetDownloadUrlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[27]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1883,7 +2295,7 @@ func (x *GetDownloadUrlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDownloadUrlRequest.ProtoReflect.Descriptor instead.
 func (*GetDownloadUrlRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{27}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetDownloadUrlRequest) GetRevision() isGetDownloadUrlRequest_Revision {
@@ -1940,7 +2352,7 @@ type GetDownloadUrlResponse struct {
 
 func (x *GetDownloadUrlResponse) Reset() {
 	*x = GetDownloadUrlResponse{}
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[28]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1952,7 +2364,7 @@ func (x *GetDownloadUrlResponse) String() string {
 func (*GetDownloadUrlResponse) ProtoMessage() {}
 
 func (x *GetDownloadUrlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[28]
+	mi := &file_nominal_protos_file_store_v1_files_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1965,7 +2377,7 @@ func (x *GetDownloadUrlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDownloadUrlResponse.ProtoReflect.Descriptor instead.
 func (*GetDownloadUrlResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{28}
+	return file_nominal_protos_file_store_v1_files_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetDownloadUrlResponse) GetUrl() string {
@@ -1990,12 +2402,11 @@ const file_nominal_protos_file_store_v1_files_proto_rawDesc = "" +
 	"\x04path\x18\x01 \x01(\v2!.nominal.file_store.v1.PathTargetH\x00R\x04path\x12\\\n" +
 	"\x11file_revision_rid\x18\x02 \x01(\tB.\x9a\xb2\x1a*\n" +
 	"(io.nominal.api.rids.DriveFileRevisionRidH\x00R\x0ffileRevisionRidB\b\n" +
-	"\x06target\"\xb4\x01\n" +
+	"\x06target\"\xa3\x01\n" +
 	"\aPutFile\x12@\n" +
-	"\x06object\x18\x01 \x01(\v2(.nominal.file_store.v1.UploadedObjectRefR\x06object\x12!\n" +
-	"\n" +
-	"size_bytes\x18\x02 \x01(\x04B\x02\x18\x01R\tsizeBytes\x12D\n" +
-	"\vdestination\x18\x03 \x01(\v2\".nominal.file_store.v1.DestinationR\vdestination\"\xb0\x01\n" +
+	"\x06object\x18\x01 \x01(\v2(.nominal.file_store.v1.UploadedObjectRefR\x06object\x12D\n" +
+	"\vdestination\x18\x03 \x01(\v2\".nominal.file_store.v1.DestinationR\vdestinationJ\x04\b\x02\x10\x03R\n" +
+	"size_bytes\"\xb0\x01\n" +
 	"\bMoveFile\x12^\n" +
 	"\x13source_revision_rid\x18\x01 \x01(\tB.\x9a\xb2\x1a*\n" +
 	"(io.nominal.api.rids.DriveFileRevisionRidR\x11sourceRevisionRid\x12D\n" +
@@ -2061,7 +2472,44 @@ const file_nominal_protos_file_store_v1_files_proto_rawDesc = "" +
 	"\aentries\x18\x01 \x03(\v2 .nominal.file_store.v1.FileEntryR\aentries\x12G\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tB\x1a\x9a\xb2\x1a\x16\n" +
 	"\x14io.nominal.api.TokenH\x00R\rnextPageToken\x88\x01\x01B\x12\n" +
-	"\x10_next_page_token\"\xe4\x01\n" +
+	"\x10_next_page_token\"\x8c\x03\n" +
+	"\x12SearchFilesRequest\x12 \n" +
+	"\x05query\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x05query\x128\n" +
+	"\x05scope\x18\x02 \x01(\v2\".nominal.file_store.v1.SearchScopeR\x05scope\x12E\n" +
+	"\tdirectory\x18\x03 \x01(\v2\".nominal.file_store.v1.LogicalPathH\x00R\tdirectory\x88\x01\x01\x12F\n" +
+	"\x05order\x18\x04 \x01(\x0e2&.nominal.file_store.v1.FileSearchOrderB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05order\x12 \n" +
+	"\tpage_size\x18\x05 \x01(\x05H\x01R\bpageSize\x88\x01\x01\x12>\n" +
+	"\n" +
+	"page_token\x18\x06 \x01(\tB\x1a\x9a\xb2\x1a\x16\n" +
+	"\x14io.nominal.api.TokenH\x02R\tpageToken\x88\x01\x01B\f\n" +
+	"\n" +
+	"_directoryB\f\n" +
+	"\n" +
+	"_page_sizeB\r\n" +
+	"\v_page_token\"\xa5\x01\n" +
+	"\vSearchScope\x12H\n" +
+	"\n" +
+	"workspaces\x18\x01 \x01(\v2&.nominal.file_store.v1.WorkspacesScopeH\x00R\n" +
+	"workspaces\x12<\n" +
+	"\x06drives\x18\x02 \x01(\v2\".nominal.file_store.v1.DrivesScopeH\x00R\x06drivesB\x0e\n" +
+	"\x05scope\x12\x05\xbaH\x02\b\x01\"t\n" +
+	"\x0fWorkspacesScope\x12a\n" +
+	"\x0eworkspace_rids\x18\x01 \x03(\tB:\xbaH\x11\x92\x01\x0e\b\x01\x10\xe8\a\x18\x01\"\x05r\x03\x18\x80\x02\x9a\xb2\x1a\"\n" +
+	" io.nominal.api.rids.WorkspaceRidR\rworkspaceRids\"d\n" +
+	"\vDrivesScope\x12U\n" +
+	"\n" +
+	"drive_rids\x18\x01 \x03(\tB6\xbaH\x11\x92\x01\x0e\b\x01\x10\xe8\a\x18\x01\"\x05r\x03\x18\x80\x02\x9a\xb2\x1a\x1e\n" +
+	"\x1cio.nominal.api.rids.DriveRidR\tdriveRids\"\xb5\x01\n" +
+	"\x13SearchFilesResponse\x12A\n" +
+	"\aresults\x18\x01 \x03(\v2'.nominal.file_store.v1.FileSearchResultR\aresults\x12G\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tB\x1a\x9a\xb2\x1a\x16\n" +
+	"\x14io.nominal.api.TokenH\x00R\rnextPageToken\x88\x01\x01B\x12\n" +
+	"\x10_next_page_token\"\x8b\x01\n" +
+	"\x10FileSearchResult\x12?\n" +
+	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
+	"\x1cio.nominal.api.rids.DriveRidR\bdriveRid\x126\n" +
+	"\x04file\x18\x02 \x01(\v2\".nominal.file_store.v1.LogicalFileR\x04file\"\xe4\x01\n" +
 	"\x17ApplyFileChangesRequest\x12?\n" +
 	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
 	"\x1cio.nominal.api.rids.DriveRidR\bdriveRid\x12;\n" +
@@ -2111,7 +2559,10 @@ const file_nominal_protos_file_store_v1_files_proto_rawDesc = "" +
 	"source_ref\x18\x02 \x01(\v2&.nominal.file_store.v1.FileRevisionRefH\x00R\tsourceRefB\x11\n" +
 	"\brevision\x12\x05\xbaH\x02\b\x01\"*\n" +
 	"\x16GetDownloadUrlResponse\x12\x10\n" +
-	"\x03url\x18\x01 \x01(\tR\x03url*f\n" +
+	"\x03url\x18\x01 \x01(\tR\x03url*V\n" +
+	"\x0fFileSearchOrder\x12!\n" +
+	"\x1dFILE_SEARCH_ORDER_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cFILE_SEARCH_ORDER_BEST_MATCH\x10\x01*f\n" +
 	"\rFailurePolicy\x12\x1e\n" +
 	"\x1aFAILURE_POLICY_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17FAILURE_POLICY_CONTINUE\x10\x01\x12\x18\n" +
@@ -2139,17 +2590,17 @@ const file_nominal_protos_file_store_v1_files_proto_rawDesc = "" +
 	"\x1fFILE_CHANGE_ERROR_BATCH_FAILURE\x10\a\x1aE\xb2\xb2\x1aA\n" +
 	"\aABORTED\x126Not applied because another change in the batch failed\x12`\n" +
 	" FILE_CHANGE_ERROR_TOO_MANY_PATHS\x10\b\x1a:\xb2\xb2\x1a6\n" +
-	"\x12RESOURCE_EXHAUSTED\x12 Too many distinct paths affected2\x92\n" +
-	"\n" +
+	"\x12RESOURCE_EXHAUSTED\x12 Too many distinct paths affected2\xd2\v\n" +
 	"\fFilesService\x12}\n" +
 	"\aGetFile\x12%.nominal.file_store.v1.GetFileRequest\x1a&.nominal.file_store.v1.GetFileResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/file-store/v1/files/get\x12\xa7\x01\n" +
 	"\x11GetFileByIdentity\x12/.nominal.file_store.v1.GetFileByIdentityRequest\x1a0.nominal.file_store.v1.GetFileByIdentityResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/file-store/v1/files/get-by-identity\x12\xa5\x01\n" +
 	"\x13ResolveFileRevision\x121.nominal.file_store.v1.ResolveFileRevisionRequest\x1a2.nominal.file_store.v1.ResolveFileRevisionResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/file-store/v1/files/resolve\x12\x8f\x01\n" +
-	"\tListFiles\x12'.nominal.file_store.v1.ListFilesRequest\x1a(.nominal.file_store.v1.ListFilesResponse\"/\x82\xd3\xe4\x93\x02)\x12'/file-store/v1/drives/{drive_rid}/files\x12\xa2\x01\n" +
+	"\tListFiles\x12'.nominal.file_store.v1.ListFilesRequest\x1a(.nominal.file_store.v1.ListFilesResponse\"/\x82\xd3\xe4\x93\x02)\x12'/file-store/v1/drives/{drive_rid}/files\x12\x8c\x01\n" +
+	"\vSearchFiles\x12).nominal.file_store.v1.SearchFilesRequest\x1a*.nominal.file_store.v1.SearchFilesResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/file-store/v1/files/search\x12\xa2\x01\n" +
 	"\x10ApplyFileChanges\x12..nominal.file_store.v1.ApplyFileChangesRequest\x1a/.nominal.file_store.v1.ApplyFileChangesResponse\"-\x82\xd3\xe4\x93\x02':\x01*\"\"/file-store/v1/files/apply-changes\x12\xa5\x01\n" +
 	"\x11ListFileRevisions\x12/.nominal.file_store.v1.ListFileRevisionsRequest\x1a0.nominal.file_store.v1.ListFileRevisionsResponse\"-\x82\xd3\xe4\x93\x02':\x01*\"\"/file-store/v1/file-revisions/list\x12\x99\x01\n" +
-	"\tPurgeFile\x12'.nominal.file_store.v1.PurgeFileRequest\x1a(.nominal.file_store.v1.PurgeFileResponse\"9\x82\xd3\xe4\x93\x023*1/file-store/v1/file-revisions/{file_revision_rid}\x12\xb5\x01\n" +
-	"\x0eGetDownloadUrl\x12,.nominal.file_store.v1.GetDownloadUrlRequest\x1a-.nominal.file_store.v1.GetDownloadUrlResponse\"F\x82\xd3\xe4\x93\x02@\x12>/file-store/v1/file-revisions/{file_revision_rid}/download-urlB\xf0\x01\n" +
+	"\tPurgeFile\x12'.nominal.file_store.v1.PurgeFileRequest\x1a(.nominal.file_store.v1.PurgeFileResponse\"9\x82\xd3\xe4\x93\x023*1/file-store/v1/file-revisions/{file_revision_rid}\x12\xe6\x01\n" +
+	"\x0eGetDownloadUrl\x12,.nominal.file_store.v1.GetDownloadUrlRequest\x1a-.nominal.file_store.v1.GetDownloadUrlResponse\"w\x82\xd3\xe4\x93\x02qZ/:\x01*\"*/file-store/v1/file-revisions/download-url\x12>/file-store/v1/file-revisions/{file_revision_rid}/download-urlB\xf0\x01\n" +
 	"\x19com.nominal.file_store.v1B\n" +
 	"FilesProtoP\x01ZUgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/file_store/v1;file_storev1\xa2\x02\x03NFX\xaa\x02\x14Nominal.FileStore.V1\xca\x02\x14Nominal\\FileStore\\V1\xe2\x02 Nominal\\FileStore\\V1\\GPBMetadata\xea\x02\x16Nominal::FileStore::V1b\x06proto3"
 
@@ -2165,105 +2616,121 @@ func file_nominal_protos_file_store_v1_files_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_file_store_v1_files_proto_rawDescData
 }
 
-var file_nominal_protos_file_store_v1_files_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_nominal_protos_file_store_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_nominal_protos_file_store_v1_files_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_nominal_protos_file_store_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_nominal_protos_file_store_v1_files_proto_goTypes = []any{
-	(FailurePolicy)(0),                  // 0: nominal.file_store.v1.FailurePolicy
-	(RevisionReadError)(0),              // 1: nominal.file_store.v1.RevisionReadError
-	(FileChangeError)(0),                // 2: nominal.file_store.v1.FileChangeError
-	(*UploadedObjectRef)(nil),           // 3: nominal.file_store.v1.UploadedObjectRef
-	(*PathTarget)(nil),                  // 4: nominal.file_store.v1.PathTarget
-	(*Destination)(nil),                 // 5: nominal.file_store.v1.Destination
-	(*PutFile)(nil),                     // 6: nominal.file_store.v1.PutFile
-	(*MoveFile)(nil),                    // 7: nominal.file_store.v1.MoveFile
-	(*RemoveFile)(nil),                  // 8: nominal.file_store.v1.RemoveFile
-	(*RestoreFile)(nil),                 // 9: nominal.file_store.v1.RestoreFile
-	(*MoveDirectory)(nil),               // 10: nominal.file_store.v1.MoveDirectory
-	(*FileChange)(nil),                  // 11: nominal.file_store.v1.FileChange
-	(*GetFileRequest)(nil),              // 12: nominal.file_store.v1.GetFileRequest
-	(*GetFileByIdentityRequest)(nil),    // 13: nominal.file_store.v1.GetFileByIdentityRequest
-	(*GetFileResponse)(nil),             // 14: nominal.file_store.v1.GetFileResponse
-	(*GetFileByIdentityResponse)(nil),   // 15: nominal.file_store.v1.GetFileByIdentityResponse
-	(*ResolveFileRevisionRequest)(nil),  // 16: nominal.file_store.v1.ResolveFileRevisionRequest
-	(*ResolveFileRevisionResponse)(nil), // 17: nominal.file_store.v1.ResolveFileRevisionResponse
-	(*ListFilesRequest)(nil),            // 18: nominal.file_store.v1.ListFilesRequest
-	(*ListFilesResponse)(nil),           // 19: nominal.file_store.v1.ListFilesResponse
-	(*ApplyFileChangesRequest)(nil),     // 20: nominal.file_store.v1.ApplyFileChangesRequest
-	(*ApplyFileChangesResponse)(nil),    // 21: nominal.file_store.v1.ApplyFileChangesResponse
-	(*FileChangeSuccess)(nil),           // 22: nominal.file_store.v1.FileChangeSuccess
-	(*MoveDirectorySuccess)(nil),        // 23: nominal.file_store.v1.MoveDirectorySuccess
-	(*FileChangeFailure)(nil),           // 24: nominal.file_store.v1.FileChangeFailure
-	(*FileChangeResult)(nil),            // 25: nominal.file_store.v1.FileChangeResult
-	(*ListFileRevisionsRequest)(nil),    // 26: nominal.file_store.v1.ListFileRevisionsRequest
-	(*ListFileRevisionsResponse)(nil),   // 27: nominal.file_store.v1.ListFileRevisionsResponse
-	(*PurgeFileRequest)(nil),            // 28: nominal.file_store.v1.PurgeFileRequest
-	(*PurgeFileResponse)(nil),           // 29: nominal.file_store.v1.PurgeFileResponse
-	(*GetDownloadUrlRequest)(nil),       // 30: nominal.file_store.v1.GetDownloadUrlRequest
-	(*GetDownloadUrlResponse)(nil),      // 31: nominal.file_store.v1.GetDownloadUrlResponse
-	(*LogicalPath)(nil),                 // 32: nominal.file_store.v1.LogicalPath
-	(*LogicalFileIdentity)(nil),         // 33: nominal.file_store.v1.LogicalFileIdentity
-	(*LogicalFile)(nil),                 // 34: nominal.file_store.v1.LogicalFile
-	(*FileRevisionRef)(nil),             // 35: nominal.file_store.v1.FileRevisionRef
-	(*FileRevision)(nil),                // 36: nominal.file_store.v1.FileRevision
-	(*FileEntry)(nil),                   // 37: nominal.file_store.v1.FileEntry
-	(*ManagedFileRevision)(nil),         // 38: nominal.file_store.v1.ManagedFileRevision
-	(FileStoreCommonError)(0),           // 39: nominal.file_store.v1.FileStoreCommonError
+	(FileSearchOrder)(0),                // 0: nominal.file_store.v1.FileSearchOrder
+	(FailurePolicy)(0),                  // 1: nominal.file_store.v1.FailurePolicy
+	(RevisionReadError)(0),              // 2: nominal.file_store.v1.RevisionReadError
+	(FileChangeError)(0),                // 3: nominal.file_store.v1.FileChangeError
+	(*UploadedObjectRef)(nil),           // 4: nominal.file_store.v1.UploadedObjectRef
+	(*PathTarget)(nil),                  // 5: nominal.file_store.v1.PathTarget
+	(*Destination)(nil),                 // 6: nominal.file_store.v1.Destination
+	(*PutFile)(nil),                     // 7: nominal.file_store.v1.PutFile
+	(*MoveFile)(nil),                    // 8: nominal.file_store.v1.MoveFile
+	(*RemoveFile)(nil),                  // 9: nominal.file_store.v1.RemoveFile
+	(*RestoreFile)(nil),                 // 10: nominal.file_store.v1.RestoreFile
+	(*MoveDirectory)(nil),               // 11: nominal.file_store.v1.MoveDirectory
+	(*FileChange)(nil),                  // 12: nominal.file_store.v1.FileChange
+	(*GetFileRequest)(nil),              // 13: nominal.file_store.v1.GetFileRequest
+	(*GetFileByIdentityRequest)(nil),    // 14: nominal.file_store.v1.GetFileByIdentityRequest
+	(*GetFileResponse)(nil),             // 15: nominal.file_store.v1.GetFileResponse
+	(*GetFileByIdentityResponse)(nil),   // 16: nominal.file_store.v1.GetFileByIdentityResponse
+	(*ResolveFileRevisionRequest)(nil),  // 17: nominal.file_store.v1.ResolveFileRevisionRequest
+	(*ResolveFileRevisionResponse)(nil), // 18: nominal.file_store.v1.ResolveFileRevisionResponse
+	(*ListFilesRequest)(nil),            // 19: nominal.file_store.v1.ListFilesRequest
+	(*ListFilesResponse)(nil),           // 20: nominal.file_store.v1.ListFilesResponse
+	(*SearchFilesRequest)(nil),          // 21: nominal.file_store.v1.SearchFilesRequest
+	(*SearchScope)(nil),                 // 22: nominal.file_store.v1.SearchScope
+	(*WorkspacesScope)(nil),             // 23: nominal.file_store.v1.WorkspacesScope
+	(*DrivesScope)(nil),                 // 24: nominal.file_store.v1.DrivesScope
+	(*SearchFilesResponse)(nil),         // 25: nominal.file_store.v1.SearchFilesResponse
+	(*FileSearchResult)(nil),            // 26: nominal.file_store.v1.FileSearchResult
+	(*ApplyFileChangesRequest)(nil),     // 27: nominal.file_store.v1.ApplyFileChangesRequest
+	(*ApplyFileChangesResponse)(nil),    // 28: nominal.file_store.v1.ApplyFileChangesResponse
+	(*FileChangeSuccess)(nil),           // 29: nominal.file_store.v1.FileChangeSuccess
+	(*MoveDirectorySuccess)(nil),        // 30: nominal.file_store.v1.MoveDirectorySuccess
+	(*FileChangeFailure)(nil),           // 31: nominal.file_store.v1.FileChangeFailure
+	(*FileChangeResult)(nil),            // 32: nominal.file_store.v1.FileChangeResult
+	(*ListFileRevisionsRequest)(nil),    // 33: nominal.file_store.v1.ListFileRevisionsRequest
+	(*ListFileRevisionsResponse)(nil),   // 34: nominal.file_store.v1.ListFileRevisionsResponse
+	(*PurgeFileRequest)(nil),            // 35: nominal.file_store.v1.PurgeFileRequest
+	(*PurgeFileResponse)(nil),           // 36: nominal.file_store.v1.PurgeFileResponse
+	(*GetDownloadUrlRequest)(nil),       // 37: nominal.file_store.v1.GetDownloadUrlRequest
+	(*GetDownloadUrlResponse)(nil),      // 38: nominal.file_store.v1.GetDownloadUrlResponse
+	(*LogicalPath)(nil),                 // 39: nominal.file_store.v1.LogicalPath
+	(*LogicalFileIdentity)(nil),         // 40: nominal.file_store.v1.LogicalFileIdentity
+	(*LogicalFile)(nil),                 // 41: nominal.file_store.v1.LogicalFile
+	(*FileRevisionRef)(nil),             // 42: nominal.file_store.v1.FileRevisionRef
+	(*FileRevision)(nil),                // 43: nominal.file_store.v1.FileRevision
+	(*FileEntry)(nil),                   // 44: nominal.file_store.v1.FileEntry
+	(*ManagedFileRevision)(nil),         // 45: nominal.file_store.v1.ManagedFileRevision
+	(FileStoreCommonError)(0),           // 46: nominal.file_store.v1.FileStoreCommonError
 }
 var file_nominal_protos_file_store_v1_files_proto_depIdxs = []int32{
-	32, // 0: nominal.file_store.v1.PathTarget.path:type_name -> nominal.file_store.v1.LogicalPath
-	4,  // 1: nominal.file_store.v1.Destination.path:type_name -> nominal.file_store.v1.PathTarget
-	3,  // 2: nominal.file_store.v1.PutFile.object:type_name -> nominal.file_store.v1.UploadedObjectRef
-	5,  // 3: nominal.file_store.v1.PutFile.destination:type_name -> nominal.file_store.v1.Destination
-	5,  // 4: nominal.file_store.v1.MoveFile.destination:type_name -> nominal.file_store.v1.Destination
-	5,  // 5: nominal.file_store.v1.RestoreFile.destination:type_name -> nominal.file_store.v1.Destination
-	32, // 6: nominal.file_store.v1.MoveDirectory.from:type_name -> nominal.file_store.v1.LogicalPath
-	32, // 7: nominal.file_store.v1.MoveDirectory.to:type_name -> nominal.file_store.v1.LogicalPath
-	6,  // 8: nominal.file_store.v1.FileChange.put:type_name -> nominal.file_store.v1.PutFile
-	7,  // 9: nominal.file_store.v1.FileChange.move:type_name -> nominal.file_store.v1.MoveFile
-	8,  // 10: nominal.file_store.v1.FileChange.remove:type_name -> nominal.file_store.v1.RemoveFile
-	9,  // 11: nominal.file_store.v1.FileChange.restore:type_name -> nominal.file_store.v1.RestoreFile
-	10, // 12: nominal.file_store.v1.FileChange.move_directory:type_name -> nominal.file_store.v1.MoveDirectory
-	32, // 13: nominal.file_store.v1.GetFileRequest.path:type_name -> nominal.file_store.v1.LogicalPath
-	33, // 14: nominal.file_store.v1.GetFileByIdentityRequest.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
-	34, // 15: nominal.file_store.v1.GetFileResponse.file:type_name -> nominal.file_store.v1.LogicalFile
-	34, // 16: nominal.file_store.v1.GetFileByIdentityResponse.file:type_name -> nominal.file_store.v1.LogicalFile
-	35, // 17: nominal.file_store.v1.ResolveFileRevisionRequest.source_ref:type_name -> nominal.file_store.v1.FileRevisionRef
-	36, // 18: nominal.file_store.v1.ResolveFileRevisionResponse.file_revision:type_name -> nominal.file_store.v1.FileRevision
-	32, // 19: nominal.file_store.v1.ListFilesRequest.parent_path:type_name -> nominal.file_store.v1.LogicalPath
-	37, // 20: nominal.file_store.v1.ListFilesResponse.entries:type_name -> nominal.file_store.v1.FileEntry
-	11, // 21: nominal.file_store.v1.ApplyFileChangesRequest.changes:type_name -> nominal.file_store.v1.FileChange
-	0,  // 22: nominal.file_store.v1.ApplyFileChangesRequest.failure_policy:type_name -> nominal.file_store.v1.FailurePolicy
-	25, // 23: nominal.file_store.v1.ApplyFileChangesResponse.results:type_name -> nominal.file_store.v1.FileChangeResult
-	34, // 24: nominal.file_store.v1.FileChangeSuccess.file:type_name -> nominal.file_store.v1.LogicalFile
-	38, // 25: nominal.file_store.v1.FileChangeSuccess.file_revision:type_name -> nominal.file_store.v1.ManagedFileRevision
-	39, // 26: nominal.file_store.v1.FileChangeFailure.common:type_name -> nominal.file_store.v1.FileStoreCommonError
-	2,  // 27: nominal.file_store.v1.FileChangeFailure.change:type_name -> nominal.file_store.v1.FileChangeError
-	22, // 28: nominal.file_store.v1.FileChangeResult.success:type_name -> nominal.file_store.v1.FileChangeSuccess
-	24, // 29: nominal.file_store.v1.FileChangeResult.failure:type_name -> nominal.file_store.v1.FileChangeFailure
-	23, // 30: nominal.file_store.v1.FileChangeResult.directory_moved:type_name -> nominal.file_store.v1.MoveDirectorySuccess
-	38, // 31: nominal.file_store.v1.ListFileRevisionsResponse.file_revisions:type_name -> nominal.file_store.v1.ManagedFileRevision
-	35, // 32: nominal.file_store.v1.GetDownloadUrlRequest.source_ref:type_name -> nominal.file_store.v1.FileRevisionRef
-	12, // 33: nominal.file_store.v1.FilesService.GetFile:input_type -> nominal.file_store.v1.GetFileRequest
-	13, // 34: nominal.file_store.v1.FilesService.GetFileByIdentity:input_type -> nominal.file_store.v1.GetFileByIdentityRequest
-	16, // 35: nominal.file_store.v1.FilesService.ResolveFileRevision:input_type -> nominal.file_store.v1.ResolveFileRevisionRequest
-	18, // 36: nominal.file_store.v1.FilesService.ListFiles:input_type -> nominal.file_store.v1.ListFilesRequest
-	20, // 37: nominal.file_store.v1.FilesService.ApplyFileChanges:input_type -> nominal.file_store.v1.ApplyFileChangesRequest
-	26, // 38: nominal.file_store.v1.FilesService.ListFileRevisions:input_type -> nominal.file_store.v1.ListFileRevisionsRequest
-	28, // 39: nominal.file_store.v1.FilesService.PurgeFile:input_type -> nominal.file_store.v1.PurgeFileRequest
-	30, // 40: nominal.file_store.v1.FilesService.GetDownloadUrl:input_type -> nominal.file_store.v1.GetDownloadUrlRequest
-	14, // 41: nominal.file_store.v1.FilesService.GetFile:output_type -> nominal.file_store.v1.GetFileResponse
-	15, // 42: nominal.file_store.v1.FilesService.GetFileByIdentity:output_type -> nominal.file_store.v1.GetFileByIdentityResponse
-	17, // 43: nominal.file_store.v1.FilesService.ResolveFileRevision:output_type -> nominal.file_store.v1.ResolveFileRevisionResponse
-	19, // 44: nominal.file_store.v1.FilesService.ListFiles:output_type -> nominal.file_store.v1.ListFilesResponse
-	21, // 45: nominal.file_store.v1.FilesService.ApplyFileChanges:output_type -> nominal.file_store.v1.ApplyFileChangesResponse
-	27, // 46: nominal.file_store.v1.FilesService.ListFileRevisions:output_type -> nominal.file_store.v1.ListFileRevisionsResponse
-	29, // 47: nominal.file_store.v1.FilesService.PurgeFile:output_type -> nominal.file_store.v1.PurgeFileResponse
-	31, // 48: nominal.file_store.v1.FilesService.GetDownloadUrl:output_type -> nominal.file_store.v1.GetDownloadUrlResponse
-	41, // [41:49] is the sub-list for method output_type
-	33, // [33:41] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	39, // 0: nominal.file_store.v1.PathTarget.path:type_name -> nominal.file_store.v1.LogicalPath
+	5,  // 1: nominal.file_store.v1.Destination.path:type_name -> nominal.file_store.v1.PathTarget
+	4,  // 2: nominal.file_store.v1.PutFile.object:type_name -> nominal.file_store.v1.UploadedObjectRef
+	6,  // 3: nominal.file_store.v1.PutFile.destination:type_name -> nominal.file_store.v1.Destination
+	6,  // 4: nominal.file_store.v1.MoveFile.destination:type_name -> nominal.file_store.v1.Destination
+	6,  // 5: nominal.file_store.v1.RestoreFile.destination:type_name -> nominal.file_store.v1.Destination
+	39, // 6: nominal.file_store.v1.MoveDirectory.from:type_name -> nominal.file_store.v1.LogicalPath
+	39, // 7: nominal.file_store.v1.MoveDirectory.to:type_name -> nominal.file_store.v1.LogicalPath
+	7,  // 8: nominal.file_store.v1.FileChange.put:type_name -> nominal.file_store.v1.PutFile
+	8,  // 9: nominal.file_store.v1.FileChange.move:type_name -> nominal.file_store.v1.MoveFile
+	9,  // 10: nominal.file_store.v1.FileChange.remove:type_name -> nominal.file_store.v1.RemoveFile
+	10, // 11: nominal.file_store.v1.FileChange.restore:type_name -> nominal.file_store.v1.RestoreFile
+	11, // 12: nominal.file_store.v1.FileChange.move_directory:type_name -> nominal.file_store.v1.MoveDirectory
+	39, // 13: nominal.file_store.v1.GetFileRequest.path:type_name -> nominal.file_store.v1.LogicalPath
+	40, // 14: nominal.file_store.v1.GetFileByIdentityRequest.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
+	41, // 15: nominal.file_store.v1.GetFileResponse.file:type_name -> nominal.file_store.v1.LogicalFile
+	41, // 16: nominal.file_store.v1.GetFileByIdentityResponse.file:type_name -> nominal.file_store.v1.LogicalFile
+	42, // 17: nominal.file_store.v1.ResolveFileRevisionRequest.source_ref:type_name -> nominal.file_store.v1.FileRevisionRef
+	43, // 18: nominal.file_store.v1.ResolveFileRevisionResponse.file_revision:type_name -> nominal.file_store.v1.FileRevision
+	39, // 19: nominal.file_store.v1.ListFilesRequest.parent_path:type_name -> nominal.file_store.v1.LogicalPath
+	44, // 20: nominal.file_store.v1.ListFilesResponse.entries:type_name -> nominal.file_store.v1.FileEntry
+	22, // 21: nominal.file_store.v1.SearchFilesRequest.scope:type_name -> nominal.file_store.v1.SearchScope
+	39, // 22: nominal.file_store.v1.SearchFilesRequest.directory:type_name -> nominal.file_store.v1.LogicalPath
+	0,  // 23: nominal.file_store.v1.SearchFilesRequest.order:type_name -> nominal.file_store.v1.FileSearchOrder
+	23, // 24: nominal.file_store.v1.SearchScope.workspaces:type_name -> nominal.file_store.v1.WorkspacesScope
+	24, // 25: nominal.file_store.v1.SearchScope.drives:type_name -> nominal.file_store.v1.DrivesScope
+	26, // 26: nominal.file_store.v1.SearchFilesResponse.results:type_name -> nominal.file_store.v1.FileSearchResult
+	41, // 27: nominal.file_store.v1.FileSearchResult.file:type_name -> nominal.file_store.v1.LogicalFile
+	12, // 28: nominal.file_store.v1.ApplyFileChangesRequest.changes:type_name -> nominal.file_store.v1.FileChange
+	1,  // 29: nominal.file_store.v1.ApplyFileChangesRequest.failure_policy:type_name -> nominal.file_store.v1.FailurePolicy
+	32, // 30: nominal.file_store.v1.ApplyFileChangesResponse.results:type_name -> nominal.file_store.v1.FileChangeResult
+	41, // 31: nominal.file_store.v1.FileChangeSuccess.file:type_name -> nominal.file_store.v1.LogicalFile
+	45, // 32: nominal.file_store.v1.FileChangeSuccess.file_revision:type_name -> nominal.file_store.v1.ManagedFileRevision
+	46, // 33: nominal.file_store.v1.FileChangeFailure.common:type_name -> nominal.file_store.v1.FileStoreCommonError
+	3,  // 34: nominal.file_store.v1.FileChangeFailure.change:type_name -> nominal.file_store.v1.FileChangeError
+	29, // 35: nominal.file_store.v1.FileChangeResult.success:type_name -> nominal.file_store.v1.FileChangeSuccess
+	31, // 36: nominal.file_store.v1.FileChangeResult.failure:type_name -> nominal.file_store.v1.FileChangeFailure
+	30, // 37: nominal.file_store.v1.FileChangeResult.directory_moved:type_name -> nominal.file_store.v1.MoveDirectorySuccess
+	45, // 38: nominal.file_store.v1.ListFileRevisionsResponse.file_revisions:type_name -> nominal.file_store.v1.ManagedFileRevision
+	42, // 39: nominal.file_store.v1.GetDownloadUrlRequest.source_ref:type_name -> nominal.file_store.v1.FileRevisionRef
+	13, // 40: nominal.file_store.v1.FilesService.GetFile:input_type -> nominal.file_store.v1.GetFileRequest
+	14, // 41: nominal.file_store.v1.FilesService.GetFileByIdentity:input_type -> nominal.file_store.v1.GetFileByIdentityRequest
+	17, // 42: nominal.file_store.v1.FilesService.ResolveFileRevision:input_type -> nominal.file_store.v1.ResolveFileRevisionRequest
+	19, // 43: nominal.file_store.v1.FilesService.ListFiles:input_type -> nominal.file_store.v1.ListFilesRequest
+	21, // 44: nominal.file_store.v1.FilesService.SearchFiles:input_type -> nominal.file_store.v1.SearchFilesRequest
+	27, // 45: nominal.file_store.v1.FilesService.ApplyFileChanges:input_type -> nominal.file_store.v1.ApplyFileChangesRequest
+	33, // 46: nominal.file_store.v1.FilesService.ListFileRevisions:input_type -> nominal.file_store.v1.ListFileRevisionsRequest
+	35, // 47: nominal.file_store.v1.FilesService.PurgeFile:input_type -> nominal.file_store.v1.PurgeFileRequest
+	37, // 48: nominal.file_store.v1.FilesService.GetDownloadUrl:input_type -> nominal.file_store.v1.GetDownloadUrlRequest
+	15, // 49: nominal.file_store.v1.FilesService.GetFile:output_type -> nominal.file_store.v1.GetFileResponse
+	16, // 50: nominal.file_store.v1.FilesService.GetFileByIdentity:output_type -> nominal.file_store.v1.GetFileByIdentityResponse
+	18, // 51: nominal.file_store.v1.FilesService.ResolveFileRevision:output_type -> nominal.file_store.v1.ResolveFileRevisionResponse
+	20, // 52: nominal.file_store.v1.FilesService.ListFiles:output_type -> nominal.file_store.v1.ListFilesResponse
+	25, // 53: nominal.file_store.v1.FilesService.SearchFiles:output_type -> nominal.file_store.v1.SearchFilesResponse
+	28, // 54: nominal.file_store.v1.FilesService.ApplyFileChanges:output_type -> nominal.file_store.v1.ApplyFileChangesResponse
+	34, // 55: nominal.file_store.v1.FilesService.ListFileRevisions:output_type -> nominal.file_store.v1.ListFileRevisionsResponse
+	36, // 56: nominal.file_store.v1.FilesService.PurgeFile:output_type -> nominal.file_store.v1.PurgeFileResponse
+	38, // 57: nominal.file_store.v1.FilesService.GetDownloadUrl:output_type -> nominal.file_store.v1.GetDownloadUrlResponse
+	49, // [49:58] is the sub-list for method output_type
+	40, // [40:49] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_file_store_v1_files_proto_init() }
@@ -2285,18 +2752,24 @@ func file_nominal_protos_file_store_v1_files_proto_init() {
 	}
 	file_nominal_protos_file_store_v1_files_proto_msgTypes[15].OneofWrappers = []any{}
 	file_nominal_protos_file_store_v1_files_proto_msgTypes[16].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_files_proto_msgTypes[21].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[17].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[18].OneofWrappers = []any{
+		(*SearchScope_Workspaces)(nil),
+		(*SearchScope_Drives)(nil),
+	}
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[21].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[27].OneofWrappers = []any{
 		(*FileChangeFailure_Common)(nil),
 		(*FileChangeFailure_Change)(nil),
 	}
-	file_nominal_protos_file_store_v1_files_proto_msgTypes[22].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[28].OneofWrappers = []any{
 		(*FileChangeResult_Success)(nil),
 		(*FileChangeResult_Failure)(nil),
 		(*FileChangeResult_DirectoryMoved)(nil),
 	}
-	file_nominal_protos_file_store_v1_files_proto_msgTypes[23].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_files_proto_msgTypes[24].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_files_proto_msgTypes[27].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[29].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[30].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_files_proto_msgTypes[33].OneofWrappers = []any{
 		(*GetDownloadUrlRequest_FileRevisionRid)(nil),
 		(*GetDownloadUrlRequest_SourceRef)(nil),
 	}
@@ -2305,8 +2778,8 @@ func file_nominal_protos_file_store_v1_files_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_file_store_v1_files_proto_rawDesc), len(file_nominal_protos_file_store_v1_files_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   29,
+			NumEnums:      4,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

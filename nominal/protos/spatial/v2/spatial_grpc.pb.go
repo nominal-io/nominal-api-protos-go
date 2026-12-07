@@ -467,3 +467,385 @@ var SpatialService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "nominal/protos/spatial/v2/spatial.proto",
 }
+
+const (
+	SpatialVersionService_GetSpatialVersion_FullMethodName       = "/nominal.spatial.v2.SpatialVersionService/GetSpatialVersion"
+	SpatialVersionService_BatchGetSpatialVersions_FullMethodName = "/nominal.spatial.v2.SpatialVersionService/BatchGetSpatialVersions"
+	SpatialVersionService_ListSpatialVersions_FullMethodName     = "/nominal.spatial.v2.SpatialVersionService/ListSpatialVersions"
+	SpatialVersionService_CreateSpatialVersion_FullMethodName    = "/nominal.spatial.v2.SpatialVersionService/CreateSpatialVersion"
+	SpatialVersionService_UpdateSpatialVersion_FullMethodName    = "/nominal.spatial.v2.SpatialVersionService/UpdateSpatialVersion"
+	SpatialVersionService_ArchiveSpatialVersion_FullMethodName   = "/nominal.spatial.v2.SpatialVersionService/ArchiveSpatialVersion"
+	SpatialVersionService_UnarchiveSpatialVersion_FullMethodName = "/nominal.spatial.v2.SpatialVersionService/UnarchiveSpatialVersion"
+)
+
+// SpatialVersionServiceClient is the client API for SpatialVersionService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Manages the versions that hold a spatial's data.
+//
+// Permission is always checked against the owning spatial, so reading or editing a version
+// requires the same grant as the spatial itself. Every mutation recomputes the spatial's
+// rollups in the same transaction.
+type SpatialVersionServiceClient interface {
+	// Returns one point cloud version, with the Dagger model it points at, the time range it
+	// covers, and whether it is archived.
+	//
+	// The caller needs read access to the owning spatial. A version whose spatial the caller
+	// cannot read is reported as not found rather than denied.
+	GetSpatialVersion(ctx context.Context, in *GetSpatialVersionRequest, opts ...grpc.CallOption) (*GetSpatialVersionResponse, error)
+	// Retrieves the versions the caller is authorized to view.
+	BatchGetSpatialVersions(ctx context.Context, in *BatchGetSpatialVersionsRequest, opts ...grpc.CallOption) (*BatchGetSpatialVersionsResponse, error)
+	// Lists a spatial's versions in time order.
+	ListSpatialVersions(ctx context.Context, in *ListSpatialVersionsRequest, opts ...grpc.CallOption) (*ListSpatialVersionsResponse, error)
+	// Creates a version under a spatial and recomputes the spatial's rollups.
+	//
+	// The caller needs datasource:write_data on the owning spatial. The new version names a Dagger
+	// model, and the version with the latest start is the one the spatial itself reports, so a
+	// create can replace the data a version-unaware client renders.
+	CreateSpatialVersion(ctx context.Context, in *CreateSpatialVersionRequest, opts ...grpc.CallOption) (*CreateSpatialVersionResponse, error)
+	// Updates the fields selected by the request's field mask and recomputes the spatial's rollups.
+	UpdateSpatialVersion(ctx context.Context, in *UpdateSpatialVersionRequest, opts ...grpc.CallOption) (*UpdateSpatialVersionResponse, error)
+	// Archives a version, excluding it from the spatial's rollups and from ListSpatialVersions
+	// by default. Reverse with UnarchiveSpatialVersion.
+	ArchiveSpatialVersion(ctx context.Context, in *ArchiveSpatialVersionRequest, opts ...grpc.CallOption) (*ArchiveSpatialVersionResponse, error)
+	// Clears the archived flag on a point cloud version, returning it to the owning spatial's
+	// rollups and to ListSpatialVersions results.
+	//
+	// The caller needs edit access to the owning spatial. The spatial's time envelope is
+	// recomputed in the same transaction.
+	UnarchiveSpatialVersion(ctx context.Context, in *UnarchiveSpatialVersionRequest, opts ...grpc.CallOption) (*UnarchiveSpatialVersionResponse, error)
+}
+
+type spatialVersionServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewSpatialVersionServiceClient(cc grpc.ClientConnInterface) SpatialVersionServiceClient {
+	return &spatialVersionServiceClient{cc}
+}
+
+func (c *spatialVersionServiceClient) GetSpatialVersion(ctx context.Context, in *GetSpatialVersionRequest, opts ...grpc.CallOption) (*GetSpatialVersionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSpatialVersionResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_GetSpatialVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spatialVersionServiceClient) BatchGetSpatialVersions(ctx context.Context, in *BatchGetSpatialVersionsRequest, opts ...grpc.CallOption) (*BatchGetSpatialVersionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchGetSpatialVersionsResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_BatchGetSpatialVersions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spatialVersionServiceClient) ListSpatialVersions(ctx context.Context, in *ListSpatialVersionsRequest, opts ...grpc.CallOption) (*ListSpatialVersionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSpatialVersionsResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_ListSpatialVersions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spatialVersionServiceClient) CreateSpatialVersion(ctx context.Context, in *CreateSpatialVersionRequest, opts ...grpc.CallOption) (*CreateSpatialVersionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateSpatialVersionResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_CreateSpatialVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spatialVersionServiceClient) UpdateSpatialVersion(ctx context.Context, in *UpdateSpatialVersionRequest, opts ...grpc.CallOption) (*UpdateSpatialVersionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateSpatialVersionResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_UpdateSpatialVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spatialVersionServiceClient) ArchiveSpatialVersion(ctx context.Context, in *ArchiveSpatialVersionRequest, opts ...grpc.CallOption) (*ArchiveSpatialVersionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ArchiveSpatialVersionResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_ArchiveSpatialVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *spatialVersionServiceClient) UnarchiveSpatialVersion(ctx context.Context, in *UnarchiveSpatialVersionRequest, opts ...grpc.CallOption) (*UnarchiveSpatialVersionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnarchiveSpatialVersionResponse)
+	err := c.cc.Invoke(ctx, SpatialVersionService_UnarchiveSpatialVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SpatialVersionServiceServer is the server API for SpatialVersionService service.
+// All implementations must embed UnimplementedSpatialVersionServiceServer
+// for forward compatibility.
+//
+// Manages the versions that hold a spatial's data.
+//
+// Permission is always checked against the owning spatial, so reading or editing a version
+// requires the same grant as the spatial itself. Every mutation recomputes the spatial's
+// rollups in the same transaction.
+type SpatialVersionServiceServer interface {
+	// Returns one point cloud version, with the Dagger model it points at, the time range it
+	// covers, and whether it is archived.
+	//
+	// The caller needs read access to the owning spatial. A version whose spatial the caller
+	// cannot read is reported as not found rather than denied.
+	GetSpatialVersion(context.Context, *GetSpatialVersionRequest) (*GetSpatialVersionResponse, error)
+	// Retrieves the versions the caller is authorized to view.
+	BatchGetSpatialVersions(context.Context, *BatchGetSpatialVersionsRequest) (*BatchGetSpatialVersionsResponse, error)
+	// Lists a spatial's versions in time order.
+	ListSpatialVersions(context.Context, *ListSpatialVersionsRequest) (*ListSpatialVersionsResponse, error)
+	// Creates a version under a spatial and recomputes the spatial's rollups.
+	//
+	// The caller needs datasource:write_data on the owning spatial. The new version names a Dagger
+	// model, and the version with the latest start is the one the spatial itself reports, so a
+	// create can replace the data a version-unaware client renders.
+	CreateSpatialVersion(context.Context, *CreateSpatialVersionRequest) (*CreateSpatialVersionResponse, error)
+	// Updates the fields selected by the request's field mask and recomputes the spatial's rollups.
+	UpdateSpatialVersion(context.Context, *UpdateSpatialVersionRequest) (*UpdateSpatialVersionResponse, error)
+	// Archives a version, excluding it from the spatial's rollups and from ListSpatialVersions
+	// by default. Reverse with UnarchiveSpatialVersion.
+	ArchiveSpatialVersion(context.Context, *ArchiveSpatialVersionRequest) (*ArchiveSpatialVersionResponse, error)
+	// Clears the archived flag on a point cloud version, returning it to the owning spatial's
+	// rollups and to ListSpatialVersions results.
+	//
+	// The caller needs edit access to the owning spatial. The spatial's time envelope is
+	// recomputed in the same transaction.
+	UnarchiveSpatialVersion(context.Context, *UnarchiveSpatialVersionRequest) (*UnarchiveSpatialVersionResponse, error)
+	mustEmbedUnimplementedSpatialVersionServiceServer()
+}
+
+// UnimplementedSpatialVersionServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedSpatialVersionServiceServer struct{}
+
+func (UnimplementedSpatialVersionServiceServer) GetSpatialVersion(context.Context, *GetSpatialVersionRequest) (*GetSpatialVersionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpatialVersion not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) BatchGetSpatialVersions(context.Context, *BatchGetSpatialVersionsRequest) (*BatchGetSpatialVersionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetSpatialVersions not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) ListSpatialVersions(context.Context, *ListSpatialVersionsRequest) (*ListSpatialVersionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSpatialVersions not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) CreateSpatialVersion(context.Context, *CreateSpatialVersionRequest) (*CreateSpatialVersionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateSpatialVersion not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) UpdateSpatialVersion(context.Context, *UpdateSpatialVersionRequest) (*UpdateSpatialVersionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateSpatialVersion not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) ArchiveSpatialVersion(context.Context, *ArchiveSpatialVersionRequest) (*ArchiveSpatialVersionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ArchiveSpatialVersion not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) UnarchiveSpatialVersion(context.Context, *UnarchiveSpatialVersionRequest) (*UnarchiveSpatialVersionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnarchiveSpatialVersion not implemented")
+}
+func (UnimplementedSpatialVersionServiceServer) mustEmbedUnimplementedSpatialVersionServiceServer() {}
+func (UnimplementedSpatialVersionServiceServer) testEmbeddedByValue()                               {}
+
+// UnsafeSpatialVersionServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to SpatialVersionServiceServer will
+// result in compilation errors.
+type UnsafeSpatialVersionServiceServer interface {
+	mustEmbedUnimplementedSpatialVersionServiceServer()
+}
+
+func RegisterSpatialVersionServiceServer(s grpc.ServiceRegistrar, srv SpatialVersionServiceServer) {
+	// If the following call panics, it indicates UnimplementedSpatialVersionServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&SpatialVersionService_ServiceDesc, srv)
+}
+
+func _SpatialVersionService_GetSpatialVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpatialVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).GetSpatialVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_GetSpatialVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).GetSpatialVersion(ctx, req.(*GetSpatialVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SpatialVersionService_BatchGetSpatialVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetSpatialVersionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).BatchGetSpatialVersions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_BatchGetSpatialVersions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).BatchGetSpatialVersions(ctx, req.(*BatchGetSpatialVersionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SpatialVersionService_ListSpatialVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSpatialVersionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).ListSpatialVersions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_ListSpatialVersions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).ListSpatialVersions(ctx, req.(*ListSpatialVersionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SpatialVersionService_CreateSpatialVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateSpatialVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).CreateSpatialVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_CreateSpatialVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).CreateSpatialVersion(ctx, req.(*CreateSpatialVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SpatialVersionService_UpdateSpatialVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSpatialVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).UpdateSpatialVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_UpdateSpatialVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).UpdateSpatialVersion(ctx, req.(*UpdateSpatialVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SpatialVersionService_ArchiveSpatialVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArchiveSpatialVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).ArchiveSpatialVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_ArchiveSpatialVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).ArchiveSpatialVersion(ctx, req.(*ArchiveSpatialVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SpatialVersionService_UnarchiveSpatialVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnarchiveSpatialVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SpatialVersionServiceServer).UnarchiveSpatialVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SpatialVersionService_UnarchiveSpatialVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SpatialVersionServiceServer).UnarchiveSpatialVersion(ctx, req.(*UnarchiveSpatialVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// SpatialVersionService_ServiceDesc is the grpc.ServiceDesc for SpatialVersionService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var SpatialVersionService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "nominal.spatial.v2.SpatialVersionService",
+	HandlerType: (*SpatialVersionServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetSpatialVersion",
+			Handler:    _SpatialVersionService_GetSpatialVersion_Handler,
+		},
+		{
+			MethodName: "BatchGetSpatialVersions",
+			Handler:    _SpatialVersionService_BatchGetSpatialVersions_Handler,
+		},
+		{
+			MethodName: "ListSpatialVersions",
+			Handler:    _SpatialVersionService_ListSpatialVersions_Handler,
+		},
+		{
+			MethodName: "CreateSpatialVersion",
+			Handler:    _SpatialVersionService_CreateSpatialVersion_Handler,
+		},
+		{
+			MethodName: "UpdateSpatialVersion",
+			Handler:    _SpatialVersionService_UpdateSpatialVersion_Handler,
+		},
+		{
+			MethodName: "ArchiveSpatialVersion",
+			Handler:    _SpatialVersionService_ArchiveSpatialVersion_Handler,
+		},
+		{
+			MethodName: "UnarchiveSpatialVersion",
+			Handler:    _SpatialVersionService_UnarchiveSpatialVersion_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "nominal/protos/spatial/v2/spatial.proto",
+}

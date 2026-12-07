@@ -9,6 +9,7 @@ package coachmarksv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/validate/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -484,9 +485,9 @@ var File_nominal_protos_settings_coachmarks_v1_coachmarks_proto protoreflect.Fil
 
 const file_nominal_protos_settings_coachmarks_v1_coachmarks_proto_rawDesc = "" +
 	"\n" +
-	"6nominal/protos/settings/coachmarks/v1/coachmarks.proto\x12\x1enominal.settings.coachmarks.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xed\x02\n" +
-	"\x12CoachmarkDismissal\x12\x88\x01\n" +
-	"\buser_rid\x18\x01 \x01(\tBm\xbaHC\xc8\x01\x01r>2<^ri\\.authn\\.([a-z0-9][a-z0-9\\-]*)?\\.user\\.[a-fA-F0-9\\-\\._]+$\x9a\xb2\x1a#\n" +
+	"6nominal/protos/settings/coachmarks/v1/coachmarks.proto\x12\x1enominal.settings.coachmarks.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a$nominal/protos/validate/v1/rid.proto\"\xbf\x02\n" +
+	"\x12CoachmarkDismissal\x12[\n" +
+	"\buser_rid\x18\x01 \x01(\tB@\xbaH\x16\xc8\x01\x01r\x11\x8a\xe2\t\x05authn\x92\xe2\t\x04user\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.rids.api.UserRidR\auserRid\x12)\n" +
 	"\fcoachmark_id\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\vcoachmarkId\x12'\n" +
 	"\vapp_version\x18\x03 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\n" +

@@ -526,6 +526,87 @@ func (x *DeleteSandboxResponse) GetSandbox() *Sandbox {
 	return nil
 }
 
+type DeleteThreadComputeRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The conversation whose sandboxes are deleted.
+	ParentRid     string `protobuf:"bytes,1,opt,name=parent_rid,json=parentRid,proto3" json:"parent_rid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteThreadComputeRequest) Reset() {
+	*x = DeleteThreadComputeRequest{}
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteThreadComputeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteThreadComputeRequest) ProtoMessage() {}
+
+func (x *DeleteThreadComputeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteThreadComputeRequest.ProtoReflect.Descriptor instead.
+func (*DeleteThreadComputeRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DeleteThreadComputeRequest) GetParentRid() string {
+	if x != nil {
+		return x.ParentRid
+	}
+	return ""
+}
+
+type DeleteThreadComputeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteThreadComputeResponse) Reset() {
+	*x = DeleteThreadComputeResponse{}
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteThreadComputeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteThreadComputeResponse) ProtoMessage() {}
+
+func (x *DeleteThreadComputeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteThreadComputeResponse.ProtoReflect.Descriptor instead.
+func (*DeleteThreadComputeResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{10}
+}
+
 type RestartInterpreterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SandboxRid    string                 `protobuf:"bytes,1,opt,name=sandbox_rid,json=sandboxRid,proto3" json:"sandbox_rid,omitempty"`
@@ -535,7 +616,7 @@ type RestartInterpreterRequest struct {
 
 func (x *RestartInterpreterRequest) Reset() {
 	*x = RestartInterpreterRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[9]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +628,7 @@ func (x *RestartInterpreterRequest) String() string {
 func (*RestartInterpreterRequest) ProtoMessage() {}
 
 func (x *RestartInterpreterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[9]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +641,7 @@ func (x *RestartInterpreterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartInterpreterRequest.ProtoReflect.Descriptor instead.
 func (*RestartInterpreterRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *RestartInterpreterRequest) GetSandboxRid() string {
@@ -578,7 +659,7 @@ type RestartInterpreterResponse struct {
 
 func (x *RestartInterpreterResponse) Reset() {
 	*x = RestartInterpreterResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[10]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -590,7 +671,7 @@ func (x *RestartInterpreterResponse) String() string {
 func (*RestartInterpreterResponse) ProtoMessage() {}
 
 func (x *RestartInterpreterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[10]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -603,7 +684,7 @@ func (x *RestartInterpreterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartInterpreterResponse.ProtoReflect.Descriptor instead.
 func (*RestartInterpreterResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{12}
 }
 
 type SandboxScope struct {
@@ -613,13 +694,17 @@ type SandboxScope struct {
 	OrganizationRid string                 `protobuf:"bytes,3,opt,name=organization_rid,json=organizationRid,proto3" json:"organization_rid,omitempty"`
 	WorkspaceRid    string                 `protobuf:"bytes,4,opt,name=workspace_rid,json=workspaceRid,proto3" json:"workspace_rid,omitempty"`
 	RunId           string                 `protobuf:"bytes,5,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// The sandbox credentials the caller redacts from this call's output, each at the secret version it read.
+	// StartExecution runs its code with these credentials as environment variables, skipping any whose current
+	// version differs, so the execution never holds a credential value the caller does not redact.
+	DeliveredCredentials []*DeliveredCredential `protobuf:"bytes,6,rep,name=delivered_credentials,json=deliveredCredentials,proto3" json:"delivered_credentials,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *SandboxScope) Reset() {
 	*x = SandboxScope{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[11]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -631,7 +716,7 @@ func (x *SandboxScope) String() string {
 func (*SandboxScope) ProtoMessage() {}
 
 func (x *SandboxScope) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[11]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -644,7 +729,7 @@ func (x *SandboxScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SandboxScope.ProtoReflect.Descriptor instead.
 func (*SandboxScope) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SandboxScope) GetSandboxRid() string {
@@ -682,6 +767,66 @@ func (x *SandboxScope) GetRunId() string {
 	return ""
 }
 
+func (x *SandboxScope) GetDeliveredCredentials() []*DeliveredCredential {
+	if x != nil {
+		return x.DeliveredCredentials
+	}
+	return nil
+}
+
+// A sandbox credential at one secret version.
+type DeliveredCredential struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CredentialRid string                 `protobuf:"bytes,1,opt,name=credential_rid,json=credentialRid,proto3" json:"credential_rid,omitempty"`
+	SecretVersion int64                  `protobuf:"varint,2,opt,name=secret_version,json=secretVersion,proto3" json:"secret_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeliveredCredential) Reset() {
+	*x = DeliveredCredential{}
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeliveredCredential) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeliveredCredential) ProtoMessage() {}
+
+func (x *DeliveredCredential) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeliveredCredential.ProtoReflect.Descriptor instead.
+func (*DeliveredCredential) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *DeliveredCredential) GetCredentialRid() string {
+	if x != nil {
+		return x.CredentialRid
+	}
+	return ""
+}
+
+func (x *DeliveredCredential) GetSecretVersion() int64 {
+	if x != nil {
+		return x.SecretVersion
+	}
+	return 0
+}
+
 type StartExecutionRequest struct {
 	state         protoimpl.MessageState   `protogen:"open.v1"`
 	Scope         *SandboxScope            `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
@@ -692,7 +837,7 @@ type StartExecutionRequest struct {
 
 func (x *StartExecutionRequest) Reset() {
 	*x = StartExecutionRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[12]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -704,7 +849,7 @@ func (x *StartExecutionRequest) String() string {
 func (*StartExecutionRequest) ProtoMessage() {}
 
 func (x *StartExecutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[12]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -717,7 +862,7 @@ func (x *StartExecutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartExecutionRequest.ProtoReflect.Descriptor instead.
 func (*StartExecutionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *StartExecutionRequest) GetScope() *SandboxScope {
@@ -743,7 +888,7 @@ type StartExecutionResponse struct {
 
 func (x *StartExecutionResponse) Reset() {
 	*x = StartExecutionResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[13]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -755,7 +900,7 @@ func (x *StartExecutionResponse) String() string {
 func (*StartExecutionResponse) ProtoMessage() {}
 
 func (x *StartExecutionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[13]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -768,7 +913,7 @@ func (x *StartExecutionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartExecutionResponse.ProtoReflect.Descriptor instead.
 func (*StartExecutionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *StartExecutionResponse) GetExecution() *ExecutionSnapshot {
@@ -788,7 +933,7 @@ type ReadExecutionRequest struct {
 
 func (x *ReadExecutionRequest) Reset() {
 	*x = ReadExecutionRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[14]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -800,7 +945,7 @@ func (x *ReadExecutionRequest) String() string {
 func (*ReadExecutionRequest) ProtoMessage() {}
 
 func (x *ReadExecutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[14]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -813,7 +958,7 @@ func (x *ReadExecutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadExecutionRequest.ProtoReflect.Descriptor instead.
 func (*ReadExecutionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ReadExecutionRequest) GetScope() *SandboxScope {
@@ -839,7 +984,7 @@ type ReadExecutionResponse struct {
 
 func (x *ReadExecutionResponse) Reset() {
 	*x = ReadExecutionResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[15]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -851,7 +996,7 @@ func (x *ReadExecutionResponse) String() string {
 func (*ReadExecutionResponse) ProtoMessage() {}
 
 func (x *ReadExecutionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[15]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -864,7 +1009,7 @@ func (x *ReadExecutionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadExecutionResponse.ProtoReflect.Descriptor instead.
 func (*ReadExecutionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ReadExecutionResponse) GetExecution() *ExecutionSnapshot {
@@ -884,7 +1029,7 @@ type WriteStdinRequest struct {
 
 func (x *WriteStdinRequest) Reset() {
 	*x = WriteStdinRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[16]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -896,7 +1041,7 @@ func (x *WriteStdinRequest) String() string {
 func (*WriteStdinRequest) ProtoMessage() {}
 
 func (x *WriteStdinRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[16]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -909,7 +1054,7 @@ func (x *WriteStdinRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteStdinRequest.ProtoReflect.Descriptor instead.
 func (*WriteStdinRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *WriteStdinRequest) GetScope() *SandboxScope {
@@ -935,7 +1080,7 @@ type WriteStdinResponse struct {
 
 func (x *WriteStdinResponse) Reset() {
 	*x = WriteStdinResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[17]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -947,7 +1092,7 @@ func (x *WriteStdinResponse) String() string {
 func (*WriteStdinResponse) ProtoMessage() {}
 
 func (x *WriteStdinResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[17]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -960,7 +1105,7 @@ func (x *WriteStdinResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteStdinResponse.ProtoReflect.Descriptor instead.
 func (*WriteStdinResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *WriteStdinResponse) GetExecution() *ExecutionStatus {
@@ -980,7 +1125,7 @@ type KillExecutionRequest struct {
 
 func (x *KillExecutionRequest) Reset() {
 	*x = KillExecutionRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[18]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -992,7 +1137,7 @@ func (x *KillExecutionRequest) String() string {
 func (*KillExecutionRequest) ProtoMessage() {}
 
 func (x *KillExecutionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[18]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1005,7 +1150,7 @@ func (x *KillExecutionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KillExecutionRequest.ProtoReflect.Descriptor instead.
 func (*KillExecutionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *KillExecutionRequest) GetScope() *SandboxScope {
@@ -1031,7 +1176,7 @@ type KillExecutionResponse struct {
 
 func (x *KillExecutionResponse) Reset() {
 	*x = KillExecutionResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[19]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1043,7 +1188,7 @@ func (x *KillExecutionResponse) String() string {
 func (*KillExecutionResponse) ProtoMessage() {}
 
 func (x *KillExecutionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[19]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1056,7 +1201,7 @@ func (x *KillExecutionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KillExecutionResponse.ProtoReflect.Descriptor instead.
 func (*KillExecutionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *KillExecutionResponse) GetExecution() *ExecutionStatus {
@@ -1075,7 +1220,7 @@ type GetExecutionStatusesRequest struct {
 
 func (x *GetExecutionStatusesRequest) Reset() {
 	*x = GetExecutionStatusesRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[20]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1087,7 +1232,7 @@ func (x *GetExecutionStatusesRequest) String() string {
 func (*GetExecutionStatusesRequest) ProtoMessage() {}
 
 func (x *GetExecutionStatusesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[20]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1100,7 +1245,7 @@ func (x *GetExecutionStatusesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetExecutionStatusesRequest.ProtoReflect.Descriptor instead.
 func (*GetExecutionStatusesRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetExecutionStatusesRequest) GetScope() *SandboxScope {
@@ -1119,7 +1264,7 @@ type GetExecutionStatusesResponse struct {
 
 func (x *GetExecutionStatusesResponse) Reset() {
 	*x = GetExecutionStatusesResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[21]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1131,7 +1276,7 @@ func (x *GetExecutionStatusesResponse) String() string {
 func (*GetExecutionStatusesResponse) ProtoMessage() {}
 
 func (x *GetExecutionStatusesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[21]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1144,7 +1289,7 @@ func (x *GetExecutionStatusesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetExecutionStatusesResponse.ProtoReflect.Descriptor instead.
 func (*GetExecutionStatusesResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *GetExecutionStatusesResponse) GetSessions() []*ExecutionSession {
@@ -1164,7 +1309,7 @@ type WorkspaceFileOperationRequest struct {
 
 func (x *WorkspaceFileOperationRequest) Reset() {
 	*x = WorkspaceFileOperationRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[22]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1176,7 +1321,7 @@ func (x *WorkspaceFileOperationRequest) String() string {
 func (*WorkspaceFileOperationRequest) ProtoMessage() {}
 
 func (x *WorkspaceFileOperationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[22]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1189,7 +1334,7 @@ func (x *WorkspaceFileOperationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceFileOperationRequest.ProtoReflect.Descriptor instead.
 func (*WorkspaceFileOperationRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *WorkspaceFileOperationRequest) GetScope() *SandboxScope {
@@ -1215,7 +1360,7 @@ type WorkspaceFileOperationResponse struct {
 
 func (x *WorkspaceFileOperationResponse) Reset() {
 	*x = WorkspaceFileOperationResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[23]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1227,7 +1372,7 @@ func (x *WorkspaceFileOperationResponse) String() string {
 func (*WorkspaceFileOperationResponse) ProtoMessage() {}
 
 func (x *WorkspaceFileOperationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[23]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1240,7 +1385,7 @@ func (x *WorkspaceFileOperationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkspaceFileOperationResponse.ProtoReflect.Descriptor instead.
 func (*WorkspaceFileOperationResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *WorkspaceFileOperationResponse) GetResult() *WorkspaceFileResult {
@@ -1260,7 +1405,7 @@ type ReadFileRequest struct {
 
 func (x *ReadFileRequest) Reset() {
 	*x = ReadFileRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[24]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1272,7 +1417,7 @@ func (x *ReadFileRequest) String() string {
 func (*ReadFileRequest) ProtoMessage() {}
 
 func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[24]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1285,7 +1430,7 @@ func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadFileRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{24}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ReadFileRequest) GetScope() *SandboxScope {
@@ -1311,7 +1456,7 @@ type ReadFileResponse struct {
 
 func (x *ReadFileResponse) Reset() {
 	*x = ReadFileResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[25]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1323,7 +1468,7 @@ func (x *ReadFileResponse) String() string {
 func (*ReadFileResponse) ProtoMessage() {}
 
 func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[25]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1336,7 +1481,7 @@ func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileResponse.ProtoReflect.Descriptor instead.
 func (*ReadFileResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{25}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ReadFileResponse) GetChunk() *FileChunk {
@@ -1356,7 +1501,7 @@ type WriteFileRequest struct {
 
 func (x *WriteFileRequest) Reset() {
 	*x = WriteFileRequest{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[26]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1368,7 +1513,7 @@ func (x *WriteFileRequest) String() string {
 func (*WriteFileRequest) ProtoMessage() {}
 
 func (x *WriteFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[26]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1381,7 +1526,7 @@ func (x *WriteFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteFileRequest.ProtoReflect.Descriptor instead.
 func (*WriteFileRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{26}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *WriteFileRequest) GetScope() *SandboxScope {
@@ -1407,7 +1552,7 @@ type WriteFileResponse struct {
 
 func (x *WriteFileResponse) Reset() {
 	*x = WriteFileResponse{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[27]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1419,7 +1564,7 @@ func (x *WriteFileResponse) String() string {
 func (*WriteFileResponse) ProtoMessage() {}
 
 func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[27]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1432,7 +1577,7 @@ func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteFileResponse.ProtoReflect.Descriptor instead.
 func (*WriteFileResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{27}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *WriteFileResponse) GetResult() *WriteFileResult {
@@ -1453,7 +1598,7 @@ type ExecutionSession struct {
 
 func (x *ExecutionSession) Reset() {
 	*x = ExecutionSession{}
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[28]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1465,7 +1610,7 @@ func (x *ExecutionSession) String() string {
 func (*ExecutionSession) ProtoMessage() {}
 
 func (x *ExecutionSession) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[28]
+	mi := &file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1478,7 +1623,7 @@ func (x *ExecutionSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionSession.ProtoReflect.Descriptor instead.
 func (*ExecutionSession) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{28}
+	return file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ExecutionSession) GetStatus() *ExecutionStatus {
@@ -1540,12 +1685,17 @@ const file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawD
 	"\x1eio.nominal.api.rids.SandboxRidR\n" +
 	"sandboxRid\"b\n" +
 	"\x15DeleteSandboxResponse\x12I\n" +
-	"\asandbox\x18\x01 \x01(\v2'.nominal.internalcodesandbox.v1.SandboxB\x06\xbaH\x03\xc8\x01\x01R\asandbox\"l\n" +
+	"\asandbox\x18\x01 \x01(\v2'.nominal.internalcodesandbox.v1.SandboxB\x06\xbaH\x03\xc8\x01\x01R\asandbox\"o\n" +
+	"\x1aDeleteThreadComputeRequest\x12Q\n" +
+	"\n" +
+	"parent_rid\x18\x01 \x01(\tB2\xbaH\ar\x05\x10\x01\x18\x80\x01\x9a\xb2\x1a$\n" +
+	"\"com.palantir.ri.ResourceIdentifierR\tparentRid\"\x1d\n" +
+	"\x1bDeleteThreadComputeResponse\"l\n" +
 	"\x19RestartInterpreterRequest\x12O\n" +
 	"\vsandbox_rid\x18\x01 \x01(\tB.\xbaH\ar\x05\x10\x01\x18\x80\x01\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.SandboxRidR\n" +
 	"sandboxRid\"\x1c\n" +
-	"\x1aRestartInterpreterResponse\"\x8d\x03\n" +
+	"\x1aRestartInterpreterResponse\"\x81\x04\n" +
 	"\fSandboxScope\x12O\n" +
 	"\vsandbox_rid\x18\x01 \x01(\tB.\xbaH\ar\x05\x10\x01\x18\x80\x01\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.SandboxRidR\n" +
@@ -1558,7 +1708,12 @@ const file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawD
 	"\rworkspace_rid\x18\x04 \x01(\tB0\xbaH\ar\x05\x10\x01\x18\x80\x01\x9a\xb2\x1a\"\n" +
 	" io.nominal.api.rids.WorkspaceRidR\fworkspaceRid\x12!\n" +
 	"\x06run_id\x18\x05 \x01(\tB\n" +
-	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x05runId\"\xc2\x01\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x02R\x05runId\x12r\n" +
+	"\x15delivered_credentials\x18\x06 \x03(\v23.nominal.internalcodesandbox.v1.DeliveredCredentialB\b\xbaH\x05\x92\x01\x02\x10@R\x14deliveredCredentials\"\xa0\x01\n" +
+	"\x13DeliveredCredential\x12Y\n" +
+	"\x0ecredential_rid\x18\x01 \x01(\tB2\xbaH\ar\x05\x10\x01\x18\x80\x02\x9a\xb2\x1a$\n" +
+	"\"com.palantir.ri.ResourceIdentifierR\rcredentialRid\x12.\n" +
+	"\x0esecret_version\x18\x02 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\rsecretVersion\"\xc2\x01\n" +
 	"\x15StartExecutionRequest\x12J\n" +
 	"\x05scope\x18\x01 \x01(\v2,.nominal.internalcodesandbox.v1.SandboxScopeB\x06\xbaH\x03\xc8\x01\x01R\x05scope\x12]\n" +
 	"\toperation\x18\x02 \x01(\v27.nominal.internalcodesandbox.v1.StartExecutionOperationB\x06\xbaH\x03\xc8\x01\x01R\toperation\"q\n" +
@@ -1610,13 +1765,14 @@ const file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawD
 	"\x14SANDBOX_STATUS_READY\x10\x02\x12\x1e\n" +
 	"\x1aSANDBOX_STATUS_TERMINATING\x10\x03\x12\x1d\n" +
 	"\x19SANDBOX_STATUS_TERMINATED\x10\x04\x12\x19\n" +
-	"\x15SANDBOX_STATUS_FAILED\x10\x052\xa1\r\n" +
+	"\x15SANDBOX_STATUS_FAILED\x10\x052\xb2\x0e\n" +
 	"\x1aInternalCodeSandboxService\x12|\n" +
 	"\rCreateSandbox\x124.nominal.internalcodesandbox.v1.CreateSandboxRequest\x1a5.nominal.internalcodesandbox.v1.CreateSandboxResponse\x12s\n" +
 	"\n" +
 	"GetSandbox\x121.nominal.internalcodesandbox.v1.GetSandboxRequest\x1a2.nominal.internalcodesandbox.v1.GetSandboxResponse\x12\x7f\n" +
 	"\x0eGetLiveSandbox\x125.nominal.internalcodesandbox.v1.GetLiveSandboxRequest\x1a6.nominal.internalcodesandbox.v1.GetLiveSandboxResponse\x12|\n" +
-	"\rDeleteSandbox\x124.nominal.internalcodesandbox.v1.DeleteSandboxRequest\x1a5.nominal.internalcodesandbox.v1.DeleteSandboxResponse\x12\x8b\x01\n" +
+	"\rDeleteSandbox\x124.nominal.internalcodesandbox.v1.DeleteSandboxRequest\x1a5.nominal.internalcodesandbox.v1.DeleteSandboxResponse\x12\x8e\x01\n" +
+	"\x13DeleteThreadCompute\x12:.nominal.internalcodesandbox.v1.DeleteThreadComputeRequest\x1a;.nominal.internalcodesandbox.v1.DeleteThreadComputeResponse\x12\x8b\x01\n" +
 	"\x12RestartInterpreter\x129.nominal.internalcodesandbox.v1.RestartInterpreterRequest\x1a:.nominal.internalcodesandbox.v1.RestartInterpreterResponse\x12\x7f\n" +
 	"\x0eStartExecution\x125.nominal.internalcodesandbox.v1.StartExecutionRequest\x1a6.nominal.internalcodesandbox.v1.StartExecutionResponse\x12|\n" +
 	"\rReadExecution\x124.nominal.internalcodesandbox.v1.ReadExecutionRequest\x1a5.nominal.internalcodesandbox.v1.ReadExecutionResponse\x12s\n" +
@@ -1642,7 +1798,7 @@ func file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDe
 }
 
 var file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_goTypes = []any{
 	(SandboxStatus)(0),                     // 0: nominal.internalcodesandbox.v1.SandboxStatus
 	(*Sandbox)(nil),                        // 1: nominal.internalcodesandbox.v1.Sandbox
@@ -1654,103 +1810,109 @@ var file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_goType
 	(*GetLiveSandboxResponse)(nil),         // 7: nominal.internalcodesandbox.v1.GetLiveSandboxResponse
 	(*DeleteSandboxRequest)(nil),           // 8: nominal.internalcodesandbox.v1.DeleteSandboxRequest
 	(*DeleteSandboxResponse)(nil),          // 9: nominal.internalcodesandbox.v1.DeleteSandboxResponse
-	(*RestartInterpreterRequest)(nil),      // 10: nominal.internalcodesandbox.v1.RestartInterpreterRequest
-	(*RestartInterpreterResponse)(nil),     // 11: nominal.internalcodesandbox.v1.RestartInterpreterResponse
-	(*SandboxScope)(nil),                   // 12: nominal.internalcodesandbox.v1.SandboxScope
-	(*StartExecutionRequest)(nil),          // 13: nominal.internalcodesandbox.v1.StartExecutionRequest
-	(*StartExecutionResponse)(nil),         // 14: nominal.internalcodesandbox.v1.StartExecutionResponse
-	(*ReadExecutionRequest)(nil),           // 15: nominal.internalcodesandbox.v1.ReadExecutionRequest
-	(*ReadExecutionResponse)(nil),          // 16: nominal.internalcodesandbox.v1.ReadExecutionResponse
-	(*WriteStdinRequest)(nil),              // 17: nominal.internalcodesandbox.v1.WriteStdinRequest
-	(*WriteStdinResponse)(nil),             // 18: nominal.internalcodesandbox.v1.WriteStdinResponse
-	(*KillExecutionRequest)(nil),           // 19: nominal.internalcodesandbox.v1.KillExecutionRequest
-	(*KillExecutionResponse)(nil),          // 20: nominal.internalcodesandbox.v1.KillExecutionResponse
-	(*GetExecutionStatusesRequest)(nil),    // 21: nominal.internalcodesandbox.v1.GetExecutionStatusesRequest
-	(*GetExecutionStatusesResponse)(nil),   // 22: nominal.internalcodesandbox.v1.GetExecutionStatusesResponse
-	(*WorkspaceFileOperationRequest)(nil),  // 23: nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest
-	(*WorkspaceFileOperationResponse)(nil), // 24: nominal.internalcodesandbox.v1.WorkspaceFileOperationResponse
-	(*ReadFileRequest)(nil),                // 25: nominal.internalcodesandbox.v1.ReadFileRequest
-	(*ReadFileResponse)(nil),               // 26: nominal.internalcodesandbox.v1.ReadFileResponse
-	(*WriteFileRequest)(nil),               // 27: nominal.internalcodesandbox.v1.WriteFileRequest
-	(*WriteFileResponse)(nil),              // 28: nominal.internalcodesandbox.v1.WriteFileResponse
-	(*ExecutionSession)(nil),               // 29: nominal.internalcodesandbox.v1.ExecutionSession
-	(*timestamppb.Timestamp)(nil),          // 30: google.protobuf.Timestamp
-	(*StartExecutionOperation)(nil),        // 31: nominal.internalcodesandbox.v1.StartExecutionOperation
-	(*ExecutionSnapshot)(nil),              // 32: nominal.internalcodesandbox.v1.ExecutionSnapshot
-	(*ReadExecutionOperation)(nil),         // 33: nominal.internalcodesandbox.v1.ReadExecutionOperation
-	(*WriteStdinOperation)(nil),            // 34: nominal.internalcodesandbox.v1.WriteStdinOperation
-	(*ExecutionStatus)(nil),                // 35: nominal.internalcodesandbox.v1.ExecutionStatus
-	(*KillExecutionOperation)(nil),         // 36: nominal.internalcodesandbox.v1.KillExecutionOperation
-	(*WorkspaceFileOperation)(nil),         // 37: nominal.internalcodesandbox.v1.WorkspaceFileOperation
-	(*WorkspaceFileResult)(nil),            // 38: nominal.internalcodesandbox.v1.WorkspaceFileResult
-	(*ReadFileOperation)(nil),              // 39: nominal.internalcodesandbox.v1.ReadFileOperation
-	(*FileChunk)(nil),                      // 40: nominal.internalcodesandbox.v1.FileChunk
-	(*WriteFileOperation)(nil),             // 41: nominal.internalcodesandbox.v1.WriteFileOperation
-	(*WriteFileResult)(nil),                // 42: nominal.internalcodesandbox.v1.WriteFileResult
+	(*DeleteThreadComputeRequest)(nil),     // 10: nominal.internalcodesandbox.v1.DeleteThreadComputeRequest
+	(*DeleteThreadComputeResponse)(nil),    // 11: nominal.internalcodesandbox.v1.DeleteThreadComputeResponse
+	(*RestartInterpreterRequest)(nil),      // 12: nominal.internalcodesandbox.v1.RestartInterpreterRequest
+	(*RestartInterpreterResponse)(nil),     // 13: nominal.internalcodesandbox.v1.RestartInterpreterResponse
+	(*SandboxScope)(nil),                   // 14: nominal.internalcodesandbox.v1.SandboxScope
+	(*DeliveredCredential)(nil),            // 15: nominal.internalcodesandbox.v1.DeliveredCredential
+	(*StartExecutionRequest)(nil),          // 16: nominal.internalcodesandbox.v1.StartExecutionRequest
+	(*StartExecutionResponse)(nil),         // 17: nominal.internalcodesandbox.v1.StartExecutionResponse
+	(*ReadExecutionRequest)(nil),           // 18: nominal.internalcodesandbox.v1.ReadExecutionRequest
+	(*ReadExecutionResponse)(nil),          // 19: nominal.internalcodesandbox.v1.ReadExecutionResponse
+	(*WriteStdinRequest)(nil),              // 20: nominal.internalcodesandbox.v1.WriteStdinRequest
+	(*WriteStdinResponse)(nil),             // 21: nominal.internalcodesandbox.v1.WriteStdinResponse
+	(*KillExecutionRequest)(nil),           // 22: nominal.internalcodesandbox.v1.KillExecutionRequest
+	(*KillExecutionResponse)(nil),          // 23: nominal.internalcodesandbox.v1.KillExecutionResponse
+	(*GetExecutionStatusesRequest)(nil),    // 24: nominal.internalcodesandbox.v1.GetExecutionStatusesRequest
+	(*GetExecutionStatusesResponse)(nil),   // 25: nominal.internalcodesandbox.v1.GetExecutionStatusesResponse
+	(*WorkspaceFileOperationRequest)(nil),  // 26: nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest
+	(*WorkspaceFileOperationResponse)(nil), // 27: nominal.internalcodesandbox.v1.WorkspaceFileOperationResponse
+	(*ReadFileRequest)(nil),                // 28: nominal.internalcodesandbox.v1.ReadFileRequest
+	(*ReadFileResponse)(nil),               // 29: nominal.internalcodesandbox.v1.ReadFileResponse
+	(*WriteFileRequest)(nil),               // 30: nominal.internalcodesandbox.v1.WriteFileRequest
+	(*WriteFileResponse)(nil),              // 31: nominal.internalcodesandbox.v1.WriteFileResponse
+	(*ExecutionSession)(nil),               // 32: nominal.internalcodesandbox.v1.ExecutionSession
+	(*timestamppb.Timestamp)(nil),          // 33: google.protobuf.Timestamp
+	(*StartExecutionOperation)(nil),        // 34: nominal.internalcodesandbox.v1.StartExecutionOperation
+	(*ExecutionSnapshot)(nil),              // 35: nominal.internalcodesandbox.v1.ExecutionSnapshot
+	(*ReadExecutionOperation)(nil),         // 36: nominal.internalcodesandbox.v1.ReadExecutionOperation
+	(*WriteStdinOperation)(nil),            // 37: nominal.internalcodesandbox.v1.WriteStdinOperation
+	(*ExecutionStatus)(nil),                // 38: nominal.internalcodesandbox.v1.ExecutionStatus
+	(*KillExecutionOperation)(nil),         // 39: nominal.internalcodesandbox.v1.KillExecutionOperation
+	(*WorkspaceFileOperation)(nil),         // 40: nominal.internalcodesandbox.v1.WorkspaceFileOperation
+	(*WorkspaceFileResult)(nil),            // 41: nominal.internalcodesandbox.v1.WorkspaceFileResult
+	(*ReadFileOperation)(nil),              // 42: nominal.internalcodesandbox.v1.ReadFileOperation
+	(*FileChunk)(nil),                      // 43: nominal.internalcodesandbox.v1.FileChunk
+	(*WriteFileOperation)(nil),             // 44: nominal.internalcodesandbox.v1.WriteFileOperation
+	(*WriteFileResult)(nil),                // 45: nominal.internalcodesandbox.v1.WriteFileResult
 }
 var file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_depIdxs = []int32{
 	0,  // 0: nominal.internalcodesandbox.v1.Sandbox.status:type_name -> nominal.internalcodesandbox.v1.SandboxStatus
-	30, // 1: nominal.internalcodesandbox.v1.Sandbox.created_at:type_name -> google.protobuf.Timestamp
-	30, // 2: nominal.internalcodesandbox.v1.Sandbox.last_activity_at:type_name -> google.protobuf.Timestamp
+	33, // 1: nominal.internalcodesandbox.v1.Sandbox.created_at:type_name -> google.protobuf.Timestamp
+	33, // 2: nominal.internalcodesandbox.v1.Sandbox.last_activity_at:type_name -> google.protobuf.Timestamp
 	1,  // 3: nominal.internalcodesandbox.v1.CreateSandboxResponse.sandbox:type_name -> nominal.internalcodesandbox.v1.Sandbox
 	1,  // 4: nominal.internalcodesandbox.v1.GetSandboxResponse.sandbox:type_name -> nominal.internalcodesandbox.v1.Sandbox
 	1,  // 5: nominal.internalcodesandbox.v1.GetLiveSandboxResponse.sandbox:type_name -> nominal.internalcodesandbox.v1.Sandbox
 	1,  // 6: nominal.internalcodesandbox.v1.DeleteSandboxResponse.sandbox:type_name -> nominal.internalcodesandbox.v1.Sandbox
-	12, // 7: nominal.internalcodesandbox.v1.StartExecutionRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	31, // 8: nominal.internalcodesandbox.v1.StartExecutionRequest.operation:type_name -> nominal.internalcodesandbox.v1.StartExecutionOperation
-	32, // 9: nominal.internalcodesandbox.v1.StartExecutionResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionSnapshot
-	12, // 10: nominal.internalcodesandbox.v1.ReadExecutionRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	33, // 11: nominal.internalcodesandbox.v1.ReadExecutionRequest.operation:type_name -> nominal.internalcodesandbox.v1.ReadExecutionOperation
-	32, // 12: nominal.internalcodesandbox.v1.ReadExecutionResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionSnapshot
-	12, // 13: nominal.internalcodesandbox.v1.WriteStdinRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	34, // 14: nominal.internalcodesandbox.v1.WriteStdinRequest.operation:type_name -> nominal.internalcodesandbox.v1.WriteStdinOperation
-	35, // 15: nominal.internalcodesandbox.v1.WriteStdinResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
-	12, // 16: nominal.internalcodesandbox.v1.KillExecutionRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	36, // 17: nominal.internalcodesandbox.v1.KillExecutionRequest.operation:type_name -> nominal.internalcodesandbox.v1.KillExecutionOperation
-	35, // 18: nominal.internalcodesandbox.v1.KillExecutionResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
-	12, // 19: nominal.internalcodesandbox.v1.GetExecutionStatusesRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	29, // 20: nominal.internalcodesandbox.v1.GetExecutionStatusesResponse.sessions:type_name -> nominal.internalcodesandbox.v1.ExecutionSession
-	12, // 21: nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	37, // 22: nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest.operation:type_name -> nominal.internalcodesandbox.v1.WorkspaceFileOperation
-	38, // 23: nominal.internalcodesandbox.v1.WorkspaceFileOperationResponse.result:type_name -> nominal.internalcodesandbox.v1.WorkspaceFileResult
-	12, // 24: nominal.internalcodesandbox.v1.ReadFileRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	39, // 25: nominal.internalcodesandbox.v1.ReadFileRequest.operation:type_name -> nominal.internalcodesandbox.v1.ReadFileOperation
-	40, // 26: nominal.internalcodesandbox.v1.ReadFileResponse.chunk:type_name -> nominal.internalcodesandbox.v1.FileChunk
-	12, // 27: nominal.internalcodesandbox.v1.WriteFileRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
-	41, // 28: nominal.internalcodesandbox.v1.WriteFileRequest.operation:type_name -> nominal.internalcodesandbox.v1.WriteFileOperation
-	42, // 29: nominal.internalcodesandbox.v1.WriteFileResponse.result:type_name -> nominal.internalcodesandbox.v1.WriteFileResult
-	35, // 30: nominal.internalcodesandbox.v1.ExecutionSession.status:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
-	2,  // 31: nominal.internalcodesandbox.v1.InternalCodeSandboxService.CreateSandbox:input_type -> nominal.internalcodesandbox.v1.CreateSandboxRequest
-	4,  // 32: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetSandbox:input_type -> nominal.internalcodesandbox.v1.GetSandboxRequest
-	6,  // 33: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetLiveSandbox:input_type -> nominal.internalcodesandbox.v1.GetLiveSandboxRequest
-	8,  // 34: nominal.internalcodesandbox.v1.InternalCodeSandboxService.DeleteSandbox:input_type -> nominal.internalcodesandbox.v1.DeleteSandboxRequest
-	10, // 35: nominal.internalcodesandbox.v1.InternalCodeSandboxService.RestartInterpreter:input_type -> nominal.internalcodesandbox.v1.RestartInterpreterRequest
-	13, // 36: nominal.internalcodesandbox.v1.InternalCodeSandboxService.StartExecution:input_type -> nominal.internalcodesandbox.v1.StartExecutionRequest
-	15, // 37: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadExecution:input_type -> nominal.internalcodesandbox.v1.ReadExecutionRequest
-	17, // 38: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteStdin:input_type -> nominal.internalcodesandbox.v1.WriteStdinRequest
-	19, // 39: nominal.internalcodesandbox.v1.InternalCodeSandboxService.KillExecution:input_type -> nominal.internalcodesandbox.v1.KillExecutionRequest
-	21, // 40: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetExecutionStatuses:input_type -> nominal.internalcodesandbox.v1.GetExecutionStatusesRequest
-	23, // 41: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WorkspaceFileOperation:input_type -> nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest
-	25, // 42: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadFile:input_type -> nominal.internalcodesandbox.v1.ReadFileRequest
-	27, // 43: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteFile:input_type -> nominal.internalcodesandbox.v1.WriteFileRequest
-	3,  // 44: nominal.internalcodesandbox.v1.InternalCodeSandboxService.CreateSandbox:output_type -> nominal.internalcodesandbox.v1.CreateSandboxResponse
-	5,  // 45: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetSandbox:output_type -> nominal.internalcodesandbox.v1.GetSandboxResponse
-	7,  // 46: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetLiveSandbox:output_type -> nominal.internalcodesandbox.v1.GetLiveSandboxResponse
-	9,  // 47: nominal.internalcodesandbox.v1.InternalCodeSandboxService.DeleteSandbox:output_type -> nominal.internalcodesandbox.v1.DeleteSandboxResponse
-	11, // 48: nominal.internalcodesandbox.v1.InternalCodeSandboxService.RestartInterpreter:output_type -> nominal.internalcodesandbox.v1.RestartInterpreterResponse
-	14, // 49: nominal.internalcodesandbox.v1.InternalCodeSandboxService.StartExecution:output_type -> nominal.internalcodesandbox.v1.StartExecutionResponse
-	16, // 50: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadExecution:output_type -> nominal.internalcodesandbox.v1.ReadExecutionResponse
-	18, // 51: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteStdin:output_type -> nominal.internalcodesandbox.v1.WriteStdinResponse
-	20, // 52: nominal.internalcodesandbox.v1.InternalCodeSandboxService.KillExecution:output_type -> nominal.internalcodesandbox.v1.KillExecutionResponse
-	22, // 53: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetExecutionStatuses:output_type -> nominal.internalcodesandbox.v1.GetExecutionStatusesResponse
-	24, // 54: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WorkspaceFileOperation:output_type -> nominal.internalcodesandbox.v1.WorkspaceFileOperationResponse
-	26, // 55: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadFile:output_type -> nominal.internalcodesandbox.v1.ReadFileResponse
-	28, // 56: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteFile:output_type -> nominal.internalcodesandbox.v1.WriteFileResponse
-	44, // [44:57] is the sub-list for method output_type
-	31, // [31:44] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	15, // 7: nominal.internalcodesandbox.v1.SandboxScope.delivered_credentials:type_name -> nominal.internalcodesandbox.v1.DeliveredCredential
+	14, // 8: nominal.internalcodesandbox.v1.StartExecutionRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	34, // 9: nominal.internalcodesandbox.v1.StartExecutionRequest.operation:type_name -> nominal.internalcodesandbox.v1.StartExecutionOperation
+	35, // 10: nominal.internalcodesandbox.v1.StartExecutionResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionSnapshot
+	14, // 11: nominal.internalcodesandbox.v1.ReadExecutionRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	36, // 12: nominal.internalcodesandbox.v1.ReadExecutionRequest.operation:type_name -> nominal.internalcodesandbox.v1.ReadExecutionOperation
+	35, // 13: nominal.internalcodesandbox.v1.ReadExecutionResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionSnapshot
+	14, // 14: nominal.internalcodesandbox.v1.WriteStdinRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	37, // 15: nominal.internalcodesandbox.v1.WriteStdinRequest.operation:type_name -> nominal.internalcodesandbox.v1.WriteStdinOperation
+	38, // 16: nominal.internalcodesandbox.v1.WriteStdinResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
+	14, // 17: nominal.internalcodesandbox.v1.KillExecutionRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	39, // 18: nominal.internalcodesandbox.v1.KillExecutionRequest.operation:type_name -> nominal.internalcodesandbox.v1.KillExecutionOperation
+	38, // 19: nominal.internalcodesandbox.v1.KillExecutionResponse.execution:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
+	14, // 20: nominal.internalcodesandbox.v1.GetExecutionStatusesRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	32, // 21: nominal.internalcodesandbox.v1.GetExecutionStatusesResponse.sessions:type_name -> nominal.internalcodesandbox.v1.ExecutionSession
+	14, // 22: nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	40, // 23: nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest.operation:type_name -> nominal.internalcodesandbox.v1.WorkspaceFileOperation
+	41, // 24: nominal.internalcodesandbox.v1.WorkspaceFileOperationResponse.result:type_name -> nominal.internalcodesandbox.v1.WorkspaceFileResult
+	14, // 25: nominal.internalcodesandbox.v1.ReadFileRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	42, // 26: nominal.internalcodesandbox.v1.ReadFileRequest.operation:type_name -> nominal.internalcodesandbox.v1.ReadFileOperation
+	43, // 27: nominal.internalcodesandbox.v1.ReadFileResponse.chunk:type_name -> nominal.internalcodesandbox.v1.FileChunk
+	14, // 28: nominal.internalcodesandbox.v1.WriteFileRequest.scope:type_name -> nominal.internalcodesandbox.v1.SandboxScope
+	44, // 29: nominal.internalcodesandbox.v1.WriteFileRequest.operation:type_name -> nominal.internalcodesandbox.v1.WriteFileOperation
+	45, // 30: nominal.internalcodesandbox.v1.WriteFileResponse.result:type_name -> nominal.internalcodesandbox.v1.WriteFileResult
+	38, // 31: nominal.internalcodesandbox.v1.ExecutionSession.status:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
+	2,  // 32: nominal.internalcodesandbox.v1.InternalCodeSandboxService.CreateSandbox:input_type -> nominal.internalcodesandbox.v1.CreateSandboxRequest
+	4,  // 33: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetSandbox:input_type -> nominal.internalcodesandbox.v1.GetSandboxRequest
+	6,  // 34: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetLiveSandbox:input_type -> nominal.internalcodesandbox.v1.GetLiveSandboxRequest
+	8,  // 35: nominal.internalcodesandbox.v1.InternalCodeSandboxService.DeleteSandbox:input_type -> nominal.internalcodesandbox.v1.DeleteSandboxRequest
+	10, // 36: nominal.internalcodesandbox.v1.InternalCodeSandboxService.DeleteThreadCompute:input_type -> nominal.internalcodesandbox.v1.DeleteThreadComputeRequest
+	12, // 37: nominal.internalcodesandbox.v1.InternalCodeSandboxService.RestartInterpreter:input_type -> nominal.internalcodesandbox.v1.RestartInterpreterRequest
+	16, // 38: nominal.internalcodesandbox.v1.InternalCodeSandboxService.StartExecution:input_type -> nominal.internalcodesandbox.v1.StartExecutionRequest
+	18, // 39: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadExecution:input_type -> nominal.internalcodesandbox.v1.ReadExecutionRequest
+	20, // 40: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteStdin:input_type -> nominal.internalcodesandbox.v1.WriteStdinRequest
+	22, // 41: nominal.internalcodesandbox.v1.InternalCodeSandboxService.KillExecution:input_type -> nominal.internalcodesandbox.v1.KillExecutionRequest
+	24, // 42: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetExecutionStatuses:input_type -> nominal.internalcodesandbox.v1.GetExecutionStatusesRequest
+	26, // 43: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WorkspaceFileOperation:input_type -> nominal.internalcodesandbox.v1.WorkspaceFileOperationRequest
+	28, // 44: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadFile:input_type -> nominal.internalcodesandbox.v1.ReadFileRequest
+	30, // 45: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteFile:input_type -> nominal.internalcodesandbox.v1.WriteFileRequest
+	3,  // 46: nominal.internalcodesandbox.v1.InternalCodeSandboxService.CreateSandbox:output_type -> nominal.internalcodesandbox.v1.CreateSandboxResponse
+	5,  // 47: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetSandbox:output_type -> nominal.internalcodesandbox.v1.GetSandboxResponse
+	7,  // 48: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetLiveSandbox:output_type -> nominal.internalcodesandbox.v1.GetLiveSandboxResponse
+	9,  // 49: nominal.internalcodesandbox.v1.InternalCodeSandboxService.DeleteSandbox:output_type -> nominal.internalcodesandbox.v1.DeleteSandboxResponse
+	11, // 50: nominal.internalcodesandbox.v1.InternalCodeSandboxService.DeleteThreadCompute:output_type -> nominal.internalcodesandbox.v1.DeleteThreadComputeResponse
+	13, // 51: nominal.internalcodesandbox.v1.InternalCodeSandboxService.RestartInterpreter:output_type -> nominal.internalcodesandbox.v1.RestartInterpreterResponse
+	17, // 52: nominal.internalcodesandbox.v1.InternalCodeSandboxService.StartExecution:output_type -> nominal.internalcodesandbox.v1.StartExecutionResponse
+	19, // 53: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadExecution:output_type -> nominal.internalcodesandbox.v1.ReadExecutionResponse
+	21, // 54: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteStdin:output_type -> nominal.internalcodesandbox.v1.WriteStdinResponse
+	23, // 55: nominal.internalcodesandbox.v1.InternalCodeSandboxService.KillExecution:output_type -> nominal.internalcodesandbox.v1.KillExecutionResponse
+	25, // 56: nominal.internalcodesandbox.v1.InternalCodeSandboxService.GetExecutionStatuses:output_type -> nominal.internalcodesandbox.v1.GetExecutionStatusesResponse
+	27, // 57: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WorkspaceFileOperation:output_type -> nominal.internalcodesandbox.v1.WorkspaceFileOperationResponse
+	29, // 58: nominal.internalcodesandbox.v1.InternalCodeSandboxService.ReadFile:output_type -> nominal.internalcodesandbox.v1.ReadFileResponse
+	31, // 59: nominal.internalcodesandbox.v1.InternalCodeSandboxService.WriteFile:output_type -> nominal.internalcodesandbox.v1.WriteFileResponse
+	46, // [46:60] is the sub-list for method output_type
+	32, // [32:46] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_init() }
@@ -1766,7 +1928,7 @@ func file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_init(
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDesc), len(file_nominal_protos_internalcodesandbox_v1_internal_codesandbox_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   29,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

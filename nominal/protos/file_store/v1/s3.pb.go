@@ -38,7 +38,16 @@ type S3VirtualDriveConnectionDetails struct {
 	// Unset means inferred from an AWS endpoint host, else us-east-1 with cross-region access.
 	Region *string `protobuf:"bytes,5,opt,name=region,proto3,oneof" json:"region,omitempty"`
 	// Role in the customer's AWS account to assume via STS to read the bucket. Requires region.
-	AssumeRole    *S3AssumeRoleCredentials `protobuf:"bytes,6,opt,name=assume_role,json=assumeRole,proto3" json:"assume_role,omitempty"`
+	AssumeRole *S3AssumeRoleCredentials `protobuf:"bytes,6,opt,name=assume_role,json=assumeRole,proto3" json:"assume_role,omitempty"`
+	// Folders under the drive prefix that the drive exposes, e.g. "cr*/gtd/". Empty exposes the whole drive.
+	// Set through the drive RPCs. Each pattern:
+	//   - is relative to the prefix and must not start with `/`.
+	//   - has at most 4 levels and 128 characters. A trailing `/` is ignored and not counted.
+	//   - may use `*` to match any characters within one level. `**`, `?` and `\` are rejected.
+	//   - has no empty, `.` or `..` level.
+	//
+	// A list holds at most 20 distinct patterns.
+	AllowedPaths  []string `protobuf:"bytes,7,rep,name=allowed_paths,json=allowedPaths,proto3" json:"allowed_paths,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -111,6 +120,13 @@ func (x *S3VirtualDriveConnectionDetails) GetRegion() string {
 func (x *S3VirtualDriveConnectionDetails) GetAssumeRole() *S3AssumeRoleCredentials {
 	if x != nil {
 		return x.AssumeRole
+	}
+	return nil
+}
+
+func (x *S3VirtualDriveConnectionDetails) GetAllowedPaths() []string {
+	if x != nil {
+		return x.AllowedPaths
 	}
 	return nil
 }
@@ -292,7 +308,7 @@ var File_nominal_protos_file_store_v1_s3_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_file_store_v1_s3_proto_rawDesc = "" +
 	"\n" +
-	"%nominal/protos/file_store/v1/s3.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xc9\x05\n" +
+	"%nominal/protos/file_store/v1/s3.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xff\x05\n" +
 	"\x1fS3VirtualDriveConnectionDetails\x12(\n" +
 	"\x06bucket\x18\x01 \x01(\tB\x10\xbaH\rr\v\x10\x01\x18?2\x05^\\S+$R\x06bucket\x12 \n" +
 	"\x06prefix\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\x06prefix\x12k\n" +
@@ -302,7 +318,8 @@ const file_nominal_protos_file_store_v1_s3_proto_rawDesc = "" +
 	"\bendpoint\x18\x04 \x01(\tB\x11\xbaH\x0er\f\x10\x01\x18\x80\x102\x05^\\S+$R\bendpoint\x12&\n" +
 	"\x06region\x18\x05 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18 H\x00R\x06region\x88\x01\x01\x12O\n" +
 	"\vassume_role\x18\x06 \x01(\v2..nominal.file_store.v1.S3AssumeRoleCredentialsR\n" +
-	"assumeRole:\xb9\x02\xbaH\xb5\x02\x1a\xa9\x01\n" +
+	"assumeRole\x124\n" +
+	"\rallowed_paths\x18\a \x03(\tB\x0f\xbaH\f\x92\x01\t\x10\x14\"\x05r\x03\x18\x81\x01R\fallowedPaths:\xb9\x02\xbaH\xb5\x02\x1a\xa9\x01\n" +
 	"'s3_virtual_drive.exactly_one_credential\x12@exactly one of credentials_secret_rid or assume_role must be set\x1a<(this.credentials_secret_rid != '') != has(this.assume_role)\x1a\x86\x01\n" +
 	",s3_virtual_drive.assume_role_requires_region\x12*region is required when assume_role is set\x1a*!has(this.assume_role) || has(this.region)B\t\n" +
 	"\a_region\"\xa9\x01\n" +

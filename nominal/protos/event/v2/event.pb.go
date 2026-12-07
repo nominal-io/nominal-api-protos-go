@@ -7,6 +7,7 @@
 package eventv2
 
 import (
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/authz/v1"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
 	v2 "github.com/nominal-io/nominal-api-protos-go/nominal/protos/metadata/v2"
@@ -497,6 +498,13 @@ const (
 	SortField_DISPOSITION_STATUS     SortField = 4
 	SortField_PRIORITY               SortField = 5
 	SortField_EVENT_NAME             SortField = 6
+	// Orders the events the query matches, best first whatever is_descending says, by how well the event name matches the
+	// query's search_text and exact_match text, with the tiers RELEVANCE uses for runs: the same name ignoring case and
+	// punctuation first, then a name whose words start with the text's words in order, then a name with every word of
+	// the text as a whole word, then a name holding every word, then name and description together holding every word,
+	// each ordered by trigram similarity. It does not change which events match. Without text in the query, orders like
+	// START_TIME.
+	SortField_RELEVANCE SortField = 7
 )
 
 // Enum value maps for SortField.
@@ -509,6 +517,7 @@ var (
 		4: "DISPOSITION_STATUS",
 		5: "PRIORITY",
 		6: "EVENT_NAME",
+		7: "RELEVANCE",
 	}
 	SortField_value = map[string]int32{
 		"SORT_FIELD_UNSPECIFIED": 0,
@@ -518,6 +527,7 @@ var (
 		"DISPOSITION_STATUS":     4,
 		"PRIORITY":               5,
 		"EVENT_NAME":             6,
+		"RELEVANCE":              7,
 	}
 )
 
@@ -5666,7 +5676,7 @@ var File_nominal_protos_event_v2_event_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_event_v2_event_proto_rawDesc = "" +
 	"\n" +
-	"#nominal/protos/event/v2/event.proto\x12\x10nominal.event.v2\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a2nominal/protos/metadata/v2/resource_metadata.proto\x1a!nominal/protos/types/common.proto\x1a$nominal/protos/types/time/time.proto\x1a nominal/protos/types/types.proto\"e\n" +
+	"#nominal/protos/event/v2/event.proto\x12\x10nominal.event.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a2nominal/protos/metadata/v2/resource_metadata.proto\x1a!nominal/protos/types/common.proto\x1a$nominal/protos/types/time/time.proto\x1a nominal/protos/types/types.proto\"e\n" +
 	"\x1dPendingReviewDispositionState\x12D\n" +
 	"\topened_by\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.rids.api.UserRidR\bopenedBy\"o\n" +
@@ -5968,10 +5978,10 @@ const file_nominal_protos_event_v2_event_proto_rawDesc = "" +
 	"\x10GetEventsRequest\x12\x14\n" +
 	"\x05uuids\x18\x01 \x03(\tR\x05uuids\"D\n" +
 	"\x11GetEventsResponse\x12/\n" +
-	"\x06events\x18\x01 \x03(\v2\x17.nominal.event.v2.EventR\x06events\"Z\n" +
-	"\x15BatchGetEventsRequest\x12A\n" +
+	"\x06events\x18\x01 \x03(\v2\x17.nominal.event.v2.EventR\x06events\"c\n" +
+	"\x15BatchGetEventsRequest\x12J\n" +
 	"\n" +
-	"event_rids\x18\x01 \x03(\tB\"\x9a\xb2\x1a\x1e\n" +
+	"event_rids\x18\x01 \x03(\tB+\xbaH\x06\x92\x01\x03\x10\xe8\a\x9a\xb2\x1a\x1e\n" +
 	"\x1cio.nominal.api.rids.EventRidR\teventRids\"I\n" +
 	"\x16BatchGetEventsResponse\x12/\n" +
 	"\x06events\x18\x01 \x03(\v2\x17.nominal.event.v2.EventR\x06events\"\x9f\x01\n" +
@@ -6181,7 +6191,7 @@ const file_nominal_protos_event_v2_event_proto_rawDesc = "" +
 	"\rAggregateType\x12\x1e\n" +
 	"\x1aAGGREGATE_TYPE_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eTOTAL_DURATION\x10\x01\x12\x0f\n" +
-	"\vTOTAL_COUNT\x10\x02*\x89\x01\n" +
+	"\vTOTAL_COUNT\x10\x02*\x98\x01\n" +
 	"\tSortField\x12\x1a\n" +
 	"\x16SORT_FIELD_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -6191,7 +6201,8 @@ const file_nominal_protos_event_v2_event_proto_rawDesc = "" +
 	"\x12DISPOSITION_STATUS\x10\x04\x12\f\n" +
 	"\bPRIORITY\x10\x05\x12\x0e\n" +
 	"\n" +
-	"EVENT_NAME\x10\x062\xd0\x14\n" +
+	"EVENT_NAME\x10\x06\x12\r\n" +
+	"\tRELEVANCE\x10\a2\xd0\x14\n" +
 	"\fEventService\x12\x96\x01\n" +
 	"\vCreateEvent\x12$.nominal.event.v2.CreateEventRequest\x1a%.nominal.event.v2.CreateEventResponse\":\xba\xb2\x1a\x1b\n" +
 	"\x19\n" +

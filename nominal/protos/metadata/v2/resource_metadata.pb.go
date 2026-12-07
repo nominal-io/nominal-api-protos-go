@@ -1099,7 +1099,8 @@ type MetadataSearchParams struct {
 	ResourceTypes []ResourceType `protobuf:"varint,1,rep,packed,name=resource_types,json=resourceTypes,proto3,enum=nominal.metadata.v2.ResourceType" json:"resource_types,omitempty"`
 	// If omitted, all workspaces the caller can view. Workspaces the caller cannot view are ignored.
 	Workspaces []string `protobuf:"bytes,2,rep,name=workspaces,proto3" json:"workspaces,omitempty"`
-	// Case-insensitive substring filter.
+	// Matches names that contain the text ignoring case, names that contain every word of the text ignoring case and
+	// punctuation ("flight id" finds flight_id), and names spelled like the text.
 	SearchText *string `protobuf:"bytes,3,opt,name=search_text,json=searchText,proto3,oneof" json:"search_text,omitempty"`
 	// Maximum number of items per page, at most 10000. Defaults to 1000 if not specified.
 	PageSize *int32 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3,oneof" json:"page_size,omitempty"`

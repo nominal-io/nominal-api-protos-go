@@ -1045,11 +1045,279 @@ func (x *BatchComputeWithUnitsResponse) GetResults() []*ComputationOutcomeWithUn
 	return nil
 }
 
+type ParameterizedComputeRequest struct {
+	state         protoimpl.MessageState       `protogen:"open.v1"`
+	Input         *ParameterizedExecutionInput `protobuf:"bytes,1,opt,name=input,proto3" json:"input,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ParameterizedComputeRequest) Reset() {
+	*x = ParameterizedComputeRequest{}
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ParameterizedComputeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ParameterizedComputeRequest) ProtoMessage() {}
+
+func (x *ParameterizedComputeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ParameterizedComputeRequest.ProtoReflect.Descriptor instead.
+func (*ParameterizedComputeRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_compute_v1_compute_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ParameterizedComputeRequest) GetInput() *ParameterizedExecutionInput {
+	if x != nil {
+		return x.Input
+	}
+	return nil
+}
+
+type ParameterizedComputeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One per overlay of the request input, in overlay order; empty when the input has no overlays. An overlay whose
+	// computation fails carries its failure here.
+	Outcomes      []*ComputationOutcome `protobuf:"bytes,1,rep,name=outcomes,proto3" json:"outcomes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ParameterizedComputeResponse) Reset() {
+	*x = ParameterizedComputeResponse{}
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ParameterizedComputeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ParameterizedComputeResponse) ProtoMessage() {}
+
+func (x *ParameterizedComputeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ParameterizedComputeResponse.ProtoReflect.Descriptor instead.
+func (*ParameterizedComputeResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_compute_v1_compute_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ParameterizedComputeResponse) GetOutcomes() []*ComputationOutcome {
+	if x != nil {
+		return x.Outcomes
+	}
+	return nil
+}
+
+type ResolveOutputUnitsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Input         *UnitResolutionInput   `protobuf:"bytes,1,opt,name=input,proto3" json:"input,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveOutputUnitsRequest) Reset() {
+	*x = ResolveOutputUnitsRequest{}
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveOutputUnitsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveOutputUnitsRequest) ProtoMessage() {}
+
+func (x *ResolveOutputUnitsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveOutputUnitsRequest.ProtoReflect.Descriptor instead.
+func (*ResolveOutputUnitsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_compute_v1_compute_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ResolveOutputUnitsRequest) GetInput() *UnitResolutionInput {
+	if x != nil {
+		return x.Input
+	}
+	return nil
+}
+
+type ResolveOutputUnitsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Units         *ComputationUnits      `protobuf:"bytes,1,opt,name=units,proto3" json:"units,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveOutputUnitsResponse) Reset() {
+	*x = ResolveOutputUnitsResponse{}
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveOutputUnitsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveOutputUnitsResponse) ProtoMessage() {}
+
+func (x *ResolveOutputUnitsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveOutputUnitsResponse.ProtoReflect.Descriptor instead.
+func (*ResolveOutputUnitsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_compute_v1_compute_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ResolveOutputUnitsResponse) GetUnits() *ComputationUnits {
+	if x != nil {
+		return x.Units
+	}
+	return nil
+}
+
+type BatchResolveOutputUnitsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Inputs        []*UnitResolutionInput `protobuf:"bytes,1,rep,name=inputs,proto3" json:"inputs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchResolveOutputUnitsRequest) Reset() {
+	*x = BatchResolveOutputUnitsRequest{}
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchResolveOutputUnitsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchResolveOutputUnitsRequest) ProtoMessage() {}
+
+func (x *BatchResolveOutputUnitsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchResolveOutputUnitsRequest.ProtoReflect.Descriptor instead.
+func (*BatchResolveOutputUnitsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_compute_v1_compute_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *BatchResolveOutputUnitsRequest) GetInputs() []*UnitResolutionInput {
+	if x != nil {
+		return x.Inputs
+	}
+	return nil
+}
+
+type BatchResolveOutputUnitsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// One per request input, in input order. A failed input comes back as `single.unavailable` with one `error`
+	// issue, whatever the computation's output shape; it does not fail the batch.
+	Units         []*ComputationUnits `protobuf:"bytes,1,rep,name=units,proto3" json:"units,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchResolveOutputUnitsResponse) Reset() {
+	*x = BatchResolveOutputUnitsResponse{}
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchResolveOutputUnitsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchResolveOutputUnitsResponse) ProtoMessage() {}
+
+func (x *BatchResolveOutputUnitsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_compute_v1_compute_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchResolveOutputUnitsResponse.ProtoReflect.Descriptor instead.
+func (*BatchResolveOutputUnitsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_compute_v1_compute_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *BatchResolveOutputUnitsResponse) GetUnits() []*ComputationUnits {
+	if x != nil {
+		return x.Units
+	}
+	return nil
+}
+
 var File_nominal_protos_compute_v1_compute_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_compute_v1_compute_proto_rawDesc = "" +
 	"\n" +
-	"'nominal/protos/compute/v1/compute.proto\x12\x12nominal.compute.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a0nominal/protos/compute/v1/execution_inputs.proto\x1a1nominal/protos/compute/v1/execution_results.proto\x1a!nominal/protos/gen/v1/error.proto\"Q\n" +
+	"'nominal/protos/compute/v1/compute.proto\x12\x12nominal.compute.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a0nominal/protos/compute/v1/execution_inputs.proto\x1a1nominal/protos/compute/v1/execution_results.proto\x1a-nominal/protos/compute/v1/result_common.proto\x1a!nominal/protos/gen/v1/error.proto\"Q\n" +
 	"\x1aBatchCancelRequestsRequest\x123\n" +
 	"\vrequest_ids\x18\x01 \x03(\tB\x12\xbaH\x0f\x92\x01\f\x10\xac\x02\"\ar\x05\x18$\xb0\x01\x01R\n" +
 	"requestIds\"\x1d\n" +
@@ -1101,7 +1369,19 @@ const file_nominal_protos_compute_v1_compute_proto_rawDesc = "" +
 	"\x1cBatchComputeWithUnitsRequest\x12G\n" +
 	"\x06inputs\x18\x01 \x03(\v2\".nominal.compute.v1.ExecutionInputB\v\xbaH\b\x92\x01\x05\b\x01\x10\xac\x02R\x06inputs\"j\n" +
 	"\x1dBatchComputeWithUnitsResponse\x12I\n" +
-	"\aresults\x18\x01 \x03(\v2/.nominal.compute.v1.ComputationOutcomeWithUnitsR\aresults*\xa8\x03\n" +
+	"\aresults\x18\x01 \x03(\v2/.nominal.compute.v1.ComputationOutcomeWithUnitsR\aresults\"l\n" +
+	"\x1bParameterizedComputeRequest\x12M\n" +
+	"\x05input\x18\x01 \x01(\v2/.nominal.compute.v1.ParameterizedExecutionInputB\x06\xbaH\x03\xc8\x01\x01R\x05input\"b\n" +
+	"\x1cParameterizedComputeResponse\x12B\n" +
+	"\boutcomes\x18\x01 \x03(\v2&.nominal.compute.v1.ComputationOutcomeR\boutcomes\"b\n" +
+	"\x19ResolveOutputUnitsRequest\x12E\n" +
+	"\x05input\x18\x01 \x01(\v2'.nominal.compute.v1.UnitResolutionInputB\x06\xbaH\x03\xc8\x01\x01R\x05input\"X\n" +
+	"\x1aResolveOutputUnitsResponse\x12:\n" +
+	"\x05units\x18\x01 \x01(\v2$.nominal.compute.v1.ComputationUnitsR\x05units\"n\n" +
+	"\x1eBatchResolveOutputUnitsRequest\x12L\n" +
+	"\x06inputs\x18\x01 \x03(\v2'.nominal.compute.v1.UnitResolutionInputB\v\xbaH\b\x92\x01\x05\b\x01\x10\xac\x02R\x06inputs\"]\n" +
+	"\x1fBatchResolveOutputUnitsResponse\x12:\n" +
+	"\x05units\x18\x01 \x03(\v2$.nominal.compute.v1.ComputationUnitsR\x05units*\xa8\x03\n" +
 	"\x1aComputeRequestControlError\x12-\n" +
 	")COMPUTE_REQUEST_CONTROL_ERROR_UNSPECIFIED\x10\x00\x12o\n" +
 	"0COMPUTE_REQUEST_CONTROL_ERROR_INVALID_REQUEST_ID\x10\x01\x1a9\xb2\xb2\x1a5\n" +
@@ -1124,10 +1404,14 @@ const file_nominal_protos_compute_v1_compute_proto_rawDesc = "" +
 	"\x1eQUOTA_RESOURCE_TYPE_READ_BYTES\x10\x02\x12\x1f\n" +
 	"\x1bQUOTA_RESOURCE_TYPE_QUERIES\x10\x03\x12\x1e\n" +
 	"\x1aQUOTA_RESOURCE_TYPE_ERRORS\x10\x04\x12&\n" +
-	"\"QUOTA_RESOURCE_TYPE_EXECUTION_TIME\x10\x052\xc4\x06\n" +
+	"\"QUOTA_RESOURCE_TYPE_EXECUTION_TIME\x10\x052\xd9\n" +
+	"\n" +
 	"\x0eComputeService\x12r\n" +
 	"\aCompute\x12\".nominal.compute.v1.ComputeRequest\x1a#.nominal.compute.v1.ComputeResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/compute/v1/compute\x12\xad\x01\n" +
-	"\x15BatchComputeWithUnits\x120.nominal.compute.v1.BatchComputeWithUnitsRequest\x1a1.nominal.compute.v1.BatchComputeWithUnitsResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/compute/v1/compute/batch-with-units\x12\xa4\x01\n" +
+	"\x15BatchComputeWithUnits\x120.nominal.compute.v1.BatchComputeWithUnitsRequest\x1a1.nominal.compute.v1.BatchComputeWithUnitsResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/compute/v1/compute/batch-with-units\x12\xa7\x01\n" +
+	"\x14ParameterizedCompute\x12/.nominal.compute.v1.ParameterizedComputeRequest\x1a0.nominal.compute.v1.ParameterizedComputeResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/compute/v1/compute/parameterized\x12\xa8\x01\n" +
+	"\x12ResolveOutputUnits\x12-.nominal.compute.v1.ResolveOutputUnitsRequest\x1a..nominal.compute.v1.ResolveOutputUnitsResponse\"3\x82\xd3\xe4\x93\x02-:\x01*\"(/compute/v1/compute/resolve-output-units\x12\xbd\x01\n" +
+	"\x17BatchResolveOutputUnits\x122.nominal.compute.v1.BatchResolveOutputUnitsRequest\x1a3.nominal.compute.v1.BatchResolveOutputUnitsResponse\"9\x82\xd3\xe4\x93\x023:\x01*\"./compute/v1/compute/batch-resolve-output-units\x12\xa4\x01\n" +
 	"\x13BatchCancelRequests\x12..nominal.compute.v1.BatchCancelRequestsRequest\x1a/.nominal.compute.v1.BatchCancelRequestsResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/compute/v1/requests/batch-cancel\x12\xb6\x01\n" +
 	"\x17BatchGetRequestProgress\x122.nominal.compute.v1.BatchGetRequestProgressRequest\x1a3.nominal.compute.v1.BatchGetRequestProgressResponse\"2\x82\xd3\xe4\x93\x02,:\x01*\"'/compute/v1/requests/batch-get-progress\x12\xad\x01\n" +
 	"\x17ListQuotaUsageIntervals\x122.nominal.compute.v1.ListQuotaUsageIntervalsRequest\x1a3.nominal.compute.v1.ListQuotaUsageIntervalsResponse\")\x82\xd3\xe4\x93\x02#\x12!/compute/v1/quota-usage/intervalsB\xe1\x01\n" +
@@ -1146,7 +1430,7 @@ func file_nominal_protos_compute_v1_compute_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_compute_v1_compute_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_nominal_protos_compute_v1_compute_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_nominal_protos_compute_v1_compute_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_nominal_protos_compute_v1_compute_proto_goTypes = []any{
 	(ComputeRequestControlError)(0),         // 0: nominal.compute.v1.ComputeRequestControlError
 	(ComputeRequestAdmissionError)(0),       // 1: nominal.compute.v1.ComputeRequestAdmissionError
@@ -1168,41 +1452,63 @@ var file_nominal_protos_compute_v1_compute_proto_goTypes = []any{
 	(*ComputeResponse)(nil),                 // 17: nominal.compute.v1.ComputeResponse
 	(*BatchComputeWithUnitsRequest)(nil),    // 18: nominal.compute.v1.BatchComputeWithUnitsRequest
 	(*BatchComputeWithUnitsResponse)(nil),   // 19: nominal.compute.v1.BatchComputeWithUnitsResponse
-	(*timestamppb.Timestamp)(nil),           // 20: google.protobuf.Timestamp
-	(*ExecutionInput)(nil),                  // 21: nominal.compute.v1.ExecutionInput
-	(*ComputationResult)(nil),               // 22: nominal.compute.v1.ComputationResult
-	(*ComputationOutcomeWithUnits)(nil),     // 23: nominal.compute.v1.ComputationOutcomeWithUnits
+	(*ParameterizedComputeRequest)(nil),     // 20: nominal.compute.v1.ParameterizedComputeRequest
+	(*ParameterizedComputeResponse)(nil),    // 21: nominal.compute.v1.ParameterizedComputeResponse
+	(*ResolveOutputUnitsRequest)(nil),       // 22: nominal.compute.v1.ResolveOutputUnitsRequest
+	(*ResolveOutputUnitsResponse)(nil),      // 23: nominal.compute.v1.ResolveOutputUnitsResponse
+	(*BatchResolveOutputUnitsRequest)(nil),  // 24: nominal.compute.v1.BatchResolveOutputUnitsRequest
+	(*BatchResolveOutputUnitsResponse)(nil), // 25: nominal.compute.v1.BatchResolveOutputUnitsResponse
+	(*timestamppb.Timestamp)(nil),           // 26: google.protobuf.Timestamp
+	(*ExecutionInput)(nil),                  // 27: nominal.compute.v1.ExecutionInput
+	(*ComputationResult)(nil),               // 28: nominal.compute.v1.ComputationResult
+	(*ComputationOutcomeWithUnits)(nil),     // 29: nominal.compute.v1.ComputationOutcomeWithUnits
+	(*ParameterizedExecutionInput)(nil),     // 30: nominal.compute.v1.ParameterizedExecutionInput
+	(*ComputationOutcome)(nil),              // 31: nominal.compute.v1.ComputationOutcome
+	(*UnitResolutionInput)(nil),             // 32: nominal.compute.v1.UnitResolutionInput
+	(*ComputationUnits)(nil),                // 33: nominal.compute.v1.ComputationUnits
 }
 var file_nominal_protos_compute_v1_compute_proto_depIdxs = []int32{
 	6,  // 0: nominal.compute.v1.RequestProgress.in_progress:type_name -> nominal.compute.v1.RequestInProgress
 	7,  // 1: nominal.compute.v1.RequestProgress.inactive:type_name -> nominal.compute.v1.RequestInactive
 	8,  // 2: nominal.compute.v1.BatchGetRequestProgressResponse.progress:type_name -> nominal.compute.v1.RequestProgress
-	20, // 3: nominal.compute.v1.QuotaWindow.start_time:type_name -> google.protobuf.Timestamp
-	20, // 4: nominal.compute.v1.QuotaWindow.end_time:type_name -> google.protobuf.Timestamp
+	26, // 3: nominal.compute.v1.QuotaWindow.start_time:type_name -> google.protobuf.Timestamp
+	26, // 4: nominal.compute.v1.QuotaWindow.end_time:type_name -> google.protobuf.Timestamp
 	2,  // 5: nominal.compute.v1.QuotaResourceUsage.resource:type_name -> nominal.compute.v1.QuotaResourceType
 	10, // 6: nominal.compute.v1.QuotaIntervalUsage.current_window:type_name -> nominal.compute.v1.QuotaWindow
 	11, // 7: nominal.compute.v1.QuotaIntervalUsage.resources:type_name -> nominal.compute.v1.QuotaResourceUsage
 	12, // 8: nominal.compute.v1.QuotaUsage.intervals:type_name -> nominal.compute.v1.QuotaIntervalUsage
 	12, // 9: nominal.compute.v1.ListQuotaUsageIntervalsResponse.intervals:type_name -> nominal.compute.v1.QuotaIntervalUsage
-	21, // 10: nominal.compute.v1.ComputeRequest.input:type_name -> nominal.compute.v1.ExecutionInput
-	22, // 11: nominal.compute.v1.ComputeResponse.result:type_name -> nominal.compute.v1.ComputationResult
-	21, // 12: nominal.compute.v1.BatchComputeWithUnitsRequest.inputs:type_name -> nominal.compute.v1.ExecutionInput
-	23, // 13: nominal.compute.v1.BatchComputeWithUnitsResponse.results:type_name -> nominal.compute.v1.ComputationOutcomeWithUnits
-	16, // 14: nominal.compute.v1.ComputeService.Compute:input_type -> nominal.compute.v1.ComputeRequest
-	18, // 15: nominal.compute.v1.ComputeService.BatchComputeWithUnits:input_type -> nominal.compute.v1.BatchComputeWithUnitsRequest
-	3,  // 16: nominal.compute.v1.ComputeService.BatchCancelRequests:input_type -> nominal.compute.v1.BatchCancelRequestsRequest
-	5,  // 17: nominal.compute.v1.ComputeService.BatchGetRequestProgress:input_type -> nominal.compute.v1.BatchGetRequestProgressRequest
-	14, // 18: nominal.compute.v1.ComputeService.ListQuotaUsageIntervals:input_type -> nominal.compute.v1.ListQuotaUsageIntervalsRequest
-	17, // 19: nominal.compute.v1.ComputeService.Compute:output_type -> nominal.compute.v1.ComputeResponse
-	19, // 20: nominal.compute.v1.ComputeService.BatchComputeWithUnits:output_type -> nominal.compute.v1.BatchComputeWithUnitsResponse
-	4,  // 21: nominal.compute.v1.ComputeService.BatchCancelRequests:output_type -> nominal.compute.v1.BatchCancelRequestsResponse
-	9,  // 22: nominal.compute.v1.ComputeService.BatchGetRequestProgress:output_type -> nominal.compute.v1.BatchGetRequestProgressResponse
-	15, // 23: nominal.compute.v1.ComputeService.ListQuotaUsageIntervals:output_type -> nominal.compute.v1.ListQuotaUsageIntervalsResponse
-	19, // [19:24] is the sub-list for method output_type
-	14, // [14:19] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	27, // 10: nominal.compute.v1.ComputeRequest.input:type_name -> nominal.compute.v1.ExecutionInput
+	28, // 11: nominal.compute.v1.ComputeResponse.result:type_name -> nominal.compute.v1.ComputationResult
+	27, // 12: nominal.compute.v1.BatchComputeWithUnitsRequest.inputs:type_name -> nominal.compute.v1.ExecutionInput
+	29, // 13: nominal.compute.v1.BatchComputeWithUnitsResponse.results:type_name -> nominal.compute.v1.ComputationOutcomeWithUnits
+	30, // 14: nominal.compute.v1.ParameterizedComputeRequest.input:type_name -> nominal.compute.v1.ParameterizedExecutionInput
+	31, // 15: nominal.compute.v1.ParameterizedComputeResponse.outcomes:type_name -> nominal.compute.v1.ComputationOutcome
+	32, // 16: nominal.compute.v1.ResolveOutputUnitsRequest.input:type_name -> nominal.compute.v1.UnitResolutionInput
+	33, // 17: nominal.compute.v1.ResolveOutputUnitsResponse.units:type_name -> nominal.compute.v1.ComputationUnits
+	32, // 18: nominal.compute.v1.BatchResolveOutputUnitsRequest.inputs:type_name -> nominal.compute.v1.UnitResolutionInput
+	33, // 19: nominal.compute.v1.BatchResolveOutputUnitsResponse.units:type_name -> nominal.compute.v1.ComputationUnits
+	16, // 20: nominal.compute.v1.ComputeService.Compute:input_type -> nominal.compute.v1.ComputeRequest
+	18, // 21: nominal.compute.v1.ComputeService.BatchComputeWithUnits:input_type -> nominal.compute.v1.BatchComputeWithUnitsRequest
+	20, // 22: nominal.compute.v1.ComputeService.ParameterizedCompute:input_type -> nominal.compute.v1.ParameterizedComputeRequest
+	22, // 23: nominal.compute.v1.ComputeService.ResolveOutputUnits:input_type -> nominal.compute.v1.ResolveOutputUnitsRequest
+	24, // 24: nominal.compute.v1.ComputeService.BatchResolveOutputUnits:input_type -> nominal.compute.v1.BatchResolveOutputUnitsRequest
+	3,  // 25: nominal.compute.v1.ComputeService.BatchCancelRequests:input_type -> nominal.compute.v1.BatchCancelRequestsRequest
+	5,  // 26: nominal.compute.v1.ComputeService.BatchGetRequestProgress:input_type -> nominal.compute.v1.BatchGetRequestProgressRequest
+	14, // 27: nominal.compute.v1.ComputeService.ListQuotaUsageIntervals:input_type -> nominal.compute.v1.ListQuotaUsageIntervalsRequest
+	17, // 28: nominal.compute.v1.ComputeService.Compute:output_type -> nominal.compute.v1.ComputeResponse
+	19, // 29: nominal.compute.v1.ComputeService.BatchComputeWithUnits:output_type -> nominal.compute.v1.BatchComputeWithUnitsResponse
+	21, // 30: nominal.compute.v1.ComputeService.ParameterizedCompute:output_type -> nominal.compute.v1.ParameterizedComputeResponse
+	23, // 31: nominal.compute.v1.ComputeService.ResolveOutputUnits:output_type -> nominal.compute.v1.ResolveOutputUnitsResponse
+	25, // 32: nominal.compute.v1.ComputeService.BatchResolveOutputUnits:output_type -> nominal.compute.v1.BatchResolveOutputUnitsResponse
+	4,  // 33: nominal.compute.v1.ComputeService.BatchCancelRequests:output_type -> nominal.compute.v1.BatchCancelRequestsResponse
+	9,  // 34: nominal.compute.v1.ComputeService.BatchGetRequestProgress:output_type -> nominal.compute.v1.BatchGetRequestProgressResponse
+	15, // 35: nominal.compute.v1.ComputeService.ListQuotaUsageIntervals:output_type -> nominal.compute.v1.ListQuotaUsageIntervalsResponse
+	28, // [28:36] is the sub-list for method output_type
+	20, // [20:28] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_compute_v1_compute_proto_init() }
@@ -1212,6 +1518,7 @@ func file_nominal_protos_compute_v1_compute_proto_init() {
 	}
 	file_nominal_protos_compute_v1_execution_inputs_proto_init()
 	file_nominal_protos_compute_v1_execution_results_proto_init()
+	file_nominal_protos_compute_v1_result_common_proto_init()
 	file_nominal_protos_compute_v1_compute_proto_msgTypes[5].OneofWrappers = []any{
 		(*RequestProgress_InProgress)(nil),
 		(*RequestProgress_Inactive)(nil),
@@ -1223,7 +1530,7 @@ func file_nominal_protos_compute_v1_compute_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_compute_v1_compute_proto_rawDesc), len(file_nominal_protos_compute_v1_compute_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   17,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

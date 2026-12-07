@@ -9,6 +9,7 @@ package workbooksv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	v1 "github.com/nominal-io/nominal-api-protos-go/nominal/protos/run/v1"
 	types "github.com/nominal-io/nominal-api-protos-go/nominal/protos/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -85,7 +86,8 @@ const (
 	WorkbookType_WORKBOOK_TYPE_STANDARD   WorkbookType = 1
 	WorkbookType_WORKBOOK_TYPE_COMPARISON WorkbookType = 2
 	// The backing workbook of an Analyst conversation, which lives only as long as the
-	// conversation needs it. Workbook search omits these unless the query filters on this type.
+	// conversation needs it. Workbook search omits these unless the query filters on this type. It stays a draft and
+	// cannot be published. Its author has edit access to it while they can view it.
 	WorkbookType_WORKBOOK_TYPE_ANALYST_EPHEMERAL WorkbookType = 3
 	WorkbookType_WORKBOOK_TYPE_REPORT            WorkbookType = 4
 )
@@ -165,6 +167,7 @@ type WorkbookSearchQuery struct {
 	//	*WorkbookSearchQuery_WorkspaceRid
 	//	*WorkbookSearchQuery_AuthoredByCaller
 	//	*WorkbookSearchQuery_Authors
+	//	*WorkbookSearchQuery_RunsMatching
 	Query         isWorkbookSearchQuery_Query `protobuf_oneof:"query"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -411,6 +414,15 @@ func (x *WorkbookSearchQuery) GetAuthors() *types.UserRidsFilter {
 	return nil
 }
 
+func (x *WorkbookSearchQuery) GetRunsMatching() *v1.SearchQuery {
+	if x != nil {
+		if x, ok := x.Query.(*WorkbookSearchQuery_RunsMatching); ok {
+			return x.RunsMatching
+		}
+	}
+	return nil
+}
+
 type isWorkbookSearchQuery_Query interface {
 	isWorkbookSearchQuery_Query()
 }
@@ -527,6 +539,15 @@ type WorkbookSearchQuery_Authors struct {
 	Authors *types.UserRidsFilter `protobuf:"bytes,22,opt,name=authors,proto3,oneof"`
 }
 
+type WorkbookSearchQuery_RunsMatching struct {
+	// Matches workbooks whose data scope includes a run that matches this run query, e.g.
+	// `{"assets": {"assets": ["<asset rid>"]}}` for workbooks scoped to any run of an asset. As with
+	// `SearchRuns`, archived runs are excluded unless the run query has an `archived` filter. The run
+	// query may not use `workspace`, `dataset_rids` or `asset_types`: runs are searched in the same
+	// workspaces as the workbooks. Saved views cannot store this predicate.
+	RunsMatching *v1.SearchQuery `protobuf:"bytes,23,opt,name=runs_matching,json=runsMatching,proto3,oneof"`
+}
+
 func (*WorkbookSearchQuery_And) isWorkbookSearchQuery_Query() {}
 
 func (*WorkbookSearchQuery_Or) isWorkbookSearchQuery_Query() {}
@@ -570,6 +591,8 @@ func (*WorkbookSearchQuery_WorkspaceRid) isWorkbookSearchQuery_Query() {}
 func (*WorkbookSearchQuery_AuthoredByCaller) isWorkbookSearchQuery_Query() {}
 
 func (*WorkbookSearchQuery_Authors) isWorkbookSearchQuery_Query() {}
+
+func (*WorkbookSearchQuery_RunsMatching) isWorkbookSearchQuery_Query() {}
 
 type WorkbookSortOptions struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -870,7 +893,7 @@ var File_nominal_protos_workbooks_v1_search_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_workbooks_v1_search_proto_rawDesc = "" +
 	"\n" +
-	"(nominal/protos/workbooks/v1/search.proto\x12\x14nominal.workbooks.v1\x1a\x1bbuf/validate/validate.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/types/common.proto\x1a)nominal/protos/types/search_filters.proto\x1a nominal/protos/types/types.proto\"\xf0\x0f\n" +
+	"(nominal/protos/workbooks/v1/search.proto\x12\x14nominal.workbooks.v1\x1a\x1bbuf/validate/validate.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a'nominal/protos/run/v1/run_service.proto\x1a!nominal/protos/types/common.proto\x1a)nominal/protos/types/search_filters.proto\x1a nominal/protos/types/types.proto\"\xb4\x10\n" +
 	"\x13WorkbookSearchQuery\x12G\n" +
 	"\x03and\x18\x01 \x01(\v23.nominal.workbooks.v1.WorkbookSearchQuery.QueryListH\x00R\x03and\x12E\n" +
 	"\x02or\x18\x02 \x01(\v23.nominal.workbooks.v1.WorkbookSearchQuery.QueryListH\x00R\x02or\x12=\n" +
@@ -907,7 +930,8 @@ const file_nominal_protos_workbooks_v1_search_proto_rawDesc = "" +
 	"\rworkspace_rid\x18\x14 \x01(\tB.\xbaH\x05r\x03\x18\x80\x02\x9a\xb2\x1a\"\n" +
 	" io.nominal.api.rids.WorkspaceRidH\x00R\fworkspaceRid\x12.\n" +
 	"\x12authored_by_caller\x18\x15 \x01(\bH\x00R\x10authoredByCaller\x129\n" +
-	"\aauthors\x18\x16 \x01(\v2\x1d.nominal.types.UserRidsFilterH\x00R\aauthors\x1aZ\n" +
+	"\aauthors\x18\x16 \x01(\v2\x1d.nominal.types.UserRidsFilterH\x00R\aauthors\x12B\n" +
+	"\rruns_matching\x18\x17 \x01(\v2\x1b.nominal.run.v1.SearchQueryH\x00R\frunsMatching\x1aZ\n" +
 	"\tQueryList\x12M\n" +
 	"\aqueries\x18\x01 \x03(\v2).nominal.workbooks.v1.WorkbookSearchQueryB\b\xbaH\x05\x92\x01\x02\x10dR\aqueriesB\x0e\n" +
 	"\x05query\x12\x05\xbaH\x02\b\x01\"\x85\x01\n" +
@@ -977,7 +1001,8 @@ var file_nominal_protos_workbooks_v1_search_proto_goTypes = []any{
 	(*types.Property)(nil),                // 10: nominal.types.Property
 	(*types.PropertiesFilter)(nil),        // 11: nominal.types.PropertiesFilter
 	(*types.UserRidsFilter)(nil),          // 12: nominal.types.UserRidsFilter
-	(types.SetOperator)(0),                // 13: nominal.types.SetOperator
+	(*v1.SearchQuery)(nil),                // 13: nominal.run.v1.SearchQuery
+	(types.SetOperator)(0),                // 14: nominal.types.SetOperator
 }
 var file_nominal_protos_workbooks_v1_search_proto_depIdxs = []int32{
 	8,  // 0: nominal.workbooks.v1.WorkbookSearchQuery.and:type_name -> nominal.workbooks.v1.WorkbookSearchQuery.QueryList
@@ -992,16 +1017,17 @@ var file_nominal_protos_workbooks_v1_search_proto_depIdxs = []int32{
 	1,  // 9: nominal.workbooks.v1.WorkbookSearchQuery.workbook_type:type_name -> nominal.workbooks.v1.WorkbookType
 	7,  // 10: nominal.workbooks.v1.WorkbookSearchQuery.workbook_types:type_name -> nominal.workbooks.v1.WorkbookTypesFilter
 	12, // 11: nominal.workbooks.v1.WorkbookSearchQuery.authors:type_name -> nominal.types.UserRidsFilter
-	0,  // 12: nominal.workbooks.v1.WorkbookSortOptions.field:type_name -> nominal.workbooks.v1.WorkbookSortField
-	13, // 13: nominal.workbooks.v1.AssetsFilter.operator:type_name -> nominal.types.SetOperator
-	13, // 14: nominal.workbooks.v1.RunsFilter.operator:type_name -> nominal.types.SetOperator
-	1,  // 15: nominal.workbooks.v1.WorkbookTypesFilter.types:type_name -> nominal.workbooks.v1.WorkbookType
-	2,  // 16: nominal.workbooks.v1.WorkbookSearchQuery.QueryList.queries:type_name -> nominal.workbooks.v1.WorkbookSearchQuery
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	13, // 12: nominal.workbooks.v1.WorkbookSearchQuery.runs_matching:type_name -> nominal.run.v1.SearchQuery
+	0,  // 13: nominal.workbooks.v1.WorkbookSortOptions.field:type_name -> nominal.workbooks.v1.WorkbookSortField
+	14, // 14: nominal.workbooks.v1.AssetsFilter.operator:type_name -> nominal.types.SetOperator
+	14, // 15: nominal.workbooks.v1.RunsFilter.operator:type_name -> nominal.types.SetOperator
+	1,  // 16: nominal.workbooks.v1.WorkbookTypesFilter.types:type_name -> nominal.workbooks.v1.WorkbookType
+	2,  // 17: nominal.workbooks.v1.WorkbookSearchQuery.QueryList.queries:type_name -> nominal.workbooks.v1.WorkbookSearchQuery
+	18, // [18:18] is the sub-list for method output_type
+	18, // [18:18] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_workbooks_v1_search_proto_init() }
@@ -1032,6 +1058,7 @@ func file_nominal_protos_workbooks_v1_search_proto_init() {
 		(*WorkbookSearchQuery_WorkspaceRid)(nil),
 		(*WorkbookSearchQuery_AuthoredByCaller)(nil),
 		(*WorkbookSearchQuery_Authors)(nil),
+		(*WorkbookSearchQuery_RunsMatching)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

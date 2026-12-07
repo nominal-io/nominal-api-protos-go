@@ -10,6 +10,7 @@ import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/authz/v1"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/validate/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -27,9 +28,11 @@ const (
 
 // A permission is the declaration of an action that can be performed on a resource.
 type CheckPermissionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Action        string                 `protobuf:"bytes,1,opt,name=action,proto3" json:"action,omitempty"`
-	Resource      string                 `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An action name of the form resource_type:action, such as workspace:edit_events.
+	Action string `protobuf:"bytes,1,opt,name=action,proto3" json:"action,omitempty"`
+	// The RID of the resource, such as an asset, a workbook, or a workspace, that the action applies to.
+	Resource      string `protobuf:"bytes,2,opt,name=resource,proto3" json:"resource,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -123,8 +126,10 @@ func (x *CheckPermissionsRequest) GetRequests() []*CheckPermissionRequest {
 }
 
 type CheckPermissionResponse struct {
-	state               protoimpl.MessageState  `protogen:"open.v1"`
-	IsAuthorized        bool                    `protobuf:"varint,1,opt,name=is_authorized,json=isAuthorized,proto3" json:"is_authorized,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True when the calling user may perform the action on the resource.
+	IsAuthorized bool `protobuf:"varint,1,opt,name=is_authorized,json=isAuthorized,proto3" json:"is_authorized,omitempty"`
+	// The check that this result answers.
 	RequestedPermission *CheckPermissionRequest `protobuf:"bytes,2,opt,name=requested_permission,json=requestedPermission,proto3" json:"requested_permission,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
@@ -222,10 +227,10 @@ var File_nominal_protos_authorization_permissions_v1_permissions_proto protorefl
 
 const file_nominal_protos_authorization_permissions_v1_permissions_proto_rawDesc = "" +
 	"\n" +
-	"=nominal/protos/authorization/permissions/v1/permissions.proto\x12$nominal.authorization.permissions.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xdd\x01\n" +
+	"=nominal/protos/authorization/permissions/v1/permissions.proto\x12$nominal.authorization.permissions.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a$nominal/protos/validate/v1/rid.proto\"\x8a\x01\n" +
 	"\x16CheckPermissionRequest\x12\x1e\n" +
-	"\x06action\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06action\x12\xa2\x01\n" +
-	"\bresource\x18\x02 \x01(\tB\x85\x01\xbaHZ\xc8\x01\x01rU2S^ri\\.[a-z][a-z0-9\\-]*\\.([a-z0-9][a-z0-9\\-]*)?\\.[a-z][a-z0-9\\-]*\\.[a-zA-Z0-9\\-\\._]+$\x9a\xb2\x1a$\n" +
+	"\x06action\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x06action\x12P\n" +
+	"\bresource\x18\x02 \x01(\tB4\xbaH\t\xc8\x01\x01r\x04\x80\xe2\t\x01\x9a\xb2\x1a$\n" +
 	"\"com.palantir.ri.ResourceIdentifierR\bresource\"s\n" +
 	"\x17CheckPermissionsRequest\x12X\n" +
 	"\brequests\x18\x01 \x03(\v2<.nominal.authorization.permissions.v1.CheckPermissionRequestR\brequests\"\xb7\x01\n" +

@@ -22,6 +22,7 @@ const (
 	ExportJobService_CreateExportJob_FullMethodName = "/nominal.exportjobs.v1.ExportJobService/CreateExportJob"
 	ExportJobService_GetExportJob_FullMethodName    = "/nominal.exportjobs.v1.ExportJobService/GetExportJob"
 	ExportJobService_ListExportJobs_FullMethodName  = "/nominal.exportjobs.v1.ExportJobService/ListExportJobs"
+	ExportJobService_CancelExportJob_FullMethodName = "/nominal.exportjobs.v1.ExportJobService/CancelExportJob"
 )
 
 // ExportJobServiceClient is the client API for ExportJobService service.
@@ -32,11 +33,31 @@ const (
 // FAILED or CANCELLED.
 type ExportJobServiceClient interface {
 	// Validates and authorizes the request, then starts the export. Includes file metadata if it has already completed.
+	//
+	// A zip export needs workspace view and read access to every dataset it names.
+	//
+	// Errors:
+	//   - FAILED_PRECONDITION: the deployment has no export storage.
+	//   - INVALID_ARGUMENT: a zip source names more file ids in total than one export may, a selection query nests too
+	//     deeply, or a zip request sets `settings`.
+	//   - NOT_FOUND (Security:WorkspaceNotFound): for a zip source, the workspace rid is malformed or the caller cannot
+	//     view the workspace.
+	//   - NOT_FOUND (EXPORT_JOB_ERROR_DATASET_FILES_NOT_FOUND): a zip source names a dataset or file that is missing,
+	//     outside the workspace, deleted, or unreadable by the caller.
 	CreateExportJob(ctx context.Context, in *CreateExportJobRequest, opts ...grpc.CallOption) (*CreateExportJobResponse, error)
-	// Returns one export, with a fresh download URL for each file once it is COMPLETED.
+	// Returns one export, with a fresh download URL for each file once it is COMPLETED. Its creator sees it in every
+	// status; anyone else only if its visibility is WORKSPACE.
 	GetExportJob(ctx context.Context, in *GetExportJobRequest, opts ...grpc.CallOption) (*GetExportJobResponse, error)
-	// Returns the workspace's exports the caller can see, newest first.
+	// Returns the workspace's exports the caller can see, newest first: their own, and others' WORKSPACE exports.
 	ListExportJobs(ctx context.Context, in *ListExportJobsRequest, opts ...grpc.CallOption) (*ListExportJobsResponse, error)
+	// Cancels an export and returns it. Only the export's creator may cancel it. Only an export that is SUBMITTED or
+	// IN_PROGRESS is cancelled; any other is returned unchanged, so repeating the request is safe. An export that
+	// finishes after the cancel stays CANCELLED.
+	//
+	// Errors:
+	//   - NOT_FOUND (EXPORT_JOB_ERROR_NOT_FOUND): the export does not exist, the caller did not create it, or the caller
+	//     cannot view its workspace.
+	CancelExportJob(ctx context.Context, in *CancelExportJobRequest, opts ...grpc.CallOption) (*CancelExportJobResponse, error)
 }
 
 type exportJobServiceClient struct {
@@ -77,6 +98,16 @@ func (c *exportJobServiceClient) ListExportJobs(ctx context.Context, in *ListExp
 	return out, nil
 }
 
+func (c *exportJobServiceClient) CancelExportJob(ctx context.Context, in *CancelExportJobRequest, opts ...grpc.CallOption) (*CancelExportJobResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CancelExportJobResponse)
+	err := c.cc.Invoke(ctx, ExportJobService_CancelExportJob_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ExportJobServiceServer is the server API for ExportJobService service.
 // All implementations must embed UnimplementedExportJobServiceServer
 // for forward compatibility.
@@ -85,11 +116,31 @@ func (c *exportJobServiceClient) ListExportJobs(ctx context.Context, in *ListExp
 // FAILED or CANCELLED.
 type ExportJobServiceServer interface {
 	// Validates and authorizes the request, then starts the export. Includes file metadata if it has already completed.
+	//
+	// A zip export needs workspace view and read access to every dataset it names.
+	//
+	// Errors:
+	//   - FAILED_PRECONDITION: the deployment has no export storage.
+	//   - INVALID_ARGUMENT: a zip source names more file ids in total than one export may, a selection query nests too
+	//     deeply, or a zip request sets `settings`.
+	//   - NOT_FOUND (Security:WorkspaceNotFound): for a zip source, the workspace rid is malformed or the caller cannot
+	//     view the workspace.
+	//   - NOT_FOUND (EXPORT_JOB_ERROR_DATASET_FILES_NOT_FOUND): a zip source names a dataset or file that is missing,
+	//     outside the workspace, deleted, or unreadable by the caller.
 	CreateExportJob(context.Context, *CreateExportJobRequest) (*CreateExportJobResponse, error)
-	// Returns one export, with a fresh download URL for each file once it is COMPLETED.
+	// Returns one export, with a fresh download URL for each file once it is COMPLETED. Its creator sees it in every
+	// status; anyone else only if its visibility is WORKSPACE.
 	GetExportJob(context.Context, *GetExportJobRequest) (*GetExportJobResponse, error)
-	// Returns the workspace's exports the caller can see, newest first.
+	// Returns the workspace's exports the caller can see, newest first: their own, and others' WORKSPACE exports.
 	ListExportJobs(context.Context, *ListExportJobsRequest) (*ListExportJobsResponse, error)
+	// Cancels an export and returns it. Only the export's creator may cancel it. Only an export that is SUBMITTED or
+	// IN_PROGRESS is cancelled; any other is returned unchanged, so repeating the request is safe. An export that
+	// finishes after the cancel stays CANCELLED.
+	//
+	// Errors:
+	//   - NOT_FOUND (EXPORT_JOB_ERROR_NOT_FOUND): the export does not exist, the caller did not create it, or the caller
+	//     cannot view its workspace.
+	CancelExportJob(context.Context, *CancelExportJobRequest) (*CancelExportJobResponse, error)
 	mustEmbedUnimplementedExportJobServiceServer()
 }
 
@@ -108,6 +159,9 @@ func (UnimplementedExportJobServiceServer) GetExportJob(context.Context, *GetExp
 }
 func (UnimplementedExportJobServiceServer) ListExportJobs(context.Context, *ListExportJobsRequest) (*ListExportJobsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListExportJobs not implemented")
+}
+func (UnimplementedExportJobServiceServer) CancelExportJob(context.Context, *CancelExportJobRequest) (*CancelExportJobResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelExportJob not implemented")
 }
 func (UnimplementedExportJobServiceServer) mustEmbedUnimplementedExportJobServiceServer() {}
 func (UnimplementedExportJobServiceServer) testEmbeddedByValue()                          {}
@@ -184,6 +238,24 @@ func _ExportJobService_ListExportJobs_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ExportJobService_CancelExportJob_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelExportJobRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExportJobServiceServer).CancelExportJob(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ExportJobService_CancelExportJob_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExportJobServiceServer).CancelExportJob(ctx, req.(*CancelExportJobRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ExportJobService_ServiceDesc is the grpc.ServiceDesc for ExportJobService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -202,6 +274,10 @@ var ExportJobService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListExportJobs",
 			Handler:    _ExportJobService_ListExportJobs_Handler,
+		},
+		{
+			MethodName: "CancelExportJob",
+			Handler:    _ExportJobService_CancelExportJob_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

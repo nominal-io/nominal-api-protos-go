@@ -9,6 +9,8 @@ package ingestv2
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	v1 "github.com/nominal-io/nominal-api-protos-go/nominal/protos/run/v1"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/validate/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -317,11 +319,487 @@ func (*IngestItem_Mcap) isIngestItem_Item() {}
 
 func (*IngestItem_Dataflash) isIngestItem_Item() {}
 
+// Request to ingest files into new datasets and create or update a run over them and existing data sources.
+type IngestRunRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Run to create or update. When unset, a new run is created. When set and the run exists, its title, description,
+	// start time, properties, labels and data sources are replaced with this request's values, so any data source not
+	// listed here is removed from the run, and its links, attachments and typed properties are cleared. Its end time and
+	// run prefix are kept when those fields are unset. When set and the run does not exist, the run is created with this
+	// RID.
+	RunRid *string `protobuf:"bytes,1,opt,name=run_rid,json=runRid,proto3,oneof" json:"run_rid,omitempty"`
+	// Title of the run.
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Description of the run. New datasets take theirs from NewRunDataset.description.
+	Description string           `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	StartTime   *v1.UtcTimestamp `protobuf:"bytes,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	// When unset, a new run has no end time and an existing run keeps its current end time.
+	EndTime *v1.UtcTimestamp `protobuf:"bytes,5,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	// Properties of the run. New datasets take theirs from NewRunDataset.properties.
+	Properties map[string]string `protobuf:"bytes,6,rep,name=properties,proto3" json:"properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Labels of the run. New datasets take theirs from NewRunDataset.labels.
+	Labels []string `protobuf:"bytes,7,rep,name=labels,proto3" json:"labels,omitempty"`
+	// Prefix of the run's number, for example SIM, HTL or FLT.
+	RunPrefix *string `protobuf:"bytes,8,opt,name=run_prefix,json=runPrefix,proto3,oneof" json:"run_prefix,omitempty"`
+	// Data sources of the run, keyed by the name the run refers to each one by.
+	DataSources map[string]*IngestRunDataSource `protobuf:"bytes,9,rep,name=data_sources,json=dataSources,proto3" json:"data_sources,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Workspace of the run and of every new dataset. When unset, the organization's default workspace is used, so
+	// existing data sources must be in the default workspace unless the request updates an existing run without
+	// adding new datasets.
+	WorkspaceRid  *string `protobuf:"bytes,10,opt,name=workspace_rid,json=workspaceRid,proto3,oneof" json:"workspace_rid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestRunRequest) Reset() {
+	*x = IngestRunRequest{}
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestRunRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestRunRequest) ProtoMessage() {}
+
+func (x *IngestRunRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestRunRequest.ProtoReflect.Descriptor instead.
+func (*IngestRunRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *IngestRunRequest) GetRunRid() string {
+	if x != nil && x.RunRid != nil {
+		return *x.RunRid
+	}
+	return ""
+}
+
+func (x *IngestRunRequest) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *IngestRunRequest) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *IngestRunRequest) GetStartTime() *v1.UtcTimestamp {
+	if x != nil {
+		return x.StartTime
+	}
+	return nil
+}
+
+func (x *IngestRunRequest) GetEndTime() *v1.UtcTimestamp {
+	if x != nil {
+		return x.EndTime
+	}
+	return nil
+}
+
+func (x *IngestRunRequest) GetProperties() map[string]string {
+	if x != nil {
+		return x.Properties
+	}
+	return nil
+}
+
+func (x *IngestRunRequest) GetLabels() []string {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+func (x *IngestRunRequest) GetRunPrefix() string {
+	if x != nil && x.RunPrefix != nil {
+		return *x.RunPrefix
+	}
+	return ""
+}
+
+func (x *IngestRunRequest) GetDataSources() map[string]*IngestRunDataSource {
+	if x != nil {
+		return x.DataSources
+	}
+	return nil
+}
+
+func (x *IngestRunRequest) GetWorkspaceRid() string {
+	if x != nil && x.WorkspaceRid != nil {
+		return *x.WorkspaceRid
+	}
+	return ""
+}
+
+// One data source of a run: an existing dataset or connection, or a file ingested into a new dataset.
+type IngestRunDataSource struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to DataSource:
+	//
+	//	*IngestRunDataSource_ExistingDataSourceRid
+	//	*IngestRunDataSource_NewDataset
+	DataSource isIngestRunDataSource_DataSource `protobuf_oneof:"data_source"`
+	// Small time-sync correction applied to this data source within the run. A positive duration shifts the data
+	// source's timestamps later relative to the run. When unset, no correction is applied.
+	TimeOffset    *v1.Duration `protobuf:"bytes,3,opt,name=time_offset,json=timeOffset,proto3" json:"time_offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestRunDataSource) Reset() {
+	*x = IngestRunDataSource{}
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestRunDataSource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestRunDataSource) ProtoMessage() {}
+
+func (x *IngestRunDataSource) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestRunDataSource.ProtoReflect.Descriptor instead.
+func (*IngestRunDataSource) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *IngestRunDataSource) GetDataSource() isIngestRunDataSource_DataSource {
+	if x != nil {
+		return x.DataSource
+	}
+	return nil
+}
+
+func (x *IngestRunDataSource) GetExistingDataSourceRid() string {
+	if x != nil {
+		if x, ok := x.DataSource.(*IngestRunDataSource_ExistingDataSourceRid); ok {
+			return x.ExistingDataSourceRid
+		}
+	}
+	return ""
+}
+
+func (x *IngestRunDataSource) GetNewDataset() *NewRunDataset {
+	if x != nil {
+		if x, ok := x.DataSource.(*IngestRunDataSource_NewDataset); ok {
+			return x.NewDataset
+		}
+	}
+	return nil
+}
+
+func (x *IngestRunDataSource) GetTimeOffset() *v1.Duration {
+	if x != nil {
+		return x.TimeOffset
+	}
+	return nil
+}
+
+type isIngestRunDataSource_DataSource interface {
+	isIngestRunDataSource_DataSource()
+}
+
+type IngestRunDataSource_ExistingDataSourceRid struct {
+	// Existing dataset or connection to add to the run.
+	ExistingDataSourceRid string `protobuf:"bytes,1,opt,name=existing_data_source_rid,json=existingDataSourceRid,proto3,oneof"`
+}
+
+type IngestRunDataSource_NewDataset struct {
+	// Tabular file to ingest into a new dataset, which is then added to the run.
+	NewDataset *NewRunDataset `protobuf:"bytes,2,opt,name=new_dataset,json=newDataset,proto3,oneof"`
+}
+
+func (*IngestRunDataSource_ExistingDataSourceRid) isIngestRunDataSource_DataSource() {}
+
+func (*IngestRunDataSource_NewDataset) isIngestRunDataSource_DataSource() {}
+
+// A tabular file ingested into a new dataset in the request's workspace.
+type NewRunDataset struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Source            *IngestSource          `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	TimestampMetadata *TimestampMetadata     `protobuf:"bytes,2,opt,name=timestamp_metadata,json=timestampMetadata,proto3" json:"timestamp_metadata,omitempty"`
+	// When unset, the dataset is named after the file.
+	Name        *string           `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Description *string           `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Properties  map[string]string `protobuf:"bytes,5,rep,name=properties,proto3" json:"properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Labels      []string          `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty"`
+	// How the dataset arranges its channels. When unset, channels form a prefix tree split on ".".
+	ChannelConfig *NewDatasetChannelConfig `protobuf:"bytes,7,opt,name=channel_config,json=channelConfig,proto3" json:"channel_config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NewRunDataset) Reset() {
+	*x = NewRunDataset{}
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NewRunDataset) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NewRunDataset) ProtoMessage() {}
+
+func (x *NewRunDataset) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NewRunDataset.ProtoReflect.Descriptor instead.
+func (*NewRunDataset) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *NewRunDataset) GetSource() *IngestSource {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *NewRunDataset) GetTimestampMetadata() *TimestampMetadata {
+	if x != nil {
+		return x.TimestampMetadata
+	}
+	return nil
+}
+
+func (x *NewRunDataset) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *NewRunDataset) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+func (x *NewRunDataset) GetProperties() map[string]string {
+	if x != nil {
+		return x.Properties
+	}
+	return nil
+}
+
+func (x *NewRunDataset) GetLabels() []string {
+	if x != nil {
+		return x.Labels
+	}
+	return nil
+}
+
+func (x *NewRunDataset) GetChannelConfig() *NewDatasetChannelConfig {
+	if x != nil {
+		return x.ChannelConfig
+	}
+	return nil
+}
+
+// Channel arrangement of a new dataset.
+type NewDatasetChannelConfig struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Delimiter that splits channel names into a prefix tree. When unset, channels are not arranged into a tree.
+	PrefixTreeDelimiter *string `protobuf:"bytes,1,opt,name=prefix_tree_delimiter,json=prefixTreeDelimiter,proto3,oneof" json:"prefix_tree_delimiter,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *NewDatasetChannelConfig) Reset() {
+	*x = NewDatasetChannelConfig{}
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NewDatasetChannelConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NewDatasetChannelConfig) ProtoMessage() {}
+
+func (x *NewDatasetChannelConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NewDatasetChannelConfig.ProtoReflect.Descriptor instead.
+func (*NewDatasetChannelConfig) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *NewDatasetChannelConfig) GetPrefixTreeDelimiter() string {
+	if x != nil && x.PrefixTreeDelimiter != nil {
+		return *x.PrefixTreeDelimiter
+	}
+	return ""
+}
+
+// Response from ingesting a run.
+type IngestRunResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	RunRid string                 `protobuf:"bytes,1,opt,name=run_rid,json=runRid,proto3" json:"run_rid,omitempty"`
+	// One entry per new dataset in the request, keyed by its data source name.
+	NewDatasets   map[string]*IngestedRunDataset `protobuf:"bytes,2,rep,name=new_datasets,json=newDatasets,proto3" json:"new_datasets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestRunResponse) Reset() {
+	*x = IngestRunResponse{}
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestRunResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestRunResponse) ProtoMessage() {}
+
+func (x *IngestRunResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestRunResponse.ProtoReflect.Descriptor instead.
+func (*IngestRunResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *IngestRunResponse) GetRunRid() string {
+	if x != nil {
+		return x.RunRid
+	}
+	return ""
+}
+
+func (x *IngestRunResponse) GetNewDatasets() map[string]*IngestedRunDataset {
+	if x != nil {
+		return x.NewDatasets
+	}
+	return nil
+}
+
+// A dataset created for a run and the ingest job filling it.
+type IngestedRunDataset struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	DatasetRid string                 `protobuf:"bytes,1,opt,name=dataset_rid,json=datasetRid,proto3" json:"dataset_rid,omitempty"`
+	// Tracks the asynchronous ingest of the file.
+	IngestJobRid  string `protobuf:"bytes,2,opt,name=ingest_job_rid,json=ingestJobRid,proto3" json:"ingest_job_rid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IngestedRunDataset) Reset() {
+	*x = IngestedRunDataset{}
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestedRunDataset) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestedRunDataset) ProtoMessage() {}
+
+func (x *IngestedRunDataset) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestedRunDataset.ProtoReflect.Descriptor instead.
+func (*IngestedRunDataset) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *IngestedRunDataset) GetDatasetRid() string {
+	if x != nil {
+		return x.DatasetRid
+	}
+	return ""
+}
+
+func (x *IngestedRunDataset) GetIngestJobRid() string {
+	if x != nil {
+		return x.IngestJobRid
+	}
+	return ""
+}
+
 var File_nominal_protos_ingest_v2_ingest_service_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_ingest_v2_ingest_service_proto_rawDesc = "" +
 	"\n" +
-	"-nominal/protos/ingest/v2/ingest_service.proto\x12\x11nominal.ingest.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a3nominal/protos/ingest/v2/containerized_ingest.proto\x1a*nominal/protos/ingest/v2/file_ingest.proto\x1a)nominal/protos/ingest/v2/log_ingest.proto\x1a*nominal/protos/ingest/v2/mcap_ingest.proto\x1a1nominal/protos/ingest/v2/point_cloud_ingest.proto\x1a+nominal/protos/ingest/v2/video_ingest.proto\"\x98\x03\n" +
+	"-nominal/protos/ingest/v2/ingest_service.proto\x12\x11nominal.ingest.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a%nominal/protos/ingest/v2/common.proto\x1a3nominal/protos/ingest/v2/containerized_ingest.proto\x1a*nominal/protos/ingest/v2/file_ingest.proto\x1a)nominal/protos/ingest/v2/log_ingest.proto\x1a*nominal/protos/ingest/v2/mcap_ingest.proto\x1a1nominal/protos/ingest/v2/point_cloud_ingest.proto\x1a+nominal/protos/ingest/v2/video_ingest.proto\x1a\x1fnominal/protos/run/v1/run.proto\x1a'nominal/protos/run/v1/run_service.proto\x1a$nominal/protos/validate/v1/rid.proto\"\x98\x03\n" +
 	"\rIngestRequest\x12K\n" +
 	"\vdataset_rid\x18\x01 \x01(\tB*\xbaH\x03\xc8\x01\x01\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.DatasetRidR\n" +
@@ -350,10 +828,80 @@ const file_nominal_protos_ingest_v2_ingest_service_proto_rawDesc = "" +
 	"\tTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\r\n" +
-	"\x04item\x12\x05\xbaH\x02\b\x012u\n" +
+	"\x04item\x12\x05\xbaH\x02\b\x01\"\x99\b\n" +
+	"\x10IngestRunRequest\x12O\n" +
+	"\arun_rid\x18\x01 \x01(\tB1\xbaH\tr\a\x80\xe2\t\x01\x18\x80\x02\x9a\xb2\x1a!\n" +
+	"\x1fio.nominal.scout.run.api.RunRidH\x00R\x06runRid\x88\x01\x01\x12\x1e\n" +
+	"\x05title\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\x05title\x12*\n" +
+	"\vdescription\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\vdescription\x12C\n" +
+	"\n" +
+	"start_time\x18\x04 \x01(\v2\x1c.nominal.run.v1.UtcTimestampB\x06\xbaH\x03\xc8\x01\x01R\tstartTime\x127\n" +
+	"\bend_time\x18\x05 \x01(\v2\x1c.nominal.run.v1.UtcTimestampR\aendTime\x12\xac\x01\n" +
+	"\n" +
+	"properties\x18\x06 \x03(\v23.nominal.ingest.v2.IngestRunRequest.PropertiesEntryBW\xbaH\x15\x9a\x01\x12\x10@\"\ar\x05\x10\x01\x18\xff\x01*\x05r\x03\x18\x80\b\x9a\xb2\x1a;\x12\x1bio.nominal.api.PropertyName\x1a\x1cio.nominal.api.PropertyValueR\n" +
+	"properties\x12C\n" +
+	"\x06labels\x18\a \x03(\tB+\xbaH\x0e\x92\x01\v\x10@\"\ar\x05\x10\x01\x18\xff\x01\x9a\xb2\x1a\x16\n" +
+	"\x14io.nominal.api.LabelR\x06labels\x12+\n" +
+	"\n" +
+	"run_prefix\x18\b \x01(\tB\a\xbaH\x04r\x02\x18@H\x01R\trunPrefix\x88\x01\x01\x12\x96\x01\n" +
+	"\fdata_sources\x18\t \x03(\v24.nominal.ingest.v2.IngestRunRequest.DataSourcesEntryB=\xbaH\x0e\x9a\x01\v\x10d\"\ar\x05\x10\x01\x18\xff\x01\x9a\xb2\x1a(\x12&io.nominal.scout.api.DataSourceRefNameR\vdataSources\x12\\\n" +
+	"\rworkspace_rid\x18\n" +
+	" \x01(\tB2\xbaH\tr\a\x80\xe2\t\x01\x18\x80\x02\x9a\xb2\x1a\"\n" +
+	" io.nominal.api.rids.WorkspaceRidH\x02R\fworkspaceRid\x88\x01\x01\x1a=\n" +
+	"\x0fPropertiesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1af\n" +
+	"\x10DataSourcesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12<\n" +
+	"\x05value\x18\x02 \x01(\v2&.nominal.ingest.v2.IngestRunDataSourceR\x05value:\x028\x01B\n" +
+	"\n" +
+	"\b_run_ridB\r\n" +
+	"\v_run_prefixB\x10\n" +
+	"\x0e_workspace_rid\"\x9b\x02\n" +
+	"\x13IngestRunDataSource\x12n\n" +
+	"\x18existing_data_source_rid\x18\x01 \x01(\tB3\xbaH\tr\a\x80\xe2\t\x01\x18\x80\x02\x9a\xb2\x1a#\n" +
+	"!io.nominal.api.rids.DataSourceRidH\x00R\x15existingDataSourceRid\x12C\n" +
+	"\vnew_dataset\x18\x02 \x01(\v2 .nominal.ingest.v2.NewRunDatasetH\x00R\n" +
+	"newDataset\x129\n" +
+	"\vtime_offset\x18\x03 \x01(\v2\x18.nominal.run.v1.DurationR\n" +
+	"timeOffsetB\x14\n" +
+	"\vdata_source\x12\x05\xbaH\x02\b\x01\"\x9d\x05\n" +
+	"\rNewRunDataset\x12?\n" +
+	"\x06source\x18\x01 \x01(\v2\x1f.nominal.ingest.v2.IngestSourceB\x06\xbaH\x03\xc8\x01\x01R\x06source\x12[\n" +
+	"\x12timestamp_metadata\x18\x02 \x01(\v2$.nominal.ingest.v2.TimestampMetadataB\x06\xbaH\x03\xc8\x01\x01R\x11timestampMetadata\x12!\n" +
+	"\x04name\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x02H\x00R\x04name\x88\x01\x01\x12/\n" +
+	"\vdescription\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80 H\x01R\vdescription\x88\x01\x01\x12\xa9\x01\n" +
+	"\n" +
+	"properties\x18\x05 \x03(\v20.nominal.ingest.v2.NewRunDataset.PropertiesEntryBW\xbaH\x15\x9a\x01\x12\x10@\"\ar\x05\x10\x01\x18\xff\x01*\x05r\x03\x18\x80\b\x9a\xb2\x1a;\x12\x1bio.nominal.api.PropertyName\x1a\x1cio.nominal.api.PropertyValueR\n" +
+	"properties\x12C\n" +
+	"\x06labels\x18\x06 \x03(\tB+\xbaH\x0e\x92\x01\v\x10@\"\ar\x05\x10\x01\x18\xff\x01\x9a\xb2\x1a\x16\n" +
+	"\x14io.nominal.api.LabelR\x06labels\x12Q\n" +
+	"\x0echannel_config\x18\a \x01(\v2*.nominal.ingest.v2.NewDatasetChannelConfigR\rchannelConfig\x1a=\n" +
+	"\x0fPropertiesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\a\n" +
+	"\x05_nameB\x0e\n" +
+	"\f_description\"w\n" +
+	"\x17NewDatasetChannelConfig\x12B\n" +
+	"\x15prefix_tree_delimiter\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18\x10H\x00R\x13prefixTreeDelimiter\x88\x01\x01B\x18\n" +
+	"\x16_prefix_tree_delimiter\"\xc3\x02\n" +
+	"\x11IngestRunResponse\x12>\n" +
+	"\arun_rid\x18\x01 \x01(\tB%\x9a\xb2\x1a!\n" +
+	"\x1fio.nominal.scout.run.api.RunRidR\x06runRid\x12\x86\x01\n" +
+	"\fnew_datasets\x18\x02 \x03(\v25.nominal.ingest.v2.IngestRunResponse.NewDatasetsEntryB,\x9a\xb2\x1a(\x12&io.nominal.scout.api.DataSourceRefNameR\vnewDatasets\x1ae\n" +
+	"\x10NewDatasetsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12;\n" +
+	"\x05value\x18\x02 \x01(\v2%.nominal.ingest.v2.IngestedRunDatasetR\x05value:\x028\x01\"\xab\x01\n" +
+	"\x12IngestedRunDataset\x12E\n" +
+	"\vdataset_rid\x18\x01 \x01(\tB$\x9a\xb2\x1a \n" +
+	"\x1eio.nominal.api.rids.DatasetRidR\n" +
+	"datasetRid\x12N\n" +
+	"\x0eingest_job_rid\x18\x02 \x01(\tB(\x9a\xb2\x1a$\n" +
+	"\"io.nominal.ingest.api.IngestJobRidR\fingestJobRid2\xe9\x01\n" +
 	"\rIngestService\x12d\n" +
 	"\x06Ingest\x12 .nominal.ingest.v2.IngestRequest\x1a!.nominal.ingest.v2.IngestResponse\"\x15\x82\xd3\xe4\x93\x02\x0f:\x01*\"\n" +
-	"/ingest/v2B\xe0\x01\n" +
+	"/ingest/v2\x12r\n" +
+	"\tIngestRun\x12#.nominal.ingest.v2.IngestRunRequest\x1a$.nominal.ingest.v2.IngestRunResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/ingest/v2/runsB\xe0\x01\n" +
 	"\x15com.nominal.ingest.v2B\x12IngestServiceProtoP\x01ZMgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/ingest/v2;ingestv2\xa2\x02\x03NIX\xaa\x02\x11Nominal.Ingest.V2\xca\x02\x11Nominal\\Ingest\\V2\xe2\x02\x1dNominal\\Ingest\\V2\\GPBMetadata\xea\x02\x13Nominal::Ingest::V2b\x06proto3"
 
 var (
@@ -368,39 +916,68 @@ func file_nominal_protos_ingest_v2_ingest_service_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_ingest_v2_ingest_service_proto_rawDescData
 }
 
-var file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_nominal_protos_ingest_v2_ingest_service_proto_goTypes = []any{
 	(*IngestRequest)(nil),           // 0: nominal.ingest.v2.IngestRequest
 	(*IngestResponse)(nil),          // 1: nominal.ingest.v2.IngestResponse
 	(*IngestItem)(nil),              // 2: nominal.ingest.v2.IngestItem
-	nil,                             // 3: nominal.ingest.v2.IngestRequest.TagsEntry
-	nil,                             // 4: nominal.ingest.v2.IngestItem.TagsEntry
-	(*FileIngestItem)(nil),          // 5: nominal.ingest.v2.FileIngestItem
-	(*LogIngestItem)(nil),           // 6: nominal.ingest.v2.LogIngestItem
-	(*ContainerizedIngestItem)(nil), // 7: nominal.ingest.v2.ContainerizedIngestItem
-	(*VideoIngestItem)(nil),         // 8: nominal.ingest.v2.VideoIngestItem
-	(*PointCloudIngestItem)(nil),    // 9: nominal.ingest.v2.PointCloudIngestItem
-	(*McapIngestItem)(nil),          // 10: nominal.ingest.v2.McapIngestItem
-	(*DataflashIngestItem)(nil),     // 11: nominal.ingest.v2.DataflashIngestItem
+	(*IngestRunRequest)(nil),        // 3: nominal.ingest.v2.IngestRunRequest
+	(*IngestRunDataSource)(nil),     // 4: nominal.ingest.v2.IngestRunDataSource
+	(*NewRunDataset)(nil),           // 5: nominal.ingest.v2.NewRunDataset
+	(*NewDatasetChannelConfig)(nil), // 6: nominal.ingest.v2.NewDatasetChannelConfig
+	(*IngestRunResponse)(nil),       // 7: nominal.ingest.v2.IngestRunResponse
+	(*IngestedRunDataset)(nil),      // 8: nominal.ingest.v2.IngestedRunDataset
+	nil,                             // 9: nominal.ingest.v2.IngestRequest.TagsEntry
+	nil,                             // 10: nominal.ingest.v2.IngestItem.TagsEntry
+	nil,                             // 11: nominal.ingest.v2.IngestRunRequest.PropertiesEntry
+	nil,                             // 12: nominal.ingest.v2.IngestRunRequest.DataSourcesEntry
+	nil,                             // 13: nominal.ingest.v2.NewRunDataset.PropertiesEntry
+	nil,                             // 14: nominal.ingest.v2.IngestRunResponse.NewDatasetsEntry
+	(*FileIngestItem)(nil),          // 15: nominal.ingest.v2.FileIngestItem
+	(*LogIngestItem)(nil),           // 16: nominal.ingest.v2.LogIngestItem
+	(*ContainerizedIngestItem)(nil), // 17: nominal.ingest.v2.ContainerizedIngestItem
+	(*VideoIngestItem)(nil),         // 18: nominal.ingest.v2.VideoIngestItem
+	(*PointCloudIngestItem)(nil),    // 19: nominal.ingest.v2.PointCloudIngestItem
+	(*McapIngestItem)(nil),          // 20: nominal.ingest.v2.McapIngestItem
+	(*DataflashIngestItem)(nil),     // 21: nominal.ingest.v2.DataflashIngestItem
+	(*v1.UtcTimestamp)(nil),         // 22: nominal.run.v1.UtcTimestamp
+	(*v1.Duration)(nil),             // 23: nominal.run.v1.Duration
+	(*IngestSource)(nil),            // 24: nominal.ingest.v2.IngestSource
+	(*TimestampMetadata)(nil),       // 25: nominal.ingest.v2.TimestampMetadata
 }
 var file_nominal_protos_ingest_v2_ingest_service_proto_depIdxs = []int32{
 	2,  // 0: nominal.ingest.v2.IngestRequest.items:type_name -> nominal.ingest.v2.IngestItem
-	3,  // 1: nominal.ingest.v2.IngestRequest.tags:type_name -> nominal.ingest.v2.IngestRequest.TagsEntry
-	4,  // 2: nominal.ingest.v2.IngestItem.tags:type_name -> nominal.ingest.v2.IngestItem.TagsEntry
-	5,  // 3: nominal.ingest.v2.IngestItem.file:type_name -> nominal.ingest.v2.FileIngestItem
-	6,  // 4: nominal.ingest.v2.IngestItem.log:type_name -> nominal.ingest.v2.LogIngestItem
-	7,  // 5: nominal.ingest.v2.IngestItem.containerized:type_name -> nominal.ingest.v2.ContainerizedIngestItem
-	8,  // 6: nominal.ingest.v2.IngestItem.video:type_name -> nominal.ingest.v2.VideoIngestItem
-	9,  // 7: nominal.ingest.v2.IngestItem.point_cloud:type_name -> nominal.ingest.v2.PointCloudIngestItem
-	10, // 8: nominal.ingest.v2.IngestItem.mcap:type_name -> nominal.ingest.v2.McapIngestItem
-	11, // 9: nominal.ingest.v2.IngestItem.dataflash:type_name -> nominal.ingest.v2.DataflashIngestItem
-	0,  // 10: nominal.ingest.v2.IngestService.Ingest:input_type -> nominal.ingest.v2.IngestRequest
-	1,  // 11: nominal.ingest.v2.IngestService.Ingest:output_type -> nominal.ingest.v2.IngestResponse
-	11, // [11:12] is the sub-list for method output_type
-	10, // [10:11] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	9,  // 1: nominal.ingest.v2.IngestRequest.tags:type_name -> nominal.ingest.v2.IngestRequest.TagsEntry
+	10, // 2: nominal.ingest.v2.IngestItem.tags:type_name -> nominal.ingest.v2.IngestItem.TagsEntry
+	15, // 3: nominal.ingest.v2.IngestItem.file:type_name -> nominal.ingest.v2.FileIngestItem
+	16, // 4: nominal.ingest.v2.IngestItem.log:type_name -> nominal.ingest.v2.LogIngestItem
+	17, // 5: nominal.ingest.v2.IngestItem.containerized:type_name -> nominal.ingest.v2.ContainerizedIngestItem
+	18, // 6: nominal.ingest.v2.IngestItem.video:type_name -> nominal.ingest.v2.VideoIngestItem
+	19, // 7: nominal.ingest.v2.IngestItem.point_cloud:type_name -> nominal.ingest.v2.PointCloudIngestItem
+	20, // 8: nominal.ingest.v2.IngestItem.mcap:type_name -> nominal.ingest.v2.McapIngestItem
+	21, // 9: nominal.ingest.v2.IngestItem.dataflash:type_name -> nominal.ingest.v2.DataflashIngestItem
+	22, // 10: nominal.ingest.v2.IngestRunRequest.start_time:type_name -> nominal.run.v1.UtcTimestamp
+	22, // 11: nominal.ingest.v2.IngestRunRequest.end_time:type_name -> nominal.run.v1.UtcTimestamp
+	11, // 12: nominal.ingest.v2.IngestRunRequest.properties:type_name -> nominal.ingest.v2.IngestRunRequest.PropertiesEntry
+	12, // 13: nominal.ingest.v2.IngestRunRequest.data_sources:type_name -> nominal.ingest.v2.IngestRunRequest.DataSourcesEntry
+	5,  // 14: nominal.ingest.v2.IngestRunDataSource.new_dataset:type_name -> nominal.ingest.v2.NewRunDataset
+	23, // 15: nominal.ingest.v2.IngestRunDataSource.time_offset:type_name -> nominal.run.v1.Duration
+	24, // 16: nominal.ingest.v2.NewRunDataset.source:type_name -> nominal.ingest.v2.IngestSource
+	25, // 17: nominal.ingest.v2.NewRunDataset.timestamp_metadata:type_name -> nominal.ingest.v2.TimestampMetadata
+	13, // 18: nominal.ingest.v2.NewRunDataset.properties:type_name -> nominal.ingest.v2.NewRunDataset.PropertiesEntry
+	6,  // 19: nominal.ingest.v2.NewRunDataset.channel_config:type_name -> nominal.ingest.v2.NewDatasetChannelConfig
+	14, // 20: nominal.ingest.v2.IngestRunResponse.new_datasets:type_name -> nominal.ingest.v2.IngestRunResponse.NewDatasetsEntry
+	4,  // 21: nominal.ingest.v2.IngestRunRequest.DataSourcesEntry.value:type_name -> nominal.ingest.v2.IngestRunDataSource
+	8,  // 22: nominal.ingest.v2.IngestRunResponse.NewDatasetsEntry.value:type_name -> nominal.ingest.v2.IngestedRunDataset
+	0,  // 23: nominal.ingest.v2.IngestService.Ingest:input_type -> nominal.ingest.v2.IngestRequest
+	3,  // 24: nominal.ingest.v2.IngestService.IngestRun:input_type -> nominal.ingest.v2.IngestRunRequest
+	1,  // 25: nominal.ingest.v2.IngestService.Ingest:output_type -> nominal.ingest.v2.IngestResponse
+	7,  // 26: nominal.ingest.v2.IngestService.IngestRun:output_type -> nominal.ingest.v2.IngestRunResponse
+	25, // [25:27] is the sub-list for method output_type
+	23, // [23:25] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_ingest_v2_ingest_service_proto_init() }
@@ -408,6 +985,7 @@ func file_nominal_protos_ingest_v2_ingest_service_proto_init() {
 	if File_nominal_protos_ingest_v2_ingest_service_proto != nil {
 		return
 	}
+	file_nominal_protos_ingest_v2_common_proto_init()
 	file_nominal_protos_ingest_v2_containerized_ingest_proto_init()
 	file_nominal_protos_ingest_v2_file_ingest_proto_init()
 	file_nominal_protos_ingest_v2_log_ingest_proto_init()
@@ -423,13 +1001,20 @@ func file_nominal_protos_ingest_v2_ingest_service_proto_init() {
 		(*IngestItem_Mcap)(nil),
 		(*IngestItem_Dataflash)(nil),
 	}
+	file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[3].OneofWrappers = []any{}
+	file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[4].OneofWrappers = []any{
+		(*IngestRunDataSource_ExistingDataSourceRid)(nil),
+		(*IngestRunDataSource_NewDataset)(nil),
+	}
+	file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[5].OneofWrappers = []any{}
+	file_nominal_protos_ingest_v2_ingest_service_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_ingest_v2_ingest_service_proto_rawDesc), len(file_nominal_protos_ingest_v2_ingest_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

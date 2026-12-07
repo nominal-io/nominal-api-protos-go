@@ -192,6 +192,62 @@ func (SearchAppsSortField) EnumDescriptor() ([]byte, []int) {
 	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{1}
 }
 
+// How much the bundle's author is trusted, fixed at creation by which bundle
+// the Create request carried. SIGNED bundles were verified against an org
+// signing key, or published by an admin before trust was recorded, and may
+// run same-origin. SANDBOXED bundles are unsigned, need only
+// workspace:edit_nova_apps to publish, and are content for a trusted
+// embedder: their files are read only through GetAppVersionFile and are never
+// served from embed_path.
+type AppVersionTrust int32
+
+const (
+	AppVersionTrust_APP_VERSION_TRUST_UNSPECIFIED AppVersionTrust = 0
+	AppVersionTrust_APP_VERSION_TRUST_SIGNED      AppVersionTrust = 1
+	AppVersionTrust_APP_VERSION_TRUST_SANDBOXED   AppVersionTrust = 2
+)
+
+// Enum value maps for AppVersionTrust.
+var (
+	AppVersionTrust_name = map[int32]string{
+		0: "APP_VERSION_TRUST_UNSPECIFIED",
+		1: "APP_VERSION_TRUST_SIGNED",
+		2: "APP_VERSION_TRUST_SANDBOXED",
+	}
+	AppVersionTrust_value = map[string]int32{
+		"APP_VERSION_TRUST_UNSPECIFIED": 0,
+		"APP_VERSION_TRUST_SIGNED":      1,
+		"APP_VERSION_TRUST_SANDBOXED":   2,
+	}
+)
+
+func (x AppVersionTrust) Enum() *AppVersionTrust {
+	p := new(AppVersionTrust)
+	*p = x
+	return p
+}
+
+func (x AppVersionTrust) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AppVersionTrust) Descriptor() protoreflect.EnumDescriptor {
+	return file_nominal_protos_nova_v1_app_proto_enumTypes[2].Descriptor()
+}
+
+func (AppVersionTrust) Type() protoreflect.EnumType {
+	return &file_nominal_protos_nova_v1_app_proto_enumTypes[2]
+}
+
+func (x AppVersionTrust) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AppVersionTrust.Descriptor instead.
+func (AppVersionTrust) EnumDescriptor() ([]byte, []int) {
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{2}
+}
+
 // A Nova application: a workspace-scoped, sandboxed single-page web app hosted
 // inside Nominal Core. Server-assigned fields (rid, created_by_user_rid,
 // archive_sha256, timestamps) are left unset on Create and ignored on Update.
@@ -670,6 +726,95 @@ func (x *GetAppResponse) GetApp() *App {
 	return nil
 }
 
+type BatchGetAppsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppRids       []string               `protobuf:"bytes,1,rep,name=app_rids,json=appRids,proto3" json:"app_rids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchGetAppsRequest) Reset() {
+	*x = BatchGetAppsRequest{}
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetAppsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetAppsRequest) ProtoMessage() {}
+
+func (x *BatchGetAppsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetAppsRequest.ProtoReflect.Descriptor instead.
+func (*BatchGetAppsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *BatchGetAppsRequest) GetAppRids() []string {
+	if x != nil {
+		return x.AppRids
+	}
+	return nil
+}
+
+type BatchGetAppsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Apps the caller can view, archived ones included.
+	Apps          []*App `protobuf:"bytes,1,rep,name=apps,proto3" json:"apps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchGetAppsResponse) Reset() {
+	*x = BatchGetAppsResponse{}
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetAppsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetAppsResponse) ProtoMessage() {}
+
+func (x *BatchGetAppsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetAppsResponse.ProtoReflect.Descriptor instead.
+func (*BatchGetAppsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *BatchGetAppsResponse) GetApps() []*App {
+	if x != nil {
+		return x.Apps
+	}
+	return nil
+}
+
 // Full overwrite of mutable fields (title, description, labels, properties);
 // repeated and map fields are replaced, not merged. name must equal the app's
 // current slug; server-assigned fields and workspace_rid are ignored. Archive
@@ -700,7 +845,7 @@ type UpdateAppRequest struct {
 
 func (x *UpdateAppRequest) Reset() {
 	*x = UpdateAppRequest{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[7]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -712,7 +857,7 @@ func (x *UpdateAppRequest) String() string {
 func (*UpdateAppRequest) ProtoMessage() {}
 
 func (x *UpdateAppRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[7]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -725,7 +870,7 @@ func (x *UpdateAppRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAppRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAppRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *UpdateAppRequest) GetAppRid() string {
@@ -766,7 +911,7 @@ type UpdateAppResponse struct {
 
 func (x *UpdateAppResponse) Reset() {
 	*x = UpdateAppResponse{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[8]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -778,7 +923,7 @@ func (x *UpdateAppResponse) String() string {
 func (*UpdateAppResponse) ProtoMessage() {}
 
 func (x *UpdateAppResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[8]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -791,7 +936,7 @@ func (x *UpdateAppResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAppResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAppResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateAppResponse) GetApp() *App {
@@ -810,7 +955,7 @@ type DeleteAppRequest struct {
 
 func (x *DeleteAppRequest) Reset() {
 	*x = DeleteAppRequest{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[9]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -822,7 +967,7 @@ func (x *DeleteAppRequest) String() string {
 func (*DeleteAppRequest) ProtoMessage() {}
 
 func (x *DeleteAppRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[9]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -835,7 +980,7 @@ func (x *DeleteAppRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAppRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAppRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteAppRequest) GetAppRid() string {
@@ -853,7 +998,7 @@ type DeleteAppResponse struct {
 
 func (x *DeleteAppResponse) Reset() {
 	*x = DeleteAppResponse{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[10]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -865,7 +1010,7 @@ func (x *DeleteAppResponse) String() string {
 func (*DeleteAppResponse) ProtoMessage() {}
 
 func (x *DeleteAppResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[10]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -878,7 +1023,7 @@ func (x *DeleteAppResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAppResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAppResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{12}
 }
 
 // All conditions are ANDed; repeated values within a field are ORed.
@@ -890,13 +1035,16 @@ type AppSearchFilter struct {
 	IncludeArchived   *bool    `protobuf:"varint,2,opt,name=include_archived,json=includeArchived,proto3,oneof" json:"include_archived,omitempty"`
 	CreatedByUserRids []string `protobuf:"bytes,3,rep,name=created_by_user_rids,json=createdByUserRids,proto3" json:"created_by_user_rids,omitempty"`
 	Labels            []string `protobuf:"bytes,4,rep,name=labels,proto3" json:"labels,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// When non-empty, only apps whose default version has one of these trusts.
+	// Apps without a default version are left out.
+	DefaultVersionTrusts []AppVersionTrust `protobuf:"varint,5,rep,packed,name=default_version_trusts,json=defaultVersionTrusts,proto3,enum=nominal.nova.v1.AppVersionTrust" json:"default_version_trusts,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *AppSearchFilter) Reset() {
 	*x = AppSearchFilter{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[11]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1056,7 @@ func (x *AppSearchFilter) String() string {
 func (*AppSearchFilter) ProtoMessage() {}
 
 func (x *AppSearchFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[11]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1069,7 @@ func (x *AppSearchFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppSearchFilter.ProtoReflect.Descriptor instead.
 func (*AppSearchFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AppSearchFilter) GetNameContains() string {
@@ -952,6 +1100,13 @@ func (x *AppSearchFilter) GetLabels() []string {
 	return nil
 }
 
+func (x *AppSearchFilter) GetDefaultVersionTrusts() []AppVersionTrust {
+	if x != nil {
+		return x.DefaultVersionTrusts
+	}
+	return nil
+}
+
 type SearchAppsRequest struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	WorkspaceRid string                 `protobuf:"bytes,1,opt,name=workspace_rid,json=workspaceRid,proto3" json:"workspace_rid,omitempty"`
@@ -960,8 +1115,9 @@ type SearchAppsRequest struct {
 	SortField SearchAppsSortField `protobuf:"varint,3,opt,name=sort_field,json=sortField,proto3,enum=nominal.nova.v1.SearchAppsSortField" json:"sort_field,omitempty"`
 	// Ignored when sort_field is UNSPECIFIED.
 	Descending bool `protobuf:"varint,4,opt,name=descending,proto3" json:"descending,omitempty"`
-	// Default and maximum 8: a worst-case page (four-byte Unicode at every
-	// max_len) stays under the 4 MiB transport limit.
+	// Default 8. To keep the response under the 4 MiB transport limit, the
+	// server may return fewer apps than page_size while more remain; always
+	// continue with next_page_token, which is set whenever results remain.
 	PageSize *int32 `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3,oneof" json:"page_size,omitempty"`
 	// Must be reused with the same sort_field and descending that produced it.
 	PageToken     *string `protobuf:"bytes,6,opt,name=page_token,json=pageToken,proto3,oneof" json:"page_token,omitempty"`
@@ -971,7 +1127,7 @@ type SearchAppsRequest struct {
 
 func (x *SearchAppsRequest) Reset() {
 	*x = SearchAppsRequest{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[12]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -983,7 +1139,7 @@ func (x *SearchAppsRequest) String() string {
 func (*SearchAppsRequest) ProtoMessage() {}
 
 func (x *SearchAppsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[12]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -996,7 +1152,7 @@ func (x *SearchAppsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchAppsRequest.ProtoReflect.Descriptor instead.
 func (*SearchAppsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SearchAppsRequest) GetWorkspaceRid() string {
@@ -1051,7 +1207,7 @@ type SearchAppsResponse struct {
 
 func (x *SearchAppsResponse) Reset() {
 	*x = SearchAppsResponse{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[13]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1063,7 +1219,7 @@ func (x *SearchAppsResponse) String() string {
 func (*SearchAppsResponse) ProtoMessage() {}
 
 func (x *SearchAppsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[13]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1076,7 +1232,7 @@ func (x *SearchAppsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchAppsResponse.ProtoReflect.Descriptor instead.
 func (*SearchAppsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SearchAppsResponse) GetApps() []*App {
@@ -1105,7 +1261,7 @@ type SearchAppLabelsRequest struct {
 
 func (x *SearchAppLabelsRequest) Reset() {
 	*x = SearchAppLabelsRequest{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[14]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1117,7 +1273,7 @@ func (x *SearchAppLabelsRequest) String() string {
 func (*SearchAppLabelsRequest) ProtoMessage() {}
 
 func (x *SearchAppLabelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[14]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1130,7 +1286,7 @@ func (x *SearchAppLabelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchAppLabelsRequest.ProtoReflect.Descriptor instead.
 func (*SearchAppLabelsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SearchAppLabelsRequest) GetWorkspaceRid() string {
@@ -1165,7 +1321,7 @@ type SearchAppLabelsResponse struct {
 
 func (x *SearchAppLabelsResponse) Reset() {
 	*x = SearchAppLabelsResponse{}
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[15]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1177,7 +1333,7 @@ func (x *SearchAppLabelsResponse) String() string {
 func (*SearchAppLabelsResponse) ProtoMessage() {}
 
 func (x *SearchAppLabelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[15]
+	mi := &file_nominal_protos_nova_v1_app_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1190,7 +1346,7 @@ func (x *SearchAppLabelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchAppLabelsResponse.ProtoReflect.Descriptor instead.
 func (*SearchAppLabelsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_nova_v1_app_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SearchAppLabelsResponse) GetLabels() []string {
@@ -1270,7 +1426,12 @@ const file_nominal_protos_nova_v1_app_proto_rawDesc = "" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.NovaAppRidR\x06appRid\"8\n" +
 	"\x0eGetAppResponse\x12&\n" +
-	"\x03app\x18\x01 \x01(\v2\x14.nominal.nova.v1.AppR\x03app\"\xc2\x02\n" +
+	"\x03app\x18\x01 \x01(\v2\x14.nominal.nova.v1.AppR\x03app\"h\n" +
+	"\x13BatchGetAppsRequest\x12Q\n" +
+	"\bapp_rids\x18\x01 \x03(\tB6\xbaH\x0f\x92\x01\f\x10\xe8\a\"\ar\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a \n" +
+	"\x1eio.nominal.api.rids.NovaAppRidR\aappRids\"@\n" +
+	"\x14BatchGetAppsResponse\x12(\n" +
+	"\x04apps\x18\x01 \x03(\v2\x14.nominal.nova.v1.AppR\x04apps\"\xc2\x02\n" +
 	"\x10UpdateAppRequest\x12J\n" +
 	"\aapp_rid\x18\x01 \x01(\tB1\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a \n" +
@@ -1287,7 +1448,7 @@ const file_nominal_protos_nova_v1_app_proto_rawDesc = "" +
 	"\aapp_rid\x18\x01 \x01(\tB1\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.NovaAppRidR\x06appRid\"\x13\n" +
-	"\x11DeleteAppResponse\"\xd0\x02\n" +
+	"\x11DeleteAppResponse\"\xbb\x03\n" +
 	"\x0fAppSearchFilter\x12@\n" +
 	"\rname_contains\x18\x01 \x01(\tB\x16\xbaH\x13r\x11\x10\x01\x18\xff\x012\n" +
 	"^[^\\x00]+$H\x00R\fnameContains\x88\x01\x01\x12.\n" +
@@ -1295,7 +1456,8 @@ const file_nominal_protos_nova_v1_app_proto_rawDesc = "" +
 	"\x14created_by_user_rids\x18\x03 \x03(\tB<\xbaH\x0e\x92\x01\v\x10@\"\ar\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a'\n" +
 	"%io.nominal.authentication.api.UserRidR\x11createdByUserRids\x125\n" +
 	"\x06labels\x18\x04 \x03(\tB\x1d\xbaH\x1a\x92\x01\x17\x10@\"\x13r\x11\x10\x01\x18\xff\x012\n" +
-	"^[^\\x00]+$R\x06labelsB\x10\n" +
+	"^[^\\x00]+$R\x06labels\x12i\n" +
+	"\x16default_version_trusts\x18\x05 \x03(\x0e2 .nominal.nova.v1.AppVersionTrustB\x11\xbaH\x0e\x92\x01\v\x10\x03\"\a\x82\x01\x04\x10\x01 \x00R\x14defaultVersionTrustsB\x10\n" +
 	"\x0e_name_containsB\x13\n" +
 	"\x11_include_archived\"\xb8\x03\n" +
 	"\x11SearchAppsRequest\x12X\n" +
@@ -1308,7 +1470,7 @@ const file_nominal_protos_nova_v1_app_proto_rawDesc = "" +
 	"\n" +
 	"descending\x18\x04 \x01(\bR\n" +
 	"descending\x12+\n" +
-	"\tpage_size\x18\x05 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\b(\x01H\x01R\bpageSize\x88\x01\x01\x12F\n" +
+	"\tpage_size\x18\x05 \x01(\x05B\t\xbaH\x06\x1a\x04\x182(\x01H\x01R\bpageSize\x88\x01\x01\x12F\n" +
 	"\n" +
 	"page_token\x18\x06 \x01(\tB\"\xbaH\x05r\x03(\x80 \x9a\xb2\x1a\x16\n" +
 	"\x14io.nominal.api.TokenH\x02R\tpageToken\x88\x01\x01B\t\n" +
@@ -1385,14 +1547,21 @@ const file_nominal_protos_nova_v1_app_proto_rawDesc = "" +
 	"\"SEARCH_APPS_SORT_FIELD_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cSEARCH_APPS_SORT_FIELD_TITLE\x10\x01\x12%\n" +
 	"!SEARCH_APPS_SORT_FIELD_CREATED_AT\x10\x02\x12%\n" +
-	"!SEARCH_APPS_SORT_FIELD_UPDATED_AT\x10\x032\x8e\a\n" +
+	"!SEARCH_APPS_SORT_FIELD_UPDATED_AT\x10\x03*s\n" +
+	"\x0fAppVersionTrust\x12!\n" +
+	"\x1dAPP_VERSION_TRUST_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18APP_VERSION_TRUST_SIGNED\x10\x01\x12\x1f\n" +
+	"\x1bAPP_VERSION_TRUST_SANDBOXED\x10\x022\xa8\b\n" +
 	"\vNovaService\x12\x8e\x01\n" +
 	"\tCreateApp\x12!.nominal.nova.v1.CreateAppRequest\x1a\".nominal.nova.v1.CreateAppResponse\":\xba\xb2\x1a\x1e\n" +
 	"\x1c\n" +
 	"\x18workspace:edit_nova_apps\"\x00\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/nova/v1/apps\x12\x82\x01\n" +
 	"\x06GetApp\x12\x1e.nominal.nova.v1.GetAppRequest\x1a\x1f.nominal.nova.v1.GetAppResponse\"7\xba\xb2\x1a\x14\n" +
 	"\x12\n" +
-	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02\x19\x12\x17/nova/v1/apps/{app_rid}\x12\x98\x01\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02\x19\x12\x17/nova/v1/apps/{app_rid}\x12\x97\x01\n" +
+	"\fBatchGetApps\x12$.nominal.nova.v1.BatchGetAppsRequest\x1a%.nominal.nova.v1.BatchGetAppsResponse\":\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/nova/v1/apps/batch-get\x12\x98\x01\n" +
 	"\tUpdateApp\x12!.nominal.nova.v1.UpdateAppRequest\x1a\".nominal.nova.v1.UpdateAppResponse\"D\xba\xb2\x1a\x1e\n" +
 	"\x1c\n" +
 	"\x18workspace:edit_nova_apps\"\x00\x82\xd3\xe4\x93\x02\x1c:\x01*\x1a\x17/nova/v1/apps/{app_rid}\x12\x95\x01\n" +
@@ -1420,64 +1589,71 @@ func file_nominal_protos_nova_v1_app_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_nova_v1_app_proto_rawDescData
 }
 
-var file_nominal_protos_nova_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_nominal_protos_nova_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_nominal_protos_nova_v1_app_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_nominal_protos_nova_v1_app_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_nominal_protos_nova_v1_app_proto_goTypes = []any{
 	(NovaError)(0),                  // 0: nominal.nova.v1.NovaError
 	(SearchAppsSortField)(0),        // 1: nominal.nova.v1.SearchAppsSortField
-	(*App)(nil),                     // 2: nominal.nova.v1.App
-	(*BundleSignature)(nil),         // 3: nominal.nova.v1.BundleSignature
-	(*SignedAppBundle)(nil),         // 4: nominal.nova.v1.SignedAppBundle
-	(*CreateAppRequest)(nil),        // 5: nominal.nova.v1.CreateAppRequest
-	(*CreateAppResponse)(nil),       // 6: nominal.nova.v1.CreateAppResponse
-	(*GetAppRequest)(nil),           // 7: nominal.nova.v1.GetAppRequest
-	(*GetAppResponse)(nil),          // 8: nominal.nova.v1.GetAppResponse
-	(*UpdateAppRequest)(nil),        // 9: nominal.nova.v1.UpdateAppRequest
-	(*UpdateAppResponse)(nil),       // 10: nominal.nova.v1.UpdateAppResponse
-	(*DeleteAppRequest)(nil),        // 11: nominal.nova.v1.DeleteAppRequest
-	(*DeleteAppResponse)(nil),       // 12: nominal.nova.v1.DeleteAppResponse
-	(*AppSearchFilter)(nil),         // 13: nominal.nova.v1.AppSearchFilter
-	(*SearchAppsRequest)(nil),       // 14: nominal.nova.v1.SearchAppsRequest
-	(*SearchAppsResponse)(nil),      // 15: nominal.nova.v1.SearchAppsResponse
-	(*SearchAppLabelsRequest)(nil),  // 16: nominal.nova.v1.SearchAppLabelsRequest
-	(*SearchAppLabelsResponse)(nil), // 17: nominal.nova.v1.SearchAppLabelsResponse
-	nil,                             // 18: nominal.nova.v1.App.PropertiesEntry
-	(*timestamppb.Timestamp)(nil),   // 19: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),   // 20: google.protobuf.FieldMask
+	(AppVersionTrust)(0),            // 2: nominal.nova.v1.AppVersionTrust
+	(*App)(nil),                     // 3: nominal.nova.v1.App
+	(*BundleSignature)(nil),         // 4: nominal.nova.v1.BundleSignature
+	(*SignedAppBundle)(nil),         // 5: nominal.nova.v1.SignedAppBundle
+	(*CreateAppRequest)(nil),        // 6: nominal.nova.v1.CreateAppRequest
+	(*CreateAppResponse)(nil),       // 7: nominal.nova.v1.CreateAppResponse
+	(*GetAppRequest)(nil),           // 8: nominal.nova.v1.GetAppRequest
+	(*GetAppResponse)(nil),          // 9: nominal.nova.v1.GetAppResponse
+	(*BatchGetAppsRequest)(nil),     // 10: nominal.nova.v1.BatchGetAppsRequest
+	(*BatchGetAppsResponse)(nil),    // 11: nominal.nova.v1.BatchGetAppsResponse
+	(*UpdateAppRequest)(nil),        // 12: nominal.nova.v1.UpdateAppRequest
+	(*UpdateAppResponse)(nil),       // 13: nominal.nova.v1.UpdateAppResponse
+	(*DeleteAppRequest)(nil),        // 14: nominal.nova.v1.DeleteAppRequest
+	(*DeleteAppResponse)(nil),       // 15: nominal.nova.v1.DeleteAppResponse
+	(*AppSearchFilter)(nil),         // 16: nominal.nova.v1.AppSearchFilter
+	(*SearchAppsRequest)(nil),       // 17: nominal.nova.v1.SearchAppsRequest
+	(*SearchAppsResponse)(nil),      // 18: nominal.nova.v1.SearchAppsResponse
+	(*SearchAppLabelsRequest)(nil),  // 19: nominal.nova.v1.SearchAppLabelsRequest
+	(*SearchAppLabelsResponse)(nil), // 20: nominal.nova.v1.SearchAppLabelsResponse
+	nil,                             // 21: nominal.nova.v1.App.PropertiesEntry
+	(*timestamppb.Timestamp)(nil),   // 22: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),   // 23: google.protobuf.FieldMask
 }
 var file_nominal_protos_nova_v1_app_proto_depIdxs = []int32{
-	18, // 0: nominal.nova.v1.App.properties:type_name -> nominal.nova.v1.App.PropertiesEntry
-	19, // 1: nominal.nova.v1.App.created_at:type_name -> google.protobuf.Timestamp
-	19, // 2: nominal.nova.v1.App.updated_at:type_name -> google.protobuf.Timestamp
-	3,  // 3: nominal.nova.v1.SignedAppBundle.signature:type_name -> nominal.nova.v1.BundleSignature
-	2,  // 4: nominal.nova.v1.CreateAppRequest.app:type_name -> nominal.nova.v1.App
-	4,  // 5: nominal.nova.v1.CreateAppRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
-	2,  // 6: nominal.nova.v1.CreateAppResponse.app:type_name -> nominal.nova.v1.App
-	2,  // 7: nominal.nova.v1.GetAppResponse.app:type_name -> nominal.nova.v1.App
-	2,  // 8: nominal.nova.v1.UpdateAppRequest.app:type_name -> nominal.nova.v1.App
-	4,  // 9: nominal.nova.v1.UpdateAppRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
-	20, // 10: nominal.nova.v1.UpdateAppRequest.update_mask:type_name -> google.protobuf.FieldMask
-	2,  // 11: nominal.nova.v1.UpdateAppResponse.app:type_name -> nominal.nova.v1.App
-	13, // 12: nominal.nova.v1.SearchAppsRequest.filter:type_name -> nominal.nova.v1.AppSearchFilter
-	1,  // 13: nominal.nova.v1.SearchAppsRequest.sort_field:type_name -> nominal.nova.v1.SearchAppsSortField
-	2,  // 14: nominal.nova.v1.SearchAppsResponse.apps:type_name -> nominal.nova.v1.App
-	5,  // 15: nominal.nova.v1.NovaService.CreateApp:input_type -> nominal.nova.v1.CreateAppRequest
-	7,  // 16: nominal.nova.v1.NovaService.GetApp:input_type -> nominal.nova.v1.GetAppRequest
-	9,  // 17: nominal.nova.v1.NovaService.UpdateApp:input_type -> nominal.nova.v1.UpdateAppRequest
-	11, // 18: nominal.nova.v1.NovaService.DeleteApp:input_type -> nominal.nova.v1.DeleteAppRequest
-	14, // 19: nominal.nova.v1.NovaService.SearchApps:input_type -> nominal.nova.v1.SearchAppsRequest
-	16, // 20: nominal.nova.v1.NovaService.SearchAppLabels:input_type -> nominal.nova.v1.SearchAppLabelsRequest
-	6,  // 21: nominal.nova.v1.NovaService.CreateApp:output_type -> nominal.nova.v1.CreateAppResponse
-	8,  // 22: nominal.nova.v1.NovaService.GetApp:output_type -> nominal.nova.v1.GetAppResponse
-	10, // 23: nominal.nova.v1.NovaService.UpdateApp:output_type -> nominal.nova.v1.UpdateAppResponse
-	12, // 24: nominal.nova.v1.NovaService.DeleteApp:output_type -> nominal.nova.v1.DeleteAppResponse
-	15, // 25: nominal.nova.v1.NovaService.SearchApps:output_type -> nominal.nova.v1.SearchAppsResponse
-	17, // 26: nominal.nova.v1.NovaService.SearchAppLabels:output_type -> nominal.nova.v1.SearchAppLabelsResponse
-	21, // [21:27] is the sub-list for method output_type
-	15, // [15:21] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	21, // 0: nominal.nova.v1.App.properties:type_name -> nominal.nova.v1.App.PropertiesEntry
+	22, // 1: nominal.nova.v1.App.created_at:type_name -> google.protobuf.Timestamp
+	22, // 2: nominal.nova.v1.App.updated_at:type_name -> google.protobuf.Timestamp
+	4,  // 3: nominal.nova.v1.SignedAppBundle.signature:type_name -> nominal.nova.v1.BundleSignature
+	3,  // 4: nominal.nova.v1.CreateAppRequest.app:type_name -> nominal.nova.v1.App
+	5,  // 5: nominal.nova.v1.CreateAppRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
+	3,  // 6: nominal.nova.v1.CreateAppResponse.app:type_name -> nominal.nova.v1.App
+	3,  // 7: nominal.nova.v1.GetAppResponse.app:type_name -> nominal.nova.v1.App
+	3,  // 8: nominal.nova.v1.BatchGetAppsResponse.apps:type_name -> nominal.nova.v1.App
+	3,  // 9: nominal.nova.v1.UpdateAppRequest.app:type_name -> nominal.nova.v1.App
+	5,  // 10: nominal.nova.v1.UpdateAppRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
+	23, // 11: nominal.nova.v1.UpdateAppRequest.update_mask:type_name -> google.protobuf.FieldMask
+	3,  // 12: nominal.nova.v1.UpdateAppResponse.app:type_name -> nominal.nova.v1.App
+	2,  // 13: nominal.nova.v1.AppSearchFilter.default_version_trusts:type_name -> nominal.nova.v1.AppVersionTrust
+	16, // 14: nominal.nova.v1.SearchAppsRequest.filter:type_name -> nominal.nova.v1.AppSearchFilter
+	1,  // 15: nominal.nova.v1.SearchAppsRequest.sort_field:type_name -> nominal.nova.v1.SearchAppsSortField
+	3,  // 16: nominal.nova.v1.SearchAppsResponse.apps:type_name -> nominal.nova.v1.App
+	6,  // 17: nominal.nova.v1.NovaService.CreateApp:input_type -> nominal.nova.v1.CreateAppRequest
+	8,  // 18: nominal.nova.v1.NovaService.GetApp:input_type -> nominal.nova.v1.GetAppRequest
+	10, // 19: nominal.nova.v1.NovaService.BatchGetApps:input_type -> nominal.nova.v1.BatchGetAppsRequest
+	12, // 20: nominal.nova.v1.NovaService.UpdateApp:input_type -> nominal.nova.v1.UpdateAppRequest
+	14, // 21: nominal.nova.v1.NovaService.DeleteApp:input_type -> nominal.nova.v1.DeleteAppRequest
+	17, // 22: nominal.nova.v1.NovaService.SearchApps:input_type -> nominal.nova.v1.SearchAppsRequest
+	19, // 23: nominal.nova.v1.NovaService.SearchAppLabels:input_type -> nominal.nova.v1.SearchAppLabelsRequest
+	7,  // 24: nominal.nova.v1.NovaService.CreateApp:output_type -> nominal.nova.v1.CreateAppResponse
+	9,  // 25: nominal.nova.v1.NovaService.GetApp:output_type -> nominal.nova.v1.GetAppResponse
+	11, // 26: nominal.nova.v1.NovaService.BatchGetApps:output_type -> nominal.nova.v1.BatchGetAppsResponse
+	13, // 27: nominal.nova.v1.NovaService.UpdateApp:output_type -> nominal.nova.v1.UpdateAppResponse
+	15, // 28: nominal.nova.v1.NovaService.DeleteApp:output_type -> nominal.nova.v1.DeleteAppResponse
+	18, // 29: nominal.nova.v1.NovaService.SearchApps:output_type -> nominal.nova.v1.SearchAppsResponse
+	20, // 30: nominal.nova.v1.NovaService.SearchAppLabels:output_type -> nominal.nova.v1.SearchAppLabelsResponse
+	24, // [24:31] is the sub-list for method output_type
+	17, // [17:24] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_nova_v1_app_proto_init() }
@@ -1487,19 +1663,19 @@ func file_nominal_protos_nova_v1_app_proto_init() {
 	}
 	file_nominal_protos_nova_v1_app_proto_msgTypes[0].OneofWrappers = []any{}
 	file_nominal_protos_nova_v1_app_proto_msgTypes[3].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_proto_msgTypes[7].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_proto_msgTypes[11].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_proto_msgTypes[12].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_proto_msgTypes[9].OneofWrappers = []any{}
 	file_nominal_protos_nova_v1_app_proto_msgTypes[13].OneofWrappers = []any{}
 	file_nominal_protos_nova_v1_app_proto_msgTypes[14].OneofWrappers = []any{}
 	file_nominal_protos_nova_v1_app_proto_msgTypes[15].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_proto_msgTypes[16].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_nova_v1_app_proto_rawDesc), len(file_nominal_protos_nova_v1_app_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   17,
+			NumEnums:      3,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

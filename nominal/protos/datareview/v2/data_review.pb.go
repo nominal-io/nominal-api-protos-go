@@ -5924,8 +5924,12 @@ type FindDataReviewsRequest struct {
 	// Filters search on data reviews based on the archived statuses provided. Absent defaults to NOT_ARCHIVED only; a
 	// present-empty set intentionally matches no data reviews.
 	ArchivedStatuses *ArchivedStatusSet `protobuf:"bytes,7,opt,name=archived_statuses,json=archivedStatuses,proto3" json:"archived_statuses,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// If true, only the newest matching data review of each checklist in checklist_refs that the caller can view, so a
+	// checklist with none has no data review in the result. The result is paged and ordered as without it. Needs
+	// checklist_refs, naming at most 1000 checklists.
+	LatestPerChecklist *bool `protobuf:"varint,8,opt,name=latest_per_checklist,json=latestPerChecklist,proto3,oneof" json:"latest_per_checklist,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *FindDataReviewsRequest) Reset() {
@@ -6005,6 +6009,13 @@ func (x *FindDataReviewsRequest) GetArchivedStatuses() *ArchivedStatusSet {
 		return x.ArchivedStatuses
 	}
 	return nil
+}
+
+func (x *FindDataReviewsRequest) GetLatestPerChecklist() bool {
+	if x != nil && x.LatestPerChecklist != nil {
+		return *x.LatestPerChecklist
+	}
+	return false
 }
 
 type FindDataReviewsResponse struct {
@@ -8488,7 +8499,7 @@ const file_nominal_protos_datareview_v2_data_review_proto_rawDesc = "" +
 	"!RerunFailedAutomaticChecksRequest\x12U\n" +
 	"\x0fdata_review_rid\x18\x01 \x01(\tB-\x9a\xb2\x1a)\n" +
 	"'io.nominal.scout.rids.api.DataReviewRidR\rdataReviewRid\"$\n" +
-	"\"RerunFailedAutomaticChecksResponse\"\xbe\x04\n" +
+	"\"RerunFailedAutomaticChecksResponse\"\x8e\x05\n" +
 	"\x16FindDataReviewsRequest\x12@\n" +
 	"\brun_rids\x18\x01 \x03(\tB%\x9a\xb2\x1a!\n" +
 	"\x1fio.nominal.scout.run.api.RunRidR\arunRids\x12G\n" +
@@ -8500,11 +8511,13 @@ const file_nominal_protos_datareview_v2_data_review_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x05 \x01(\tB\x1a\x9a\xb2\x1a\x16\n" +
 	"\x14io.nominal.api.TokenH\x01R\rnextPageToken\x88\x01\x01\x12 \n" +
 	"\tpage_size\x18\x06 \x01(\x05H\x02R\bpageSize\x88\x01\x01\x12U\n" +
-	"\x11archived_statuses\x18\a \x01(\v2(.nominal.datareview.v2.ArchivedStatusSetR\x10archivedStatusesB!\n" +
+	"\x11archived_statuses\x18\a \x01(\v2(.nominal.datareview.v2.ArchivedStatusSetR\x10archivedStatuses\x125\n" +
+	"\x14latest_per_checklist\x18\b \x01(\bH\x03R\x12latestPerChecklist\x88\x01\x01B!\n" +
 	"\x1f_filter_by_both_runs_and_assetsB\x12\n" +
 	"\x10_next_page_tokenB\f\n" +
 	"\n" +
-	"_page_size\"\xbc\x01\n" +
+	"_page_sizeB\x17\n" +
+	"\x15_latest_per_checklist\"\xbc\x01\n" +
 	"\x17FindDataReviewsResponse\x12D\n" +
 	"\fdata_reviews\x18\x01 \x03(\v2!.nominal.datareview.v2.DataReviewR\vdataReviews\x12G\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tB\x1a\x9a\xb2\x1a\x16\n" +

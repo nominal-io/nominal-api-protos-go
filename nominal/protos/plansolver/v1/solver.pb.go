@@ -7,14 +7,16 @@
 // structured diff between them, per-activity reasons when something could not be placed, and a
 // minimal conflict set when the whole problem is infeasible.
 //
-// The endpoint is read-only: nothing is written back to the plan. An objective no schedulable activity
+// Every RPC here is read-only: nothing is written back to the plan. An objective no schedulable activity
 // serves gets one proposed activity for the solve, returned flagged `proposed`; the plan is never written.
 //
 // A caller writes a schedule back by authoring a `CreatePlanCommit` from one solution and the response
 // around it. What differs between schedules is on each solution: the full set of activity placements and
 // resource assignments. What every solution shares is on the response, once: `solved_commit`, to use as
 // `expected_latest_commit` so a concurrent edit conflicts instead of being clobbered, and
-// `proposed_activities`, the new activities that proposed placements refer to.
+// `proposed_activities`, the new activities that proposed placements refer to. `ApplySolution` merges a
+// solution's placements onto `solved_commit`, creating the proposed activities it places, and returns the document
+// to commit.
 //
 // Solver inputs are read from the plan's first-class fields — `planned_duration`, `constraints`,
 // `timezone`, `asset_assignments`, `base_asset_pool` — and, for documents written before those
@@ -137,6 +139,9 @@ const (
 	SolvePhase_SOLVE_PHASE_EXPLAINING SolvePhase = 5
 	// Running the requested counterfactual analyses.
 	SolvePhase_SOLVE_PHASE_INSIGHTS SolvePhase = 6
+	// The solve proved that no schedule satisfies the plan's constraints and is naming the ones that conflict. The job
+	// ends with an INFEASIBLE result; nothing after this phase can produce a schedule.
+	SolvePhase_SOLVE_PHASE_CONFLICTS SolvePhase = 7
 )
 
 // Enum value maps for SolvePhase.
@@ -149,6 +154,7 @@ var (
 		4: "SOLVE_PHASE_ALTERNATIVES",
 		5: "SOLVE_PHASE_EXPLAINING",
 		6: "SOLVE_PHASE_INSIGHTS",
+		7: "SOLVE_PHASE_CONFLICTS",
 	}
 	SolvePhase_value = map[string]int32{
 		"SOLVE_PHASE_UNSPECIFIED":  0,
@@ -158,6 +164,7 @@ var (
 		"SOLVE_PHASE_ALTERNATIVES": 4,
 		"SOLVE_PHASE_EXPLAINING":   5,
 		"SOLVE_PHASE_INSIGHTS":     6,
+		"SOLVE_PHASE_CONFLICTS":    7,
 	}
 )
 
@@ -186,6 +193,62 @@ func (x SolvePhase) Number() protoreflect.EnumNumber {
 // Deprecated: Use SolvePhase.Descriptor instead.
 func (SolvePhase) EnumDescriptor() ([]byte, []int) {
 	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{1}
+}
+
+// One axis of `ScheduleShape`, named by the field that weights it.
+type ShapeAxis int32
+
+const (
+	ShapeAxis_SHAPE_AXIS_UNSPECIFIED                ShapeAxis = 0
+	ShapeAxis_SHAPE_AXIS_MAKESPAN                   ShapeAxis = 1
+	ShapeAxis_SHAPE_AXIS_EVEN_ASSET_UTILIZATION     ShapeAxis = 2
+	ShapeAxis_SHAPE_AXIS_FRONT_LOADING              ShapeAxis = 3
+	ShapeAxis_SHAPE_AXIS_EVEN_ACTIVITY_DISTRIBUTION ShapeAxis = 4
+)
+
+// Enum value maps for ShapeAxis.
+var (
+	ShapeAxis_name = map[int32]string{
+		0: "SHAPE_AXIS_UNSPECIFIED",
+		1: "SHAPE_AXIS_MAKESPAN",
+		2: "SHAPE_AXIS_EVEN_ASSET_UTILIZATION",
+		3: "SHAPE_AXIS_FRONT_LOADING",
+		4: "SHAPE_AXIS_EVEN_ACTIVITY_DISTRIBUTION",
+	}
+	ShapeAxis_value = map[string]int32{
+		"SHAPE_AXIS_UNSPECIFIED":                0,
+		"SHAPE_AXIS_MAKESPAN":                   1,
+		"SHAPE_AXIS_EVEN_ASSET_UTILIZATION":     2,
+		"SHAPE_AXIS_FRONT_LOADING":              3,
+		"SHAPE_AXIS_EVEN_ACTIVITY_DISTRIBUTION": 4,
+	}
+)
+
+func (x ShapeAxis) Enum() *ShapeAxis {
+	p := new(ShapeAxis)
+	*p = x
+	return p
+}
+
+func (x ShapeAxis) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ShapeAxis) Descriptor() protoreflect.EnumDescriptor {
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[2].Descriptor()
+}
+
+func (ShapeAxis) Type() protoreflect.EnumType {
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[2]
+}
+
+func (x ShapeAxis) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ShapeAxis.Descriptor instead.
+func (ShapeAxis) EnumDescriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{2}
 }
 
 // One optional analysis. Every one of them is a counterfactual over a ranked optimum: what a schedule would look
@@ -238,11 +301,11 @@ func (x SolveInsight) String() string {
 }
 
 func (SolveInsight) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[2].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[3].Descriptor()
 }
 
 func (SolveInsight) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[2]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[3]
 }
 
 func (x SolveInsight) Number() protoreflect.EnumNumber {
@@ -251,20 +314,20 @@ func (x SolveInsight) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolveInsight.Descriptor instead.
 func (SolveInsight) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{2}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{3}
 }
 
-// What a scoped solve does with activities that already have a window.
+// What a scoped solve does with activities that already have a scheduled time.
 type SolveScopeMode int32
 
 const (
 	SolveScopeMode_SOLVE_SCOPE_MODE_UNSPECIFIED SolveScopeMode = 0
-	// Add to the schedule without disturbing it: every activity with a window the solver can hold, pinned or not, is
-	// held, and selected activities without one are placed around them.
+	// Add to the schedule without disturbing it: every activity with a scheduled time the solver can hold, pinned or
+	// not, is held, and selected activities without one are placed around them.
 	SolveScopeMode_SOLVE_SCOPE_MODE_FILL SolveScopeMode = 1
-	// Solve the chosen segments as a whole-plan solve solves the plan: pinned activities and everything outside the
-	// segments are held, unpinned activities in them are solved again, and activities without a window are placed into
-	// them.
+	// Solve the chosen segments or windows as a whole-plan solve solves the plan: pinned activities and everything
+	// outside the segments, or not entirely inside one window, are held, unpinned activities in them are solved again,
+	// and activities without a scheduled time are placed into them.
 	SolveScopeMode_SOLVE_SCOPE_MODE_REPLAN SolveScopeMode = 2
 )
 
@@ -293,11 +356,11 @@ func (x SolveScopeMode) String() string {
 }
 
 func (SolveScopeMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[3].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[4].Descriptor()
 }
 
 func (SolveScopeMode) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[3]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[4]
 }
 
 func (x SolveScopeMode) Number() protoreflect.EnumNumber {
@@ -306,7 +369,7 @@ func (x SolveScopeMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolveScopeMode.Descriptor instead.
 func (SolveScopeMode) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{3}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{4}
 }
 
 type ProblemDetail int32
@@ -354,11 +417,11 @@ func (x ProblemDetail) String() string {
 }
 
 func (ProblemDetail) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[4].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[5].Descriptor()
 }
 
 func (ProblemDetail) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[4]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[5]
 }
 
 func (x ProblemDetail) Number() protoreflect.EnumNumber {
@@ -367,7 +430,7 @@ func (x ProblemDetail) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ProblemDetail.Descriptor instead.
 func (ProblemDetail) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{4}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{5}
 }
 
 type SolveMode int32
@@ -409,11 +472,11 @@ func (x SolveMode) String() string {
 }
 
 func (SolveMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[5].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[6].Descriptor()
 }
 
 func (SolveMode) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[5]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[6]
 }
 
 func (x SolveMode) Number() protoreflect.EnumNumber {
@@ -422,7 +485,7 @@ func (x SolveMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolveMode.Descriptor instead.
 func (SolveMode) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{5}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{6}
 }
 
 type ObjectiveCoverage int32
@@ -460,11 +523,11 @@ func (x ObjectiveCoverage) String() string {
 }
 
 func (ObjectiveCoverage) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[6].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[7].Descriptor()
 }
 
 func (ObjectiveCoverage) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[6]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[7]
 }
 
 func (x ObjectiveCoverage) Number() protoreflect.EnumNumber {
@@ -473,7 +536,97 @@ func (x ObjectiveCoverage) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ObjectiveCoverage.Descriptor instead.
 func (ObjectiveCoverage) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{7}
+}
+
+type AlternativeOutcome int32
+
+const (
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_UNSPECIFIED AlternativeOutcome = 0
+	// The target produced an alternative.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_ACCEPTED AlternativeOutcome = 1
+	// Proven: no schedule at the canonical coverage and within the move limit of `PerAxisAlternatives` beats the
+	// canonical one on this target by a noticeable margin. The search does not look outside the limit: a schedule
+	// that differs from the canonical one in more day, asset or start-time choices than the limit allows could still
+	// be better on this target.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_CANONICAL_ALREADY_BEST AlternativeOutcome = 2
+	// The search ended without a schedule noticeably better on this target than `solutions[0]`, and without proving
+	// there is none.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_NO_IMPROVEMENT_FOUND AlternativeOutcome = 3
+	// The best schedule on this target is one an earlier target already returned.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_COINCIDES_WITH_EARLIER_ALTERNATIVE AlternativeOutcome = 4
+	// The target cannot vary on this plan. MAKESPAN and FRONT_LOADING: nothing to schedule, or a horizon of no
+	// length. EVEN_ASSET_UTILIZATION: no asset that any activity may use. EVEN_ACTIVITY_DISTRIBUTION: a single
+	// calendar day, or no day that can carry work. A shape: none of the axes it weights can vary.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_NO_RANGE_ON_THIS_PLAN AlternativeOutcome = 5
+	// The search ran out of time before it could compare a schedule on this target with `solutions[0]`: the solve's
+	// time budget, not the move limit. More time is the remedy. Under `prefer_stability`, also every target not yet
+	// decided when time ran out before the canonical schedule's churn was measured.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_BUDGET_EXHAUSTED AlternativeOutcome = 6
+	// Searching this target would exceed the solver's calendar-accounting limit on this plan. Only a target that
+	// counts EVEN_ACTIVITY_DISTRIBUTION can.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_MODEL_TOO_LARGE AlternativeOutcome = 7
+	// The target was not searched: `max_solutions` schedules were already in hand when its turn came. `max_solutions`
+	// counts the canonical schedule, so a higher one is the remedy.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_NOT_SEARCHED_MAX_SOLUTIONS AlternativeOutcome = 8
+	// The solve was cancelled before the search on this target began, or before it finished. Nothing it found is
+	// kept.
+	AlternativeOutcome_ALTERNATIVE_OUTCOME_INTERRUPTED AlternativeOutcome = 9
+)
+
+// Enum value maps for AlternativeOutcome.
+var (
+	AlternativeOutcome_name = map[int32]string{
+		0: "ALTERNATIVE_OUTCOME_UNSPECIFIED",
+		1: "ALTERNATIVE_OUTCOME_ACCEPTED",
+		2: "ALTERNATIVE_OUTCOME_CANONICAL_ALREADY_BEST",
+		3: "ALTERNATIVE_OUTCOME_NO_IMPROVEMENT_FOUND",
+		4: "ALTERNATIVE_OUTCOME_COINCIDES_WITH_EARLIER_ALTERNATIVE",
+		5: "ALTERNATIVE_OUTCOME_NO_RANGE_ON_THIS_PLAN",
+		6: "ALTERNATIVE_OUTCOME_BUDGET_EXHAUSTED",
+		7: "ALTERNATIVE_OUTCOME_MODEL_TOO_LARGE",
+		8: "ALTERNATIVE_OUTCOME_NOT_SEARCHED_MAX_SOLUTIONS",
+		9: "ALTERNATIVE_OUTCOME_INTERRUPTED",
+	}
+	AlternativeOutcome_value = map[string]int32{
+		"ALTERNATIVE_OUTCOME_UNSPECIFIED":                        0,
+		"ALTERNATIVE_OUTCOME_ACCEPTED":                           1,
+		"ALTERNATIVE_OUTCOME_CANONICAL_ALREADY_BEST":             2,
+		"ALTERNATIVE_OUTCOME_NO_IMPROVEMENT_FOUND":               3,
+		"ALTERNATIVE_OUTCOME_COINCIDES_WITH_EARLIER_ALTERNATIVE": 4,
+		"ALTERNATIVE_OUTCOME_NO_RANGE_ON_THIS_PLAN":              5,
+		"ALTERNATIVE_OUTCOME_BUDGET_EXHAUSTED":                   6,
+		"ALTERNATIVE_OUTCOME_MODEL_TOO_LARGE":                    7,
+		"ALTERNATIVE_OUTCOME_NOT_SEARCHED_MAX_SOLUTIONS":         8,
+		"ALTERNATIVE_OUTCOME_INTERRUPTED":                        9,
+	}
+)
+
+func (x AlternativeOutcome) Enum() *AlternativeOutcome {
+	p := new(AlternativeOutcome)
+	*p = x
+	return p
+}
+
+func (x AlternativeOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AlternativeOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[8].Descriptor()
+}
+
+func (AlternativeOutcome) Type() protoreflect.EnumType {
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[8]
+}
+
+func (x AlternativeOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AlternativeOutcome.Descriptor instead.
+func (AlternativeOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{8}
 }
 
 type SolveStopReason int32
@@ -518,11 +671,11 @@ func (x SolveStopReason) String() string {
 }
 
 func (SolveStopReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[7].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[9].Descriptor()
 }
 
 func (SolveStopReason) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[7]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[9]
 }
 
 func (x SolveStopReason) Number() protoreflect.EnumNumber {
@@ -531,7 +684,7 @@ func (x SolveStopReason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolveStopReason.Descriptor instead.
 func (SolveStopReason) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{9}
 }
 
 // How good `solutions[0]` is. OPTIMAL and FEASIBLE describe a schedule the priority ladder *ranked*, and
@@ -597,11 +750,11 @@ func (x SolveStatus) String() string {
 }
 
 func (SolveStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[8].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[10].Descriptor()
 }
 
 func (SolveStatus) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[8]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[10]
 }
 
 func (x SolveStatus) Number() protoreflect.EnumNumber {
@@ -610,7 +763,7 @@ func (x SolveStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolveStatus.Descriptor instead.
 func (SolveStatus) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{10}
 }
 
 // The outcome of one CP-SAT call, in CP-SAT's own terms. Numerically aligned with `SolveStatus` but a separate
@@ -663,11 +816,11 @@ func (x SolvePassStatus) String() string {
 }
 
 func (SolvePassStatus) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[9].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[11].Descriptor()
 }
 
 func (SolvePassStatus) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[9]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[11]
 }
 
 func (x SolvePassStatus) Number() protoreflect.EnumNumber {
@@ -676,7 +829,7 @@ func (x SolvePassStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolvePassStatus.Descriptor instead.
 func (SolvePassStatus) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{11}
 }
 
 type SolverTimezoneSource int32
@@ -714,11 +867,11 @@ func (x SolverTimezoneSource) String() string {
 }
 
 func (SolverTimezoneSource) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[10].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[12].Descriptor()
 }
 
 func (SolverTimezoneSource) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[10]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[12]
 }
 
 func (x SolverTimezoneSource) Number() protoreflect.EnumNumber {
@@ -727,19 +880,19 @@ func (x SolverTimezoneSource) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolverTimezoneSource.Descriptor instead.
 func (SolverTimezoneSource) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{12}
 }
 
 type SolverActivityScope int32
 
 const (
 	SolverActivityScope_SOLVER_ACTIVITY_SCOPE_UNSPECIFIED SolverActivityScope = 0
-	// Selected and without a window, or, in a re-plan, unpinned in one of the chosen segments: this solve places it,
-	// or lists it in `unplaced`.
+	// Selected and without a scheduled time, or, in a re-plan, unpinned in one of the chosen segments or entirely inside
+	// one chosen window: this solve places it, or lists it in `unplaced`.
 	SolverActivityScope_SOLVER_ACTIVITY_SCOPE_IN_SCOPE SolverActivityScope = 1
 	// Held exactly where it is and returned as a placement with `pinned = true`. In a fill, any activity that already
-	// had a window, pinned on the plan or not; in a re-plan, a pinned one, or an unpinned one outside the chosen
-	// segments or fitting none of them.
+	// had a scheduled time, pinned on the plan or not; in a re-plan, a pinned one, or an unpinned one outside the chosen
+	// segments, not entirely inside one chosen window, or fitting none of them.
 	SolverActivityScope_SOLVER_ACTIVITY_SCOPE_HELD SolverActivityScope = 2
 	// Left out of this solve; in neither `placements` nor `unplaced`, and `excluded_reason` says why.
 	SolverActivityScope_SOLVER_ACTIVITY_SCOPE_OUTSIDE_SCOPE SolverActivityScope = 3
@@ -772,11 +925,11 @@ func (x SolverActivityScope) String() string {
 }
 
 func (SolverActivityScope) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[11].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[13].Descriptor()
 }
 
 func (SolverActivityScope) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[11]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[13]
 }
 
 func (x SolverActivityScope) Number() protoreflect.EnumNumber {
@@ -785,7 +938,7 @@ func (x SolverActivityScope) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolverActivityScope.Descriptor instead.
 func (SolverActivityScope) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{13}
 }
 
 type SolverDurationSource int32
@@ -833,11 +986,11 @@ func (x SolverDurationSource) String() string {
 }
 
 func (SolverDurationSource) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[12].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[14].Descriptor()
 }
 
 func (SolverDurationSource) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[12]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[14]
 }
 
 func (x SolverDurationSource) Number() protoreflect.EnumNumber {
@@ -846,7 +999,7 @@ func (x SolverDurationSource) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolverDurationSource.Descriptor instead.
 func (SolverDurationSource) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{14}
 }
 
 type SolverResourceResolution int32
@@ -896,11 +1049,11 @@ func (x SolverResourceResolution) String() string {
 }
 
 func (SolverResourceResolution) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[13].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[15].Descriptor()
 }
 
 func (SolverResourceResolution) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[13]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[15]
 }
 
 func (x SolverResourceResolution) Number() protoreflect.EnumNumber {
@@ -909,7 +1062,7 @@ func (x SolverResourceResolution) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolverResourceResolution.Descriptor instead.
 func (SolverResourceResolution) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{15}
 }
 
 type SolverAssetLimitOrigin int32
@@ -951,11 +1104,11 @@ func (x SolverAssetLimitOrigin) String() string {
 }
 
 func (SolverAssetLimitOrigin) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[14].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[16].Descriptor()
 }
 
 func (SolverAssetLimitOrigin) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[14]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[16]
 }
 
 func (x SolverAssetLimitOrigin) Number() protoreflect.EnumNumber {
@@ -964,7 +1117,7 @@ func (x SolverAssetLimitOrigin) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SolverAssetLimitOrigin.Descriptor instead.
 func (SolverAssetLimitOrigin) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{16}
 }
 
 type MoveKind int32
@@ -1011,11 +1164,11 @@ func (x MoveKind) String() string {
 }
 
 func (MoveKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[15].Descriptor()
+	return file_nominal_protos_plansolver_v1_solver_proto_enumTypes[17].Descriptor()
 }
 
 func (MoveKind) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[15]
+	return &file_nominal_protos_plansolver_v1_solver_proto_enumTypes[17]
 }
 
 func (x MoveKind) Number() protoreflect.EnumNumber {
@@ -1024,7 +1177,7 @@ func (x MoveKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MoveKind.Descriptor instead.
 func (MoveKind) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{17}
 }
 
 type CreateSolveJobRequest struct {
@@ -1313,6 +1466,151 @@ func (x *CancelSolveJobResponse) GetJob() *SolveJob {
 	return nil
 }
 
+type ApplySolutionRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	PlanRid string                 `protobuf:"bytes,1,opt,name=plan_rid,json=planRid,proto3" json:"plan_rid,omitempty"`
+	// The commit the solve read: `SolvePlanResponse.solved_commit.id`, or `SolveJob.solved_commit.id`.
+	SolvedCommitId string `protobuf:"bytes,2,opt,name=solved_commit_id,json=solvedCommitId,proto3" json:"solved_commit_id,omitempty"`
+	// `PlanSolution.placements`, or any subset of them.
+	Placements []*SolvedPlacement `protobuf:"bytes,3,rep,name=placements,proto3" json:"placements,omitempty"`
+	// `PlanSolution.unplaced[].activity_id`. A repeated id counts once.
+	UnplacedActivityIds []string `protobuf:"bytes,4,rep,name=unplaced_activity_ids,json=unplacedActivityIds,proto3" json:"unplaced_activity_ids,omitempty"`
+	// `SolvePlanResponse.proposed_activities`, or the same list on `SolveJob.result`: the activities the solve proposed,
+	// which the revision does not have yet.
+	ProposedActivities []*ProposedActivity `protobuf:"bytes,5,rep,name=proposed_activities,json=proposedActivities,proto3" json:"proposed_activities,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ApplySolutionRequest) Reset() {
+	*x = ApplySolutionRequest{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplySolutionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplySolutionRequest) ProtoMessage() {}
+
+func (x *ApplySolutionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplySolutionRequest.ProtoReflect.Descriptor instead.
+func (*ApplySolutionRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ApplySolutionRequest) GetPlanRid() string {
+	if x != nil {
+		return x.PlanRid
+	}
+	return ""
+}
+
+func (x *ApplySolutionRequest) GetSolvedCommitId() string {
+	if x != nil {
+		return x.SolvedCommitId
+	}
+	return ""
+}
+
+func (x *ApplySolutionRequest) GetPlacements() []*SolvedPlacement {
+	if x != nil {
+		return x.Placements
+	}
+	return nil
+}
+
+func (x *ApplySolutionRequest) GetUnplacedActivityIds() []string {
+	if x != nil {
+		return x.UnplacedActivityIds
+	}
+	return nil
+}
+
+func (x *ApplySolutionRequest) GetProposedActivities() []*ProposedActivity {
+	if x != nil {
+		return x.ProposedActivities
+	}
+	return nil
+}
+
+type ApplySolutionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The merged document, ready to pass as `CreatePlanCommitRequest.content`. Bounded by the revision the request
+	// names.
+	Content *v11.PlanContent `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	// The revision's own activities the merge changed, in plan order. Empty when they already matched the solution.
+	ChangedActivityIds []string `protobuf:"bytes,2,rep,name=changed_activity_ids,json=changedActivityIds,proto3" json:"changed_activity_ids,omitempty"`
+	// Activities the merge created from `proposed_activities`, in the order they were appended.
+	CreatedActivityIds []string `protobuf:"bytes,3,rep,name=created_activity_ids,json=createdActivityIds,proto3" json:"created_activity_ids,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *ApplySolutionResponse) Reset() {
+	*x = ApplySolutionResponse{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplySolutionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplySolutionResponse) ProtoMessage() {}
+
+func (x *ApplySolutionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplySolutionResponse.ProtoReflect.Descriptor instead.
+func (*ApplySolutionResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ApplySolutionResponse) GetContent() *v11.PlanContent {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *ApplySolutionResponse) GetChangedActivityIds() []string {
+	if x != nil {
+		return x.ChangedActivityIds
+	}
+	return nil
+}
+
+func (x *ApplySolutionResponse) GetCreatedActivityIds() []string {
+	if x != nil {
+		return x.CreatedActivityIds
+	}
+	return nil
+}
+
 // An asynchronous plan solve. A finished job and its result stay readable for 30 days.
 type SolveJob struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -1342,7 +1640,7 @@ type SolveJob struct {
 
 func (x *SolveJob) Reset() {
 	*x = SolveJob{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[6]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1354,7 +1652,7 @@ func (x *SolveJob) String() string {
 func (*SolveJob) ProtoMessage() {}
 
 func (x *SolveJob) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[6]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1367,7 +1665,7 @@ func (x *SolveJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolveJob.ProtoReflect.Descriptor instead.
 func (*SolveJob) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SolveJob) GetRid() string {
@@ -1482,7 +1780,7 @@ type SolveJobProgress struct {
 
 func (x *SolveJobProgress) Reset() {
 	*x = SolveJobProgress{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[7]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1494,7 +1792,7 @@ func (x *SolveJobProgress) String() string {
 func (*SolveJobProgress) ProtoMessage() {}
 
 func (x *SolveJobProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[7]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1507,7 +1805,7 @@ func (x *SolveJobProgress) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolveJobProgress.ProtoReflect.Descriptor instead.
 func (*SolveJobProgress) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SolveJobProgress) GetCurrentPass() string {
@@ -1607,7 +1905,7 @@ type SolvePlanRequest struct {
 
 func (x *SolvePlanRequest) Reset() {
 	*x = SolvePlanRequest{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[8]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1619,7 +1917,7 @@ func (x *SolvePlanRequest) String() string {
 func (*SolvePlanRequest) ProtoMessage() {}
 
 func (x *SolvePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[8]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1632,7 +1930,7 @@ func (x *SolvePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolvePlanRequest.ProtoReflect.Descriptor instead.
 func (*SolvePlanRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SolvePlanRequest) GetPlanRid() string {
@@ -1658,11 +1956,9 @@ func (x *SolvePlanRequest) GetOptions() *SolveOptions {
 
 type SolveOptions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// How many schedules to return. The first is the canonical optimum; the rest tie it on every
-	// optimization tier and are each the *smallest* real change from it that is still a different
-	// schedule. Deliberately smallest rather than largest: maximizing difference produced alternatives
-	// sharing almost nothing with the canonical one (45 of 46 activities moved on a real plan), which is
-	// useless to a planner comparing options. `characterization` says what each one trades. Default 3.
+	// How many schedules to return, at most. The first is the canonical optimum; the rest tie it on every
+	// priority tier and on placement count, and `alternative_selection` says how they are chosen. Fewer come back
+	// when no further schedule qualifies. `characterization` says what each one trades. Default 3.
 	MaxSolutions *int32 `protobuf:"varint,1,opt,name=max_solutions,json=maxSolutions,proto3,oneof" json:"max_solutions,omitempty"`
 	// Assets whose `participation_status` property is `Withdrawn` are excluded from resource
 	// eligibility by default — requiring a withdrawn participant is exactly the at-risk case the
@@ -1717,14 +2013,18 @@ type SolveOptions struct {
 	// of them are skipped unless the solve produced a *ranked* optimum — they mean nothing against a schedule
 	// whose tiers were never optimized, so an UNRANKED, INFEASIBLE or NO_SOLUTION_FOUND result skips every one and
 	// says so in `PlanInsights.skipped_reason`. Empty means none.
-	Insights      []SolveInsight `protobuf:"varint,17,rep,packed,name=insights,proto3,enum=nominal.plansolver.v1.SolveInsight" json:"insights,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Insights []SolveInsight `protobuf:"varint,17,rep,packed,name=insights,proto3,enum=nominal.plansolver.v1.SolveInsight" json:"insights,omitempty"`
+	// How the schedules after the canonical one are chosen. Absent means `nearest`. Alternatives are searched only in
+	// SOLVE_MODE_RANKED, and only when its priority ladder produced a schedule; otherwise `solutions[0]` comes back
+	// alone, whatever the choice.
+	AlternativeSelection *AlternativeSelection `protobuf:"bytes,18,opt,name=alternative_selection,json=alternativeSelection,proto3" json:"alternative_selection,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *SolveOptions) Reset() {
 	*x = SolveOptions{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[9]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1736,7 +2036,7 @@ func (x *SolveOptions) String() string {
 func (*SolveOptions) ProtoMessage() {}
 
 func (x *SolveOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[9]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1749,7 +2049,7 @@ func (x *SolveOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolveOptions.ProtoReflect.Descriptor instead.
 func (*SolveOptions) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SolveOptions) GetMaxSolutions() int32 {
@@ -1843,53 +2143,319 @@ func (x *SolveOptions) GetInsights() []SolveInsight {
 	return nil
 }
 
-// Which part of the plan to solve, and how. Two modes, which differ in what happens to an activity that already has a
-// window (segment, start and end):
+func (x *SolveOptions) GetAlternativeSelection() *AlternativeSelection {
+	if x != nil {
+		return x.AlternativeSelection
+	}
+	return nil
+}
+
+// How `solutions[1..]` are chosen. Whatever the strategy, each ties `solutions[0]` on every priority tier and on
+// placement count, and stays within its churn when `prefer_stability` is set.
+type AlternativeSelection struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Strategy:
+	//
+	//	*AlternativeSelection_Nearest
+	//	*AlternativeSelection_PerAxis
+	//	*AlternativeSelection_ByShape
+	Strategy      isAlternativeSelection_Strategy `protobuf_oneof:"strategy"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AlternativeSelection) Reset() {
+	*x = AlternativeSelection{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AlternativeSelection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AlternativeSelection) ProtoMessage() {}
+
+func (x *AlternativeSelection) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AlternativeSelection.ProtoReflect.Descriptor instead.
+func (*AlternativeSelection) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *AlternativeSelection) GetStrategy() isAlternativeSelection_Strategy {
+	if x != nil {
+		return x.Strategy
+	}
+	return nil
+}
+
+func (x *AlternativeSelection) GetNearest() *NearestAlternatives {
+	if x != nil {
+		if x, ok := x.Strategy.(*AlternativeSelection_Nearest); ok {
+			return x.Nearest
+		}
+	}
+	return nil
+}
+
+func (x *AlternativeSelection) GetPerAxis() *PerAxisAlternatives {
+	if x != nil {
+		if x, ok := x.Strategy.(*AlternativeSelection_PerAxis); ok {
+			return x.PerAxis
+		}
+	}
+	return nil
+}
+
+func (x *AlternativeSelection) GetByShape() *ByShapeAlternatives {
+	if x != nil {
+		if x, ok := x.Strategy.(*AlternativeSelection_ByShape); ok {
+			return x.ByShape
+		}
+	}
+	return nil
+}
+
+type isAlternativeSelection_Strategy interface {
+	isAlternativeSelection_Strategy()
+}
+
+type AlternativeSelection_Nearest struct {
+	Nearest *NearestAlternatives `protobuf:"bytes,1,opt,name=nearest,proto3,oneof"`
+}
+
+type AlternativeSelection_PerAxis struct {
+	PerAxis *PerAxisAlternatives `protobuf:"bytes,2,opt,name=per_axis,json=perAxis,proto3,oneof"`
+}
+
+type AlternativeSelection_ByShape struct {
+	ByShape *ByShapeAlternatives `protobuf:"bytes,3,opt,name=by_shape,json=byShape,proto3,oneof"`
+}
+
+func (*AlternativeSelection_Nearest) isAlternativeSelection_Strategy() {}
+
+func (*AlternativeSelection_PerAxis) isAlternativeSelection_Strategy() {}
+
+func (*AlternativeSelection_ByShape) isAlternativeSelection_Strategy() {}
+
+// Each alternative is the smallest day or asset change from the canonical schedule that is still a different
+// schedule, and is no worse than it on `schedule_shape`. For seeing what else was possible without moving anything
+// that did not have to move.
+type NearestAlternatives struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NearestAlternatives) Reset() {
+	*x = NearestAlternatives{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NearestAlternatives) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NearestAlternatives) ProtoMessage() {}
+
+func (x *NearestAlternatives) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NearestAlternatives.ProtoReflect.Descriptor instead.
+func (*NearestAlternatives) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{13}
+}
+
+// Each alternative is the best schedule found on one `ScheduleShape` axis alone, among schedules within the move
+// limit of the canonical one, and otherwise as close to it as that allows. It may be worse on the caller's own
+// `schedule_shape`. An axis with no noticeably better schedule within the limit yields no alternative. For choosing
+// between different plans.
 //
-//   - A re-plan solves a set of segments the way a whole-plan solve solves the plan. Pinned activities
-//     (`SingleActivity.pin`) are held wherever they are, and so is every activity whose window is outside the chosen
-//     segments; unpinned activities in them are solved again and may move anywhere in them.
-//   - A fill adds to the schedule without disturbing it: every activity with a window the solver can hold, pinned or
-//     not, is held.
+// The move limit is a quarter of the placed activities, rounded up, and at least two. It caps the day and asset
+// choices changed: one for an activity in a different segment, newly placed or newly left out, and one for each
+// asset a resource gives up or takes on. Separately, it caps the activities that start at another time. It is a
+// limit on how far an alternative may differ, not on solve time.
+//
+// This is not `by_shape` with four one-axis shapes. Here the server picks the axes and their order from
+// `schedule_shape`: the axes it gives no weight come first, and the caller's only weighted axis is left out, because
+// the canonical schedule was already chosen on it. Each `AlternativeAttempt` names its axis, so a client can label
+// an option without reading weights, and reports its values in that axis's own unit.
+type PerAxisAlternatives struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PerAxisAlternatives) Reset() {
+	*x = PerAxisAlternatives{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PerAxisAlternatives) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PerAxisAlternatives) ProtoMessage() {}
+
+func (x *PerAxisAlternatives) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PerAxisAlternatives.ProtoReflect.Descriptor instead.
+func (*PerAxisAlternatives) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{14}
+}
+
+// Each alternative is the best schedule found under one entry of `shapes`, weighed as `schedule_shape` weighs the
+// canonical one, among schedules within the move limit of `PerAxisAlternatives`, and otherwise as close to the
+// canonical one as that allows. An entry with no noticeably better schedule within the limit yields no alternative.
+// For asking what the plan would look like under other preferences.
+type ByShapeAlternatives struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The weights each alternative is chosen under, one entry per alternative wanted, tried in order. Two entries may
+	// carry the same weights; the later one then coincides with the earlier.
+	//
+	// Each entry gives at least one axis a weight. With every weight at zero there is nothing to choose a schedule
+	// by, so such an entry is refused instead of being read as "no preference". To weigh every axis the same, give
+	// each the same non-zero weight.
+	Shapes        []*ScheduleShape `protobuf:"bytes,1,rep,name=shapes,proto3" json:"shapes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ByShapeAlternatives) Reset() {
+	*x = ByShapeAlternatives{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ByShapeAlternatives) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ByShapeAlternatives) ProtoMessage() {}
+
+func (x *ByShapeAlternatives) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ByShapeAlternatives.ProtoReflect.Descriptor instead.
+func (*ByShapeAlternatives) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ByShapeAlternatives) GetShapes() []*ScheduleShape {
+	if x != nil {
+		return x.Shapes
+	}
+	return nil
+}
+
+// Which part of the plan to solve, and how. A scope confines solved activities to segments or to time windows, never
+// both. Two modes, which differ in what happens to an activity that already has a scheduled time (segment, start and
+// end):
+//
+//   - A re-plan solves a set of segments or a set of time windows the way a whole-plan solve solves the plan. Pinned
+//     activities (`SingleActivity.pin`) are held wherever they are, and so is every activity whose scheduled time is
+//     outside the chosen segments, or not entirely inside one of the chosen windows; unpinned activities in them are
+//     solved again and may move anywhere in them.
+//   - A fill adds to the schedule without disturbing it: every activity with a scheduled time the solver can hold,
+//     pinned or not, is held.
 //
 // A held activity stays exactly where it is, keeps occupying its assets, and comes back as a placement with
-// `pinned = true`. In both modes, selected activities without a window are placed; with only `segment_ids` given,
-// every activity without a window is selected. Unselected activities without a window are left out entirely: they
-// appear in neither `placements` nor `unplaced`, are not counted in any metric, and are echoed with
-// `SolverActivityInput.scope = OUTSIDE_SCOPE` and an `excluded_reason`.
+// `pinned = true`. In both modes, selected activities without a scheduled time are placed; with only `segment_ids` or
+// `windows` given, every activity without a scheduled time is selected. Unselected activities without a scheduled
+// time are left out entirely: they appear in neither `placements` nor `unplaced`, are not counted in any metric, and
+// are echoed with `SolverActivityInput.scope = OUTSIDE_SCOPE` and an `excluded_reason`.
 //
 // A selected activity that must follow one left out cannot be placed, and is reported with
 // `unplaced.predecessor-outside-scope` rather than the selection being widened to rescue it. Ids the plan does not
 // have are ignored with a `solver.scope.unknown-id` warning; a selection that resolves to no activity to solve is
 // rejected with INVALID_ARGUMENT. `ResolvedSolveOptions.scope` echoes what the selection resolved to.
 //
-// A proposed activity (`SolverActivityInput.proposed`) is solved only when `objective_ids` names its objective. Naming
-// its id in `activity_ids`, or selecting by `segment_ids` alone, leaves it out like any unselected activity.
+// A proposed activity (`SolverActivityInput.proposed`) is solved when `objective_ids` names its objective, or when the
+// scope names no activities or objectives (`segment_ids` or `windows` alone), like any activity without a scheduled
+// time.
+// Naming its id in `activity_ids` does not select it: with a named selection it is left out unless its objective is
+// named.
 type SolveScope struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Activities to add to the schedule.
 	ActivityIds []string `protobuf:"bytes,1,rep,name=activity_ids,json=activityIds,proto3" json:"activity_ids,omitempty"`
 	// Shorthand for every non-cancelled activity serving these objectives.
 	ObjectiveIds []string `protobuf:"bytes,2,rep,name=objective_ids,json=objectiveIds,proto3" json:"objective_ids,omitempty"`
-	// The only segments solved activities may land in; empty means every segment. Held activities stay where they are
-	// wherever that is, and the horizon stays the whole plan, so per-segment loads remain comparable. A selected
-	// activity without a window whose allowed windows and duration fit none of these segments is left out, with the
-	// reason; an unpinned activity a re-plan finds in them that fits none of them is held where it is.
+	// The only segments solved activities may land in; empty means every segment, unless `windows` is set. Held
+	// activities stay where they are wherever that is, and the horizon stays the whole plan, so per-segment loads remain
+	// comparable. A selected activity without a scheduled time whose allowed time ranges and duration fit none of these
+	// segments is left out, with the reason; an unpinned activity a re-plan finds in them that fits none of them is held
+	// where it is.
 	SegmentIds []string `protobuf:"bytes,3,rep,name=segment_ids,json=segmentIds,proto3" json:"segment_ids,omitempty"`
 	// Solve in stages over a growing prefix of the segments. `CreateSolveJob` only; `SolvePlan` rejects it with
-	// INVALID_ARGUMENT naming `CreateSolveJob`.
+	// INVALID_ARGUMENT naming `CreateSolveJob`. A segment scope only: a window scope solves in one pass.
 	Widening *SegmentWidening `protobuf:"bytes,4,opt,name=widening,proto3" json:"widening,omitempty"`
-	// Fill or re-plan. Unspecified re-plans a scope that names only `segment_ids`, and fills any other: a selection of
-	// activities or objectives, or a widening. A re-plan that names no segment is a whole-plan solve; a fill that names
-	// nothing places every activity without a window and holds the rest.
-	Mode          SolveScopeMode `protobuf:"varint,5,opt,name=mode,proto3,enum=nominal.plansolver.v1.SolveScopeMode" json:"mode,omitempty"`
+	// Fill or re-plan. Unspecified re-plans a scope that names only `segment_ids` or `windows`, and fills any other: a
+	// selection of activities or objectives, or a widening. A re-plan that names no segment and no window is a
+	// whole-plan solve; a fill that names nothing places every activity without a scheduled time and holds the rest.
+	Mode SolveScopeMode `protobuf:"varint,5,opt,name=mode,proto3,enum=nominal.plansolver.v1.SolveScopeMode" json:"mode,omitempty"`
+	// Time ranges solved activities must start and end inside, each in whatever segments it overlaps; empty means no
+	// window limit. An activity runs inside one window, never across the gap between two. Overlapping or touching
+	// windows are merged. The horizon stays the whole plan. A new start counts only on the `time_granularity` grid from
+	// `SolverProblemSummary.horizon_start`, and each end rounds down to a whole minute. A selected activity without a
+	// scheduled time that has no such room in any window, within its allowed time ranges and duration, is left out,
+	// with the reason. A re-plan solves again an unpinned activity whose scheduled time lies entirely inside one of
+	// these, and it may keep that place even off the grid; one that only overlaps them is held. A window that overlaps
+	// no segment places nothing and is reported with a `solver.scope.window-outside-segments` warning. Bounded like
+	// `segment_ids`.
+	Windows       []*v11.TimeRange `protobuf:"bytes,6,rep,name=windows,proto3" json:"windows,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SolveScope) Reset() {
 	*x = SolveScope{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[10]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1901,7 +2467,7 @@ func (x *SolveScope) String() string {
 func (*SolveScope) ProtoMessage() {}
 
 func (x *SolveScope) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[10]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1914,7 +2480,7 @@ func (x *SolveScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolveScope.ProtoReflect.Descriptor instead.
 func (*SolveScope) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SolveScope) GetActivityIds() []string {
@@ -1952,6 +2518,13 @@ func (x *SolveScope) GetMode() SolveScopeMode {
 	return SolveScopeMode_SOLVE_SCOPE_MODE_UNSPECIFIED
 }
 
+func (x *SolveScope) GetWindows() []*v11.TimeRange {
+	if x != nil {
+		return x.Windows
+	}
+	return nil
+}
+
 // Solve the earliest segments first and widen until nothing more is gained.
 //
 // Stage 1 solves into the first `initial_segment_count` segments (of `segment_ids`, or of the plan, in time order);
@@ -1969,7 +2542,7 @@ type SegmentWidening struct {
 
 func (x *SegmentWidening) Reset() {
 	*x = SegmentWidening{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[11]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1981,7 +2554,7 @@ func (x *SegmentWidening) String() string {
 func (*SegmentWidening) ProtoMessage() {}
 
 func (x *SegmentWidening) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[11]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1994,7 +2567,7 @@ func (x *SegmentWidening) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SegmentWidening.ProtoReflect.Descriptor instead.
 func (*SegmentWidening) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SegmentWidening) GetInitialSegmentCount() int32 {
@@ -2048,7 +2621,7 @@ type ScheduleShape struct {
 
 func (x *ScheduleShape) Reset() {
 	*x = ScheduleShape{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[12]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2060,7 +2633,7 @@ func (x *ScheduleShape) String() string {
 func (*ScheduleShape) ProtoMessage() {}
 
 func (x *ScheduleShape) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[12]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2073,7 +2646,7 @@ func (x *ScheduleShape) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleShape.ProtoReflect.Descriptor instead.
 func (*ScheduleShape) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ScheduleShape) GetMakespan() int32 {
@@ -2120,7 +2693,7 @@ type StabilityReference struct {
 
 func (x *StabilityReference) Reset() {
 	*x = StabilityReference{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[13]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2132,7 +2705,7 @@ func (x *StabilityReference) String() string {
 func (*StabilityReference) ProtoMessage() {}
 
 func (x *StabilityReference) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[13]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2145,7 +2718,7 @@ func (x *StabilityReference) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StabilityReference.ProtoReflect.Descriptor instead.
 func (*StabilityReference) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *StabilityReference) GetLabel() string {
@@ -2180,7 +2753,7 @@ type ReferencePlacement struct {
 
 func (x *ReferencePlacement) Reset() {
 	*x = ReferencePlacement{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[14]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2192,7 +2765,7 @@ func (x *ReferencePlacement) String() string {
 func (*ReferencePlacement) ProtoMessage() {}
 
 func (x *ReferencePlacement) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[14]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2205,7 +2778,7 @@ func (x *ReferencePlacement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferencePlacement.ProtoReflect.Descriptor instead.
 func (*ReferencePlacement) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ReferencePlacement) GetActivityId() string {
@@ -2241,7 +2814,7 @@ type ObjectiveWeights struct {
 
 func (x *ObjectiveWeights) Reset() {
 	*x = ObjectiveWeights{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[15]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +2826,7 @@ func (x *ObjectiveWeights) String() string {
 func (*ObjectiveWeights) ProtoMessage() {}
 
 func (x *ObjectiveWeights) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[15]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2266,7 +2839,7 @@ func (x *ObjectiveWeights) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectiveWeights.ProtoReflect.Descriptor instead.
 func (*ObjectiveWeights) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ObjectiveWeights) GetTiers() []*TierWeight {
@@ -2294,7 +2867,7 @@ type TierWeight struct {
 
 func (x *TierWeight) Reset() {
 	*x = TierWeight{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[16]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2306,7 +2879,7 @@ func (x *TierWeight) String() string {
 func (*TierWeight) ProtoMessage() {}
 
 func (x *TierWeight) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[16]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2319,7 +2892,7 @@ func (x *TierWeight) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TierWeight.ProtoReflect.Descriptor instead.
 func (*TierWeight) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *TierWeight) GetPriority() types.Priority {
@@ -2364,6 +2937,7 @@ type SolvePlanResponse struct {
 	//	                                     coverage is only as safe as that predecessor; subjects are the
 	//	                                     successor, then the predecessor
 	//	solver.scope.unknown-id              the solve scope named ids the plan does not have; they were ignored
+	//	solver.scope.window-outside-segments a solve scope window overlaps no segment, so nothing is placed in it
 	//	solver.scope.predecessor-outside     a solved activity must follow one the scope left out, so it cannot be
 	//	                                     placed; subjects are the successor, then the predecessor
 	Findings []*v11.PlanViolation `protobuf:"bytes,4,rep,name=findings,proto3" json:"findings,omitempty"`
@@ -2395,14 +2969,24 @@ type SolvePlanResponse struct {
 	// even if all were skipped — `skipped_reason` then says why.
 	Insights *PlanInsights `protobuf:"bytes,10,opt,name=insights,proto3" json:"insights,omitempty"`
 	// Why the solve stopped, which says whether more time could have changed `solutions[0]`.
-	StopReason    SolveStopReason `protobuf:"varint,11,opt,name=stop_reason,json=stopReason,proto3,enum=nominal.plansolver.v1.SolveStopReason" json:"stop_reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	StopReason SolveStopReason `protobuf:"varint,11,opt,name=stop_reason,json=stopReason,proto3,enum=nominal.plansolver.v1.SolveStopReason" json:"stop_reason,omitempty"`
+	// One entry per target of the alternatives search, in the order tried, and exactly one per target: a target the
+	// search did not reach still has its entry, and `outcome` says why. An entry is an attempt, not a schedule: the
+	// alternative schedules are `solutions[1..]`, and `solution_id` joins an entry to the one it produced. Empty under
+	// `nearest`, and when alternatives were not searched at all: outside SOLVE_MODE_RANKED, or when its priority
+	// ladder produced no schedule.
+	//
+	// Under `per_axis` a target is one shape axis: axes `schedule_shape` gives no weight first. The caller's only
+	// weighted axis is not a target, nor is FRONT_LOADING when `schedule_shape` weights nothing else. Under `by_shape`
+	// a target is one entry of `ByShapeAlternatives.shapes`, in that order.
+	AlternativeAttempts []*AlternativeAttempt `protobuf:"bytes,13,rep,name=alternative_attempts,json=alternativeAttempts,proto3" json:"alternative_attempts,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *SolvePlanResponse) Reset() {
 	*x = SolvePlanResponse{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[17]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2414,7 +2998,7 @@ func (x *SolvePlanResponse) String() string {
 func (*SolvePlanResponse) ProtoMessage() {}
 
 func (x *SolvePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[17]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2427,7 +3011,7 @@ func (x *SolvePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolvePlanResponse.ProtoReflect.Descriptor instead.
 func (*SolvePlanResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SolvePlanResponse) GetSolvedCommit() *v1.Commit {
@@ -2514,6 +3098,158 @@ func (x *SolvePlanResponse) GetStopReason() SolveStopReason {
 	return SolveStopReason_SOLVE_STOP_REASON_UNSPECIFIED
 }
 
+func (x *SolvePlanResponse) GetAlternativeAttempts() []*AlternativeAttempt {
+	if x != nil {
+		return x.AlternativeAttempts
+	}
+	return nil
+}
+
+// What the alternatives search found for one target.
+type AlternativeAttempt struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the search tried to be best on.
+	//
+	// Types that are valid to be assigned to Target:
+	//
+	//	*AlternativeAttempt_Axis
+	//	*AlternativeAttempt_ShapeIndex
+	Target  isAlternativeAttempt_Target `protobuf_oneof:"target"`
+	Outcome AlternativeOutcome          `protobuf:"varint,2,opt,name=outcome,proto3,enum=nominal.plansolver.v1.AlternativeOutcome" json:"outcome,omitempty"`
+	// The `PlanSolution.id` of the alternative this target produced (ACCEPTED), or of the earlier alternative it
+	// coincided with (COINCIDES_WITH_EARLIER_ALTERNATIVE), which is never `solutions[0]`. Absent otherwise.
+	SolutionId *string `protobuf:"bytes,3,opt,name=solution_id,json=solutionId,proto3,oneof" json:"solution_id,omitempty"`
+	// The value on the target of the best schedule the search found within the move limit. With `solution_id` set, it
+	// is that schedule's value. Without, it is the value of a schedule that was not returned because it does not beat
+	// the canonical one by a noticeable margin, which says how close the target came. Absent when the search compared
+	// no schedule on this target.
+	//
+	// Lower is better. MAKESPAN: the latest end, in minutes from the horizon start. FRONT_LOADING: the sum of the
+	// placed activities' starts, in minutes from the horizon start. The two even axes: a sum of squared loads, in the
+	// solver's own units. A shape: the weighted sum of its axes that the solver minimized, in the solver's own units.
+	// Compare it with `canonical_value` as a ratio. On the two even axes that is a ratio of sums of squares, not of
+	// the busiest asset or day: read those from `SolutionCharacterization.max_asset_usage` and
+	// `SolutionMetrics.calendar_loads`. For an axis, `value` equals the matching `ShapeValues` entry of the schedule
+	// it belongs to.
+	Value *int64 `protobuf:"varint,5,opt,name=value,proto3,oneof" json:"value,omitempty"`
+	// The canonical schedule's value on the same target, in the same unit as `value`. Absent when the search did not
+	// start on this target.
+	CanonicalValue *int64 `protobuf:"varint,6,opt,name=canonical_value,json=canonicalValue,proto3,oneof" json:"canonical_value,omitempty"`
+	// True when `value` is proven the best on the target among schedules within the move limit. False when the search
+	// on this target stopped at its time cap: a better schedule within the limit may exist. Absent when `value` is.
+	ProvenOptimal *bool `protobuf:"varint,7,opt,name=proven_optimal,json=provenOptimal,proto3,oneof" json:"proven_optimal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AlternativeAttempt) Reset() {
+	*x = AlternativeAttempt{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AlternativeAttempt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AlternativeAttempt) ProtoMessage() {}
+
+func (x *AlternativeAttempt) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AlternativeAttempt.ProtoReflect.Descriptor instead.
+func (*AlternativeAttempt) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *AlternativeAttempt) GetTarget() isAlternativeAttempt_Target {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *AlternativeAttempt) GetAxis() ShapeAxis {
+	if x != nil {
+		if x, ok := x.Target.(*AlternativeAttempt_Axis); ok {
+			return x.Axis
+		}
+	}
+	return ShapeAxis_SHAPE_AXIS_UNSPECIFIED
+}
+
+func (x *AlternativeAttempt) GetShapeIndex() int32 {
+	if x != nil {
+		if x, ok := x.Target.(*AlternativeAttempt_ShapeIndex); ok {
+			return x.ShapeIndex
+		}
+	}
+	return 0
+}
+
+func (x *AlternativeAttempt) GetOutcome() AlternativeOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return AlternativeOutcome_ALTERNATIVE_OUTCOME_UNSPECIFIED
+}
+
+func (x *AlternativeAttempt) GetSolutionId() string {
+	if x != nil && x.SolutionId != nil {
+		return *x.SolutionId
+	}
+	return ""
+}
+
+func (x *AlternativeAttempt) GetValue() int64 {
+	if x != nil && x.Value != nil {
+		return *x.Value
+	}
+	return 0
+}
+
+func (x *AlternativeAttempt) GetCanonicalValue() int64 {
+	if x != nil && x.CanonicalValue != nil {
+		return *x.CanonicalValue
+	}
+	return 0
+}
+
+func (x *AlternativeAttempt) GetProvenOptimal() bool {
+	if x != nil && x.ProvenOptimal != nil {
+		return *x.ProvenOptimal
+	}
+	return false
+}
+
+type isAlternativeAttempt_Target interface {
+	isAlternativeAttempt_Target()
+}
+
+type AlternativeAttempt_Axis struct {
+	// One `ScheduleShape` axis taken alone. Set under `per_axis`.
+	Axis ShapeAxis `protobuf:"varint,1,opt,name=axis,proto3,enum=nominal.plansolver.v1.ShapeAxis,oneof"`
+}
+
+type AlternativeAttempt_ShapeIndex struct {
+	// Index into `ByShapeAlternatives.shapes`, from zero. Set under `by_shape`.
+	ShapeIndex int32 `protobuf:"varint,4,opt,name=shape_index,json=shapeIndex,proto3,oneof"`
+}
+
+func (*AlternativeAttempt_Axis) isAlternativeAttempt_Target() {}
+
+func (*AlternativeAttempt_ShapeIndex) isAlternativeAttempt_Target() {}
+
 type ResolvedSolveOptions struct {
 	state                  protoimpl.MessageState `protogen:"open.v1"`
 	MaxSolutions           int32                  `protobuf:"varint,1,opt,name=max_solutions,json=maxSolutions,proto3" json:"max_solutions,omitempty"`
@@ -2542,14 +3278,17 @@ type ResolvedSolveOptions struct {
 	RequestedTimeLimit *types.Duration `protobuf:"bytes,18,opt,name=requested_time_limit,json=requestedTimeLimit,proto3,oneof" json:"requested_time_limit,omitempty"`
 	TimeGranularity    *types.Duration `protobuf:"bytes,19,opt,name=time_granularity,json=timeGranularity,proto3" json:"time_granularity,omitempty"`
 	// The analyses the solve was asked to run, in the request's order.
-	Insights      []SolveInsight `protobuf:"varint,20,rep,packed,name=insights,proto3,enum=nominal.plansolver.v1.SolveInsight" json:"insights,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Insights []SolveInsight `protobuf:"varint,20,rep,packed,name=insights,proto3,enum=nominal.plansolver.v1.SolveInsight" json:"insights,omitempty"`
+	// How alternatives were chosen, with the default filled in, and under `by_shape` the weights as applied. Absent on
+	// a job recorded before this field existed, or from a server that does not set it, and then means `nearest`.
+	AlternativeSelection *AlternativeSelection `protobuf:"bytes,21,opt,name=alternative_selection,json=alternativeSelection,proto3" json:"alternative_selection,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ResolvedSolveOptions) Reset() {
 	*x = ResolvedSolveOptions{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[18]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2561,7 +3300,7 @@ func (x *ResolvedSolveOptions) String() string {
 func (*ResolvedSolveOptions) ProtoMessage() {}
 
 func (x *ResolvedSolveOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[18]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2574,7 +3313,7 @@ func (x *ResolvedSolveOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolvedSolveOptions.ProtoReflect.Descriptor instead.
 func (*ResolvedSolveOptions) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ResolvedSolveOptions) GetMaxSolutions() int32 {
@@ -2682,14 +3421,22 @@ func (x *ResolvedSolveOptions) GetInsights() []SolveInsight {
 	return nil
 }
 
+func (x *ResolvedSolveOptions) GetAlternativeSelection() *AlternativeSelection {
+	if x != nil {
+		return x.AlternativeSelection
+	}
+	return nil
+}
+
 type ResolvedSolveScope struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The activities this solve placed or tried to: selected, not cancelled, able to fit a chosen segment, and either
-	// without a window of their own or, in a re-plan, unpinned with one in the chosen segments. Capped;
-	// `solve_activity_count` is exact.
+	// The activities this solve placed or tried to: selected, not cancelled, able to fit a chosen segment or window, and
+	// either without a scheduled time or, in a re-plan, unpinned with one in a chosen segment or entirely inside a
+	// chosen window. Capped; `solve_activity_count` is exact.
 	ActivityIds []string `protobuf:"bytes,1,rep,name=activity_ids,json=activityIds,proto3" json:"activity_ids,omitempty"`
 	// The segments solved activities could land in: the requested ones the plan has, in time order, or — at a widening
 	// stage — the stage's prefix of them. Empty means every segment.
+	// Empty with `windows` set: solved activities land inside the windows, in whatever segments they overlap.
 	SegmentIds []string `protobuf:"bytes,2,rep,name=segment_ids,json=segmentIds,proto3" json:"segment_ids,omitempty"`
 	// The three classes every non-cancelled activity falls into, for a "3 scheduled · 12 held · 31 not in this solve"
 	// summary.
@@ -2704,15 +3451,17 @@ type ResolvedSolveScope struct {
 	StageCount int32 `protobuf:"varint,8,opt,name=stage_count,json=stageCount,proto3" json:"stage_count,omitempty"`
 	// The mode the solve ran in, with UNSPECIFIED resolved to FILL or REPLAN.
 	Mode SolveScopeMode `protobuf:"varint,9,opt,name=mode,proto3,enum=nominal.plansolver.v1.SolveScopeMode" json:"mode,omitempty"`
-	// Of `solve_activity_count`, the activities that already had a window and were solved again; 0 in a fill.
+	// Of `solve_activity_count`, the activities that already had a scheduled time and were solved again; 0 in a fill.
 	ReplannedActivityCount int32 `protobuf:"varint,10,opt,name=replanned_activity_count,json=replannedActivityCount,proto3" json:"replanned_activity_count,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// The requested windows, merged and in time order. Empty for a segment scope.
+	Windows       []*v11.TimeRange `protobuf:"bytes,11,rep,name=windows,proto3" json:"windows,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ResolvedSolveScope) Reset() {
 	*x = ResolvedSolveScope{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[19]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2724,7 +3473,7 @@ func (x *ResolvedSolveScope) String() string {
 func (*ResolvedSolveScope) ProtoMessage() {}
 
 func (x *ResolvedSolveScope) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[19]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2737,7 +3486,7 @@ func (x *ResolvedSolveScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolvedSolveScope.ProtoReflect.Descriptor instead.
 func (*ResolvedSolveScope) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ResolvedSolveScope) GetActivityIds() []string {
@@ -2810,6 +3559,13 @@ func (x *ResolvedSolveScope) GetReplannedActivityCount() int32 {
 	return 0
 }
 
+func (x *ResolvedSolveScope) GetWindows() []*v11.TimeRange {
+	if x != nil {
+		return x.Windows
+	}
+	return nil
+}
+
 type SolverProblemSummary struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The unrounded scheduling horizon spans the plan's segments, or its range when it has none.
@@ -2874,7 +3630,7 @@ type SolverProblemSummary struct {
 
 func (x *SolverProblemSummary) Reset() {
 	*x = SolverProblemSummary{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[20]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2886,7 +3642,7 @@ func (x *SolverProblemSummary) String() string {
 func (*SolverProblemSummary) ProtoMessage() {}
 
 func (x *SolverProblemSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[20]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2899,7 +3655,7 @@ func (x *SolverProblemSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverProblemSummary.ProtoReflect.Descriptor instead.
 func (*SolverProblemSummary) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *SolverProblemSummary) GetHorizonStart() *timestamppb.Timestamp {
@@ -3072,7 +3828,7 @@ type SolverPoolCapacityInput struct {
 
 func (x *SolverPoolCapacityInput) Reset() {
 	*x = SolverPoolCapacityInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[21]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3084,7 +3840,7 @@ func (x *SolverPoolCapacityInput) String() string {
 func (*SolverPoolCapacityInput) ProtoMessage() {}
 
 func (x *SolverPoolCapacityInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[21]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3097,7 +3853,7 @@ func (x *SolverPoolCapacityInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverPoolCapacityInput.ProtoReflect.Descriptor instead.
 func (*SolverPoolCapacityInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *SolverPoolCapacityInput) GetConstraintId() string {
@@ -3156,7 +3912,7 @@ type SolverPoolCapacityScope struct {
 
 func (x *SolverPoolCapacityScope) Reset() {
 	*x = SolverPoolCapacityScope{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[22]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3168,7 +3924,7 @@ func (x *SolverPoolCapacityScope) String() string {
 func (*SolverPoolCapacityScope) ProtoMessage() {}
 
 func (x *SolverPoolCapacityScope) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[22]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3181,7 +3937,7 @@ func (x *SolverPoolCapacityScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverPoolCapacityScope.ProtoReflect.Descriptor instead.
 func (*SolverPoolCapacityScope) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SolverPoolCapacityScope) GetSubject() *v11.ConstraintSubject {
@@ -3206,7 +3962,8 @@ type SolverSegmentInput struct {
 	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Start *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=start,proto3" json:"start,omitempty"`
 	End   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=end,proto3" json:"end,omitempty"`
-	// False when a scoped solve confined solved activities to other segments. Always true for a whole-plan solve.
+	// False when a scoped solve chose other segments, or windows that miss this one.
+	// Always true for a whole-plan solve.
 	InScope       bool `protobuf:"varint,5,opt,name=in_scope,json=inScope,proto3" json:"in_scope,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3214,7 +3971,7 @@ type SolverSegmentInput struct {
 
 func (x *SolverSegmentInput) Reset() {
 	*x = SolverSegmentInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[23]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3226,7 +3983,7 @@ func (x *SolverSegmentInput) String() string {
 func (*SolverSegmentInput) ProtoMessage() {}
 
 func (x *SolverSegmentInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[23]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3239,7 +3996,7 @@ func (x *SolverSegmentInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverSegmentInput.ProtoReflect.Descriptor instead.
 func (*SolverSegmentInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *SolverSegmentInput) GetId() string {
@@ -3301,7 +4058,7 @@ type SolverConstraintInput struct {
 
 func (x *SolverConstraintInput) Reset() {
 	*x = SolverConstraintInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[24]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3313,7 +4070,7 @@ func (x *SolverConstraintInput) String() string {
 func (*SolverConstraintInput) ProtoMessage() {}
 
 func (x *SolverConstraintInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[24]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3326,7 +4083,7 @@ func (x *SolverConstraintInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverConstraintInput.ProtoReflect.Descriptor instead.
 func (*SolverConstraintInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{24}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SolverConstraintInput) GetId() string {
@@ -3395,7 +4152,7 @@ type SolverAssetPool struct {
 
 func (x *SolverAssetPool) Reset() {
 	*x = SolverAssetPool{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[25]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3407,7 +4164,7 @@ func (x *SolverAssetPool) String() string {
 func (*SolverAssetPool) ProtoMessage() {}
 
 func (x *SolverAssetPool) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[25]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3420,7 +4177,7 @@ func (x *SolverAssetPool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverAssetPool.ProtoReflect.Descriptor instead.
 func (*SolverAssetPool) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{25}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *SolverAssetPool) GetAssetGroupId() string {
@@ -3477,10 +4234,11 @@ type SolverActivityInput struct {
 	// every segment is available.
 	WindowUnconstrained bool `protobuf:"varint,6,opt,name=window_unconstrained,json=windowUnconstrained,proto3" json:"window_unconstrained,omitempty"`
 	// True when the solver held the activity where the plan has it and scheduled around it: `SingleActivity.pin` is
-	// `pinned` and the activity carries a window the solver can hold (see `SingleActivity.pin`), or a scoped solve held
-	// it (`scope = HELD`) — a fill for carrying such a window at all, a re-plan for carrying one outside the chosen
-	// segments. An unpinned activity a re-plan solves again is not held, so this is false for it. A pin without a
-	// window the solver can hold is not one here; `solver.activity.pin-incomplete` reports it.
+	// `pinned` and the activity carries a scheduled time the solver can hold (see `SingleActivity.pin`), or a scoped
+	// solve held it (`scope = HELD`) — a fill for carrying such a time at all, a re-plan for carrying one outside the
+	// chosen segments or not entirely inside one chosen window. An unpinned activity a re-plan solves again is not held,
+	// so this is false for it. A pin without a scheduled time the solver can hold is not one here;
+	// `solver.activity.pin-incomplete` reports it.
 	Pinned bool `protobuf:"varint,8,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	// Set when the solver did not schedule the activity at all (for example, cancelled status), with
 	// the reason.
@@ -3509,7 +4267,7 @@ type SolverActivityInput struct {
 
 func (x *SolverActivityInput) Reset() {
 	*x = SolverActivityInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[26]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3521,7 +4279,7 @@ func (x *SolverActivityInput) String() string {
 func (*SolverActivityInput) ProtoMessage() {}
 
 func (x *SolverActivityInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[26]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3534,7 +4292,7 @@ func (x *SolverActivityInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverActivityInput.ProtoReflect.Descriptor instead.
 func (*SolverActivityInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{26}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SolverActivityInput) GetId() string {
@@ -3665,7 +4423,7 @@ type SolverResourceInput struct {
 
 func (x *SolverResourceInput) Reset() {
 	*x = SolverResourceInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[27]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3677,7 +4435,7 @@ func (x *SolverResourceInput) String() string {
 func (*SolverResourceInput) ProtoMessage() {}
 
 func (x *SolverResourceInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[27]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3690,7 +4448,7 @@ func (x *SolverResourceInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverResourceInput.ProtoReflect.Descriptor instead.
 func (*SolverResourceInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{27}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *SolverResourceInput) GetObjectiveId() string {
@@ -3794,7 +4552,7 @@ type SolverCandidateAsset struct {
 
 func (x *SolverCandidateAsset) Reset() {
 	*x = SolverCandidateAsset{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[28]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3806,7 +4564,7 @@ func (x *SolverCandidateAsset) String() string {
 func (*SolverCandidateAsset) ProtoMessage() {}
 
 func (x *SolverCandidateAsset) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[28]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3819,7 +4577,7 @@ func (x *SolverCandidateAsset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverCandidateAsset.ProtoReflect.Descriptor instead.
 func (*SolverCandidateAsset) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{28}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *SolverCandidateAsset) GetAssetRid() string {
@@ -3847,7 +4605,7 @@ type SolverExcludedAsset struct {
 
 func (x *SolverExcludedAsset) Reset() {
 	*x = SolverExcludedAsset{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[29]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3859,7 +4617,7 @@ func (x *SolverExcludedAsset) String() string {
 func (*SolverExcludedAsset) ProtoMessage() {}
 
 func (x *SolverExcludedAsset) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[29]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3872,7 +4630,7 @@ func (x *SolverExcludedAsset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverExcludedAsset.ProtoReflect.Descriptor instead.
 func (*SolverExcludedAsset) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{29}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *SolverExcludedAsset) GetAssetRid() string {
@@ -3934,7 +4692,7 @@ type SolverAssetInput struct {
 
 func (x *SolverAssetInput) Reset() {
 	*x = SolverAssetInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[30]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3946,7 +4704,7 @@ func (x *SolverAssetInput) String() string {
 func (*SolverAssetInput) ProtoMessage() {}
 
 func (x *SolverAssetInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[30]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3959,7 +4717,7 @@ func (x *SolverAssetInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverAssetInput.ProtoReflect.Descriptor instead.
 func (*SolverAssetInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{30}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *SolverAssetInput) GetAssetRid() string {
@@ -4066,7 +4824,7 @@ type SolverAssetLimitSource struct {
 
 func (x *SolverAssetLimitSource) Reset() {
 	*x = SolverAssetLimitSource{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[31]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4078,7 +4836,7 @@ func (x *SolverAssetLimitSource) String() string {
 func (*SolverAssetLimitSource) ProtoMessage() {}
 
 func (x *SolverAssetLimitSource) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[31]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4091,7 +4849,7 @@ func (x *SolverAssetLimitSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverAssetLimitSource.ProtoReflect.Descriptor instead.
 func (*SolverAssetLimitSource) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{31}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SolverAssetLimitSource) GetOrigin() SolverAssetLimitOrigin {
@@ -4135,7 +4893,7 @@ type SolverTierInput struct {
 
 func (x *SolverTierInput) Reset() {
 	*x = SolverTierInput{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[32]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4147,7 +4905,7 @@ func (x *SolverTierInput) String() string {
 func (*SolverTierInput) ProtoMessage() {}
 
 func (x *SolverTierInput) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[32]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4160,7 +4918,7 @@ func (x *SolverTierInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolverTierInput.ProtoReflect.Descriptor instead.
 func (*SolverTierInput) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{32}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SolverTierInput) GetPriority() types.Priority {
@@ -4211,7 +4969,7 @@ type PlanSolution struct {
 
 func (x *PlanSolution) Reset() {
 	*x = PlanSolution{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[33]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4223,7 +4981,7 @@ func (x *PlanSolution) String() string {
 func (*PlanSolution) ProtoMessage() {}
 
 func (x *PlanSolution) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[33]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4236,7 +4994,7 @@ func (x *PlanSolution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanSolution.ProtoReflect.Descriptor instead.
 func (*PlanSolution) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{33}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *PlanSolution) GetId() string {
@@ -4297,14 +5055,15 @@ func (x *PlanSolution) GetCharacterization() *SolutionCharacterization {
 
 // What distinguishes one schedule from another once they tie on every optimized tier.
 //
-// Alternatives are chosen to be the smallest real change from the canonical schedule, which says nothing
-// about whether they are *better* on the axes nobody optimized. On one real plan the alternatives tied the
-// canonical solution on every tier while finishing seven days later — and halving peak concurrency. Both
-// facts matter and neither is visible from the tier table, so they are stated here.
+// Alternatives tie the canonical schedule on every tier, which says nothing about how they compare on the axes
+// the tiers do not rank. On one real plan the alternatives tied the canonical solution on every tier while
+// finishing seven days later — and halving peak concurrency. Both facts matter and neither is visible from the
+// tier table, so they are stated here.
 type SolutionCharacterization struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One sentence naming what is different about this schedule, for direct display. On the canonical
-	// solution it describes the schedule itself; on an alternative it describes the difference.
+	// solution it describes the schedule itself; on an alternative it describes the difference. In a scoped solve
+	// the canonical headline describes the whole plan, then what the solve placed in its scope.
 	Headline string `protobuf:"bytes,1,opt,name=headline,proto3" json:"headline,omitempty"`
 	// Real segments that carry at least one activity; an internal plan-range window is not a segment.
 	SegmentsUsed int32 `protobuf:"varint,3,opt,name=segments_used,json=segmentsUsed,proto3" json:"segments_used,omitempty"`
@@ -4313,8 +5072,8 @@ type SolutionCharacterization struct {
 	PeakConcurrentActivities int32 `protobuf:"varint,4,opt,name=peak_concurrent_activities,json=peakConcurrentActivities,proto3" json:"peak_concurrent_activities,omitempty"`
 	// Churn against `options.stability_reference` when one was supplied. Otherwise a whole-plan solve or a re-plan
 	// reports it against the current windows of the activities it may move, labelled `current windows`, when any of
-	// them has one. Activities it holds in place, pinned or outside the re-planned segments, are then in none of the
-	// counts.
+	// them has one. Activities it holds in place, pinned or outside the re-planned segments or windows, are then in
+	// none of the counts.
 	Churn *SolutionChurn `protobuf:"bytes,8,opt,name=churn,proto3" json:"churn,omitempty"`
 	// First start to last end.
 	Makespan *types.Duration `protobuf:"bytes,11,opt,name=makespan,proto3" json:"makespan,omitempty"`
@@ -4332,13 +5091,16 @@ type SolutionCharacterization struct {
 	BusiestSegmentUsage *types.Duration `protobuf:"bytes,15,opt,name=busiest_segment_usage,json=busiestSegmentUsage,proto3" json:"busiest_segment_usage,omitempty"`
 	// From the horizon start to the last end of any placed activity: what `ScheduleShape.makespan` lowers.
 	LastEndOffset *types.Duration `protobuf:"bytes,16,opt,name=last_end_offset,json=lastEndOffset,proto3" json:"last_end_offset,omitempty"`
+	// This schedule's value on each `ScheduleShape` axis, as the solver scores it. Present on every schedule,
+	// whatever `alternative_selection` asked for.
+	ShapeValues   *ShapeValues `protobuf:"bytes,17,opt,name=shape_values,json=shapeValues,proto3" json:"shape_values,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SolutionCharacterization) Reset() {
 	*x = SolutionCharacterization{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[34]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4350,7 +5112,7 @@ func (x *SolutionCharacterization) String() string {
 func (*SolutionCharacterization) ProtoMessage() {}
 
 func (x *SolutionCharacterization) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[34]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4363,7 +5125,7 @@ func (x *SolutionCharacterization) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolutionCharacterization.ProtoReflect.Descriptor instead.
 func (*SolutionCharacterization) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{34}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SolutionCharacterization) GetHeadline() string {
@@ -4436,6 +5198,93 @@ func (x *SolutionCharacterization) GetLastEndOffset() *types.Duration {
 	return nil
 }
 
+func (x *SolutionCharacterization) GetShapeValues() *ShapeValues {
+	if x != nil {
+		return x.ShapeValues
+	}
+	return nil
+}
+
+// One schedule's value on each `ScheduleShape` axis, in the unit that axis is minimized in. Lower is better on
+// every axis. Compare two schedules of one response axis by axis; the even axes' units depend on the plan, so their
+// values mean nothing across responses.
+type ShapeValues struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The latest end of any placed activity, in minutes from the horizon start: `last_end_offset`, not
+	// `SolutionCharacterization.makespan`, which counts from the first start.
+	Makespan int64 `protobuf:"varint,1,opt,name=makespan,proto3" json:"makespan,omitempty"`
+	// The sum over assets of (minutes booked)². A ratio between two schedules compares sums of squares, not the
+	// busiest asset, which `SolutionCharacterization.max_asset_usage` reports.
+	EvenAssetUtilization int64 `protobuf:"varint,2,opt,name=even_asset_utilization,json=evenAssetUtilization,proto3" json:"even_asset_utilization,omitempty"`
+	// The sum of the placed activities' starts, in minutes from the horizon start: `total_start_offset`, in minutes.
+	FrontLoading int64 `protobuf:"varint,3,opt,name=front_loading,json=frontLoading,proto3" json:"front_loading,omitempty"`
+	// The sum over calendar days of (time scheduled)², each day weighted by how little time it has available, in
+	// the solver's own units. Absent when the plan covers a single calendar day, when no day can carry work, and
+	// when the plan is past the solver's calendar-accounting limit. A ratio between two schedules compares sums of
+	// squares, not the busiest day, which `SolutionMetrics.calendar_loads` reports.
+	EvenActivityDistribution *int64 `protobuf:"varint,4,opt,name=even_activity_distribution,json=evenActivityDistribution,proto3,oneof" json:"even_activity_distribution,omitempty"`
+	unknownFields            protoimpl.UnknownFields
+	sizeCache                protoimpl.SizeCache
+}
+
+func (x *ShapeValues) Reset() {
+	*x = ShapeValues{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ShapeValues) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ShapeValues) ProtoMessage() {}
+
+func (x *ShapeValues) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ShapeValues.ProtoReflect.Descriptor instead.
+func (*ShapeValues) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *ShapeValues) GetMakespan() int64 {
+	if x != nil {
+		return x.Makespan
+	}
+	return 0
+}
+
+func (x *ShapeValues) GetEvenAssetUtilization() int64 {
+	if x != nil {
+		return x.EvenAssetUtilization
+	}
+	return 0
+}
+
+func (x *ShapeValues) GetFrontLoading() int64 {
+	if x != nil {
+		return x.FrontLoading
+	}
+	return 0
+}
+
+func (x *ShapeValues) GetEvenActivityDistribution() int64 {
+	if x != nil && x.EvenActivityDistribution != nil {
+		return *x.EvenActivityDistribution
+	}
+	return 0
+}
+
 type SolutionChurn struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Echo of `StabilityReference.label`.
@@ -4454,7 +5303,7 @@ type SolutionChurn struct {
 
 func (x *SolutionChurn) Reset() {
 	*x = SolutionChurn{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[35]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4466,7 +5315,7 @@ func (x *SolutionChurn) String() string {
 func (*SolutionChurn) ProtoMessage() {}
 
 func (x *SolutionChurn) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[35]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4479,7 +5328,7 @@ func (x *SolutionChurn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolutionChurn.ProtoReflect.Descriptor instead.
 func (*SolutionChurn) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{35}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *SolutionChurn) GetReferenceLabel() string {
@@ -4547,7 +5396,7 @@ type SolvedPlacement struct {
 
 func (x *SolvedPlacement) Reset() {
 	*x = SolvedPlacement{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[36]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4559,7 +5408,7 @@ func (x *SolvedPlacement) String() string {
 func (*SolvedPlacement) ProtoMessage() {}
 
 func (x *SolvedPlacement) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[36]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4572,7 +5421,7 @@ func (x *SolvedPlacement) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolvedPlacement.ProtoReflect.Descriptor instead.
 func (*SolvedPlacement) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{36}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *SolvedPlacement) GetActivityId() string {
@@ -4658,7 +5507,7 @@ type PlacementFlexibility struct {
 
 func (x *PlacementFlexibility) Reset() {
 	*x = PlacementFlexibility{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[37]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4670,7 +5519,7 @@ func (x *PlacementFlexibility) String() string {
 func (*PlacementFlexibility) ProtoMessage() {}
 
 func (x *PlacementFlexibility) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[37]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4683,7 +5532,7 @@ func (x *PlacementFlexibility) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlacementFlexibility.ProtoReflect.Descriptor instead.
 func (*PlacementFlexibility) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{37}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *PlacementFlexibility) GetEarliestStart() *timestamppb.Timestamp {
@@ -4749,7 +5598,7 @@ type BindingConstraint struct {
 
 func (x *BindingConstraint) Reset() {
 	*x = BindingConstraint{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[38]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4761,7 +5610,7 @@ func (x *BindingConstraint) String() string {
 func (*BindingConstraint) ProtoMessage() {}
 
 func (x *BindingConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[38]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4774,7 +5623,7 @@ func (x *BindingConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BindingConstraint.ProtoReflect.Descriptor instead.
 func (*BindingConstraint) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{38}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *BindingConstraint) GetCode() string {
@@ -4841,7 +5690,7 @@ type UnplacedActivity struct {
 
 func (x *UnplacedActivity) Reset() {
 	*x = UnplacedActivity{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[39]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4853,7 +5702,7 @@ func (x *UnplacedActivity) String() string {
 func (*UnplacedActivity) ProtoMessage() {}
 
 func (x *UnplacedActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[39]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4866,7 +5715,7 @@ func (x *UnplacedActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnplacedActivity.ProtoReflect.Descriptor instead.
 func (*UnplacedActivity) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{39}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *UnplacedActivity) GetActivityId() string {
@@ -4908,7 +5757,7 @@ type UnplacedReason struct {
 
 func (x *UnplacedReason) Reset() {
 	*x = UnplacedReason{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[40]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4920,7 +5769,7 @@ func (x *UnplacedReason) String() string {
 func (*UnplacedReason) ProtoMessage() {}
 
 func (x *UnplacedReason) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[40]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4933,7 +5782,7 @@ func (x *UnplacedReason) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnplacedReason.ProtoReflect.Descriptor instead.
 func (*UnplacedReason) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{40}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UnplacedReason) GetCode() string {
@@ -4968,7 +5817,7 @@ type TierDelta struct {
 
 func (x *TierDelta) Reset() {
 	*x = TierDelta{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[41]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4980,7 +5829,7 @@ func (x *TierDelta) String() string {
 func (*TierDelta) ProtoMessage() {}
 
 func (x *TierDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[41]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4993,7 +5842,7 @@ func (x *TierDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TierDelta.ProtoReflect.Descriptor instead.
 func (*TierDelta) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{41}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *TierDelta) GetPriority() types.Priority {
@@ -5025,7 +5874,7 @@ type SolvedResourceAssignment struct {
 
 func (x *SolvedResourceAssignment) Reset() {
 	*x = SolvedResourceAssignment{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[42]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5037,7 +5886,7 @@ func (x *SolvedResourceAssignment) String() string {
 func (*SolvedResourceAssignment) ProtoMessage() {}
 
 func (x *SolvedResourceAssignment) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[42]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5050,7 +5899,7 @@ func (x *SolvedResourceAssignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolvedResourceAssignment.ProtoReflect.Descriptor instead.
 func (*SolvedResourceAssignment) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{42}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SolvedResourceAssignment) GetObjectiveId() string {
@@ -5091,6 +5940,7 @@ func (x *SolvedResourceAssignment) GetResourceId() string {
 // An activity the solver proposed for an objective nothing in the plan serves, in the shape a write-back creates it:
 // a new `Activity` with a `SingleActivity` in a `CreatePlanCommit`. Its window and asset assignments differ by
 // schedule: in a solution that places it, they are the matching entry in that solution's `placements`.
+// `ApplySolution` creates it that way when it is given the proposal and a placement for it.
 type ProposedActivity struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The id a write-back creates it under: `proposed-<objective id>`, cut to fit and given a numeric suffix where the
@@ -5109,7 +5959,7 @@ type ProposedActivity struct {
 
 func (x *ProposedActivity) Reset() {
 	*x = ProposedActivity{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[43]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5121,7 +5971,7 @@ func (x *ProposedActivity) String() string {
 func (*ProposedActivity) ProtoMessage() {}
 
 func (x *ProposedActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[43]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5134,7 +5984,7 @@ func (x *ProposedActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposedActivity.ProtoReflect.Descriptor instead.
 func (*ProposedActivity) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{43}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ProposedActivity) GetId() string {
@@ -5165,10 +6015,19 @@ func (x *ProposedActivity) GetPlannedDuration() *v11.MinuteDuration {
 	return nil
 }
 
+// Counts and loads for the whole plan once this schedule is applied, in every solve. `scope` adds what a scoped
+// solve did inside its scope.
 type SolutionMetrics struct {
-	state                 protoimpl.MessageState `protogen:"open.v1"`
-	PlacedActivityCount   int32                  `protobuf:"varint,2,opt,name=placed_activity_count,json=placedActivityCount,proto3" json:"placed_activity_count,omitempty"`
-	UnplacedActivityCount int32                  `protobuf:"varint,3,opt,name=unplaced_activity_count,json=unplacedActivityCount,proto3" json:"unplaced_activity_count,omitempty"`
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	PlacedActivityCount int32                  `protobuf:"varint,2,opt,name=placed_activity_count,json=placedActivityCount,proto3" json:"placed_activity_count,omitempty"`
+	// Activities the solve could place but did not; held and left-out activities are never unplaced.
+	UnplacedActivityCount int32 `protobuf:"varint,3,opt,name=unplaced_activity_count,json=unplacedActivityCount,proto3" json:"unplaced_activity_count,omitempty"`
+	// Plan objectives that still have an activity with no time once this schedule is applied: one left unplaced, or
+	// one a scoped solve left out. Absent on a result computed before the solver reported this count, which is not the
+	// same as 0.
+	UnscheduledObjectiveCount *int32 `protobuf:"varint,13,opt,name=unscheduled_objective_count,json=unscheduledObjectiveCount,proto3,oneof" json:"unscheduled_objective_count,omitempty"`
+	// What the solve did inside its scope; set only when the request has a scope.
+	Scope *ScopeMetrics `protobuf:"bytes,14,opt,name=scope,proto3" json:"scope,omitempty"`
 	// Busy time per assigned asset, capped to the busiest; `asset_utilization_truncated` signals the
 	// cap.
 	AssetUtilization          []*AssetUtilization    `protobuf:"bytes,4,rep,name=asset_utilization,json=assetUtilization,proto3" json:"asset_utilization,omitempty"`
@@ -5196,7 +6055,7 @@ type SolutionMetrics struct {
 
 func (x *SolutionMetrics) Reset() {
 	*x = SolutionMetrics{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[44]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5208,7 +6067,7 @@ func (x *SolutionMetrics) String() string {
 func (*SolutionMetrics) ProtoMessage() {}
 
 func (x *SolutionMetrics) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[44]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5221,7 +6080,7 @@ func (x *SolutionMetrics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolutionMetrics.ProtoReflect.Descriptor instead.
 func (*SolutionMetrics) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{44}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SolutionMetrics) GetPlacedActivityCount() int32 {
@@ -5236,6 +6095,20 @@ func (x *SolutionMetrics) GetUnplacedActivityCount() int32 {
 		return x.UnplacedActivityCount
 	}
 	return 0
+}
+
+func (x *SolutionMetrics) GetUnscheduledObjectiveCount() int32 {
+	if x != nil && x.UnscheduledObjectiveCount != nil {
+		return *x.UnscheduledObjectiveCount
+	}
+	return 0
+}
+
+func (x *SolutionMetrics) GetScope() *ScopeMetrics {
+	if x != nil {
+		return x.Scope
+	}
+	return nil
 }
 
 func (x *SolutionMetrics) GetAssetUtilization() []*AssetUtilization {
@@ -5287,6 +6160,92 @@ func (x *SolutionMetrics) GetRanking() *TierRanking {
 	return nil
 }
 
+// What a scoped solve did inside its scope. Its unplaced activities are `SolutionMetrics.unplaced_activity_count`,
+// and the activities it could place are `ResolvedSolveScope.solve_activity_count`.
+type ScopeMetrics struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Activities the solve placed; the activities it held where they were are not counted.
+	PlacedActivityCount int32 `protobuf:"varint,1,opt,name=placed_activity_count,json=placedActivityCount,proto3" json:"placed_activity_count,omitempty"`
+	// Unplaced activities the solve had to place: the request named them or re-planned them, or no room outside the
+	// scope fits them. The others can still be scheduled outside the scope.
+	RequiredUnplacedActivityCount int32 `protobuf:"varint,2,opt,name=required_unplaced_activity_count,json=requiredUnplacedActivityCount,proto3" json:"required_unplaced_activity_count,omitempty"`
+	// Calendar days that a chosen segment, or a window inside a segment, reaches.
+	CalendarDayCount int32 `protobuf:"varint,3,opt,name=calendar_day_count,json=calendarDayCount,proto3" json:"calendar_day_count,omitempty"`
+	// The largest `CalendarLoad.peak_concurrent_activities` over those days, held work included.
+	PeakConcurrentActivities int32 `protobuf:"varint,4,opt,name=peak_concurrent_activities,json=peakConcurrentActivities,proto3" json:"peak_concurrent_activities,omitempty"`
+	// Coverage per tier over the objectives with an activity the solve could place, counting only those activities.
+	// An activity held where it was still covers its objective, and a tier with no such objective is omitted. Present
+	// exactly when `SolutionMetrics.ranking` is.
+	Ranking       *TierRanking `protobuf:"bytes,5,opt,name=ranking,proto3" json:"ranking,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScopeMetrics) Reset() {
+	*x = ScopeMetrics{}
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScopeMetrics) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScopeMetrics) ProtoMessage() {}
+
+func (x *ScopeMetrics) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScopeMetrics.ProtoReflect.Descriptor instead.
+func (*ScopeMetrics) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *ScopeMetrics) GetPlacedActivityCount() int32 {
+	if x != nil {
+		return x.PlacedActivityCount
+	}
+	return 0
+}
+
+func (x *ScopeMetrics) GetRequiredUnplacedActivityCount() int32 {
+	if x != nil {
+		return x.RequiredUnplacedActivityCount
+	}
+	return 0
+}
+
+func (x *ScopeMetrics) GetCalendarDayCount() int32 {
+	if x != nil {
+		return x.CalendarDayCount
+	}
+	return 0
+}
+
+func (x *ScopeMetrics) GetPeakConcurrentActivities() int32 {
+	if x != nil {
+		return x.PeakConcurrentActivities
+	}
+	return 0
+}
+
+func (x *ScopeMetrics) GetRanking() *TierRanking {
+	if x != nil {
+		return x.Ranking
+	}
+	return nil
+}
+
 // The priority ladder's result for one schedule.
 type TierRanking struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -5301,7 +6260,7 @@ type TierRanking struct {
 
 func (x *TierRanking) Reset() {
 	*x = TierRanking{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[45]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5313,7 +6272,7 @@ func (x *TierRanking) String() string {
 func (*TierRanking) ProtoMessage() {}
 
 func (x *TierRanking) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[45]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5326,7 +6285,7 @@ func (x *TierRanking) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TierRanking.ProtoReflect.Descriptor instead.
 func (*TierRanking) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{45}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *TierRanking) GetTiers() []*TierCoverage {
@@ -5360,7 +6319,7 @@ type SegmentLoad struct {
 
 func (x *SegmentLoad) Reset() {
 	*x = SegmentLoad{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[46]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5372,7 +6331,7 @@ func (x *SegmentLoad) String() string {
 func (*SegmentLoad) ProtoMessage() {}
 
 func (x *SegmentLoad) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[46]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5385,7 +6344,7 @@ func (x *SegmentLoad) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SegmentLoad.ProtoReflect.Descriptor instead.
 func (*SegmentLoad) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{46}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SegmentLoad) GetSegmentId() string {
@@ -5442,7 +6401,7 @@ type CalendarLoad struct {
 
 func (x *CalendarLoad) Reset() {
 	*x = CalendarLoad{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[47]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5454,7 +6413,7 @@ func (x *CalendarLoad) String() string {
 func (*CalendarLoad) ProtoMessage() {}
 
 func (x *CalendarLoad) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[47]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5467,7 +6426,7 @@ func (x *CalendarLoad) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CalendarLoad.ProtoReflect.Descriptor instead.
 func (*CalendarLoad) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{47}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *CalendarLoad) GetDate() string {
@@ -5535,7 +6494,7 @@ type TierCoverage struct {
 
 func (x *TierCoverage) Reset() {
 	*x = TierCoverage{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[48]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5547,7 +6506,7 @@ func (x *TierCoverage) String() string {
 func (*TierCoverage) ProtoMessage() {}
 
 func (x *TierCoverage) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[48]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5560,7 +6519,7 @@ func (x *TierCoverage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TierCoverage.ProtoReflect.Descriptor instead.
 func (*TierCoverage) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{48}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *TierCoverage) GetPriority() types.Priority {
@@ -5617,7 +6576,7 @@ type AssetUtilization struct {
 
 func (x *AssetUtilization) Reset() {
 	*x = AssetUtilization{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[49]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5629,7 +6588,7 @@ func (x *AssetUtilization) String() string {
 func (*AssetUtilization) ProtoMessage() {}
 
 func (x *AssetUtilization) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[49]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5642,7 +6601,7 @@ func (x *AssetUtilization) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssetUtilization.ProtoReflect.Descriptor instead.
 func (*AssetUtilization) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{49}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *AssetUtilization) GetAssetRid() string {
@@ -5681,7 +6640,7 @@ type SolutionDiff struct {
 
 func (x *SolutionDiff) Reset() {
 	*x = SolutionDiff{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[50]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5693,7 +6652,7 @@ func (x *SolutionDiff) String() string {
 func (*SolutionDiff) ProtoMessage() {}
 
 func (x *SolutionDiff) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[50]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5706,7 +6665,7 @@ func (x *SolutionDiff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolutionDiff.ProtoReflect.Descriptor instead.
 func (*SolutionDiff) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{50}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *SolutionDiff) GetMoved() []*ActivityMove {
@@ -5749,7 +6708,7 @@ type ActivityMove struct {
 
 func (x *ActivityMove) Reset() {
 	*x = ActivityMove{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[51]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5761,7 +6720,7 @@ func (x *ActivityMove) String() string {
 func (*ActivityMove) ProtoMessage() {}
 
 func (x *ActivityMove) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[51]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5774,7 +6733,7 @@ func (x *ActivityMove) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivityMove.ProtoReflect.Descriptor instead.
 func (*ActivityMove) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{51}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ActivityMove) GetActivityId() string {
@@ -5839,7 +6798,7 @@ type ResourceReassignment struct {
 
 func (x *ResourceReassignment) Reset() {
 	*x = ResourceReassignment{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[52]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5851,7 +6810,7 @@ func (x *ResourceReassignment) String() string {
 func (*ResourceReassignment) ProtoMessage() {}
 
 func (x *ResourceReassignment) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[52]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5864,7 +6823,7 @@ func (x *ResourceReassignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceReassignment.ProtoReflect.Descriptor instead.
 func (*ResourceReassignment) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{52}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ResourceReassignment) GetObjectiveId() string {
@@ -5915,7 +6874,7 @@ type InfeasibilityExplanation struct {
 
 func (x *InfeasibilityExplanation) Reset() {
 	*x = InfeasibilityExplanation{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[53]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5927,7 +6886,7 @@ func (x *InfeasibilityExplanation) String() string {
 func (*InfeasibilityExplanation) ProtoMessage() {}
 
 func (x *InfeasibilityExplanation) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[53]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5940,7 +6899,7 @@ func (x *InfeasibilityExplanation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InfeasibilityExplanation.ProtoReflect.Descriptor instead.
 func (*InfeasibilityExplanation) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{53}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *InfeasibilityExplanation) GetSummary() string {
@@ -5970,7 +6929,7 @@ type ConflictingConstraint struct {
 
 func (x *ConflictingConstraint) Reset() {
 	*x = ConflictingConstraint{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[54]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5982,7 +6941,7 @@ func (x *ConflictingConstraint) String() string {
 func (*ConflictingConstraint) ProtoMessage() {}
 
 func (x *ConflictingConstraint) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[54]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5995,7 +6954,7 @@ func (x *ConflictingConstraint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConflictingConstraint.ProtoReflect.Descriptor instead.
 func (*ConflictingConstraint) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{54}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ConflictingConstraint) GetCode() string {
@@ -6048,7 +7007,7 @@ type PlanInsights struct {
 
 func (x *PlanInsights) Reset() {
 	*x = PlanInsights{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[55]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6060,7 +7019,7 @@ func (x *PlanInsights) String() string {
 func (*PlanInsights) ProtoMessage() {}
 
 func (x *PlanInsights) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[55]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6073,7 +7032,7 @@ func (x *PlanInsights) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanInsights.ProtoReflect.Descriptor instead.
 func (*PlanInsights) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{55}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *PlanInsights) GetSkippedReason() string {
@@ -6138,7 +7097,7 @@ type CriticalAsset struct {
 
 func (x *CriticalAsset) Reset() {
 	*x = CriticalAsset{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[56]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6150,7 +7109,7 @@ func (x *CriticalAsset) String() string {
 func (*CriticalAsset) ProtoMessage() {}
 
 func (x *CriticalAsset) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[56]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6163,7 +7122,7 @@ func (x *CriticalAsset) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CriticalAsset.ProtoReflect.Descriptor instead.
 func (*CriticalAsset) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{56}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *CriticalAsset) GetAssetRid() string {
@@ -6236,7 +7195,7 @@ type CapacityShadowPrice struct {
 
 func (x *CapacityShadowPrice) Reset() {
 	*x = CapacityShadowPrice{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[57]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6248,7 +7207,7 @@ func (x *CapacityShadowPrice) String() string {
 func (*CapacityShadowPrice) ProtoMessage() {}
 
 func (x *CapacityShadowPrice) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[57]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6261,7 +7220,7 @@ func (x *CapacityShadowPrice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapacityShadowPrice.ProtoReflect.Descriptor instead.
 func (*CapacityShadowPrice) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{57}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *CapacityShadowPrice) GetAssetGroupId() string {
@@ -6331,7 +7290,7 @@ type RelaxationCost struct {
 
 func (x *RelaxationCost) Reset() {
 	*x = RelaxationCost{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[58]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6343,7 +7302,7 @@ func (x *RelaxationCost) String() string {
 func (*RelaxationCost) ProtoMessage() {}
 
 func (x *RelaxationCost) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[58]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6356,7 +7315,7 @@ func (x *RelaxationCost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RelaxationCost.ProtoReflect.Descriptor instead.
 func (*RelaxationCost) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{58}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *RelaxationCost) GetCode() string {
@@ -6434,7 +7393,7 @@ type SolveStats struct {
 
 func (x *SolveStats) Reset() {
 	*x = SolveStats{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[59]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6446,7 +7405,7 @@ func (x *SolveStats) String() string {
 func (*SolveStats) ProtoMessage() {}
 
 func (x *SolveStats) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[59]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6459,7 +7418,7 @@ func (x *SolveStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolveStats.ProtoReflect.Descriptor instead.
 func (*SolveStats) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{59}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *SolveStats) GetPasses() []*SolvePass {
@@ -6545,7 +7504,7 @@ type WideningStage struct {
 
 func (x *WideningStage) Reset() {
 	*x = WideningStage{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[60]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6557,7 +7516,7 @@ func (x *WideningStage) String() string {
 func (*WideningStage) ProtoMessage() {}
 
 func (x *WideningStage) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[60]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6570,7 +7529,7 @@ func (x *WideningStage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WideningStage.ProtoReflect.Descriptor instead.
 func (*WideningStage) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{60}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *WideningStage) GetSegmentCount() int32 {
@@ -6637,7 +7596,7 @@ type SolvePass struct {
 
 func (x *SolvePass) Reset() {
 	*x = SolvePass{}
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[61]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6649,7 +7608,7 @@ func (x *SolvePass) String() string {
 func (*SolvePass) ProtoMessage() {}
 
 func (x *SolvePass) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[61]
+	mi := &file_nominal_protos_plansolver_v1_solver_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6662,7 +7621,7 @@ func (x *SolvePass) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SolvePass.ProtoReflect.Descriptor instead.
 func (*SolvePass) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{61}
+	return file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *SolvePass) GetName() string {
@@ -6728,7 +7687,23 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\rsolve_job_rid\x18\x01 \x01(\tB/\x9a\xb2\x1a+\n" +
 	")io.nominal.scout.plan.api.PlanSolveJobRidR\vsolveJobRid\"K\n" +
 	"\x16CancelSolveJobResponse\x121\n" +
-	"\x03job\x18\x01 \x01(\v2\x1f.nominal.plansolver.v1.SolveJobR\x03job\"\xec\x05\n" +
+	"\x03job\x18\x01 \x01(\v2\x1f.nominal.plansolver.v1.SolveJobR\x03job\"\xbe\x03\n" +
+	"\x14ApplySolutionRequest\x12B\n" +
+	"\bplan_rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
+	"!io.nominal.scout.plan.api.PlanRidR\aplanRid\x12b\n" +
+	"\x10solved_commit_id\x18\x02 \x01(\tB8\xbaH\ar\x05\x10\x01\x18\x80\x01\x9a\xb2\x1a*\n" +
+	"(io.nominal.scout.versioning.api.CommitIdR\x0esolvedCommitId\x12Q\n" +
+	"\n" +
+	"placements\x18\x03 \x03(\v2&.nominal.plansolver.v1.SolvedPlacementB\t\xbaH\x06\x92\x01\x03\x10\x88'R\n" +
+	"placements\x12F\n" +
+	"\x15unplaced_activity_ids\x18\x04 \x03(\tB\x12\xbaH\x0f\x92\x01\f\x10\x88'\"\ar\x05\x10\x01\x18\x80\x01R\x13unplacedActivityIds\x12c\n" +
+	"\x13proposed_activities\x18\x05 \x03(\v2'.nominal.plansolver.v1.ProposedActivityB\t\xbaH\x06\x92\x01\x03\x10\x88'R\x12proposedActivities\"\xd7\x01\n" +
+	"\x15ApplySolutionResponse\x126\n" +
+	"\acontent\x18\x01 \x01(\v2\x1c.nominal.plan.v1.PlanContentR\acontent\x12B\n" +
+	"\x14changed_activity_ids\x18\x02 \x03(\tB\x10\xbaH\r\x92\x01\n" +
+	"\x10\x88'\"\x05r\x03\x18\x80\x01R\x12changedActivityIds\x12B\n" +
+	"\x14created_activity_ids\x18\x03 \x03(\tB\x10\xbaH\r\x92\x01\n" +
+	"\x10\x88'\"\x05r\x03\x18\x80\x01R\x12createdActivityIds\"\xec\x05\n" +
 	"\bSolveJob\x12A\n" +
 	"\x03rid\x18\x01 \x01(\tB/\x9a\xb2\x1a+\n" +
 	")io.nominal.scout.plan.api.PlanSolveJobRidR\x03rid\x12B\n" +
@@ -6769,7 +7744,7 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"!io.nominal.scout.plan.api.PlanRidR\aplanRid\x125\n" +
 	"\x02at\x18\x02 \x01(\v2%.nominal.versioning.v1.BranchOrCommitR\x02at\x12=\n" +
 	"\aoptions\x18\x03 \x01(\v2#.nominal.plansolver.v1.SolveOptionsR\aoptions:\xb8\x02\xbaH\xb4\x02\x1a\xb1\x02\n" +
-	"\x1fsolve_plan_request.sync_ceiling\x12]options.time_limit may be at most 300 s on SolvePlan; use CreateSolveJob for a longer ceiling\x1a\xae\x01!has(this.options) || !has(this.options.time_limit) || this.options.time_limit.seconds < 300 || (this.options.time_limit.seconds == 300 && this.options.time_limit.nanos == 0)\"\x96\v\n" +
+	"\x1fsolve_plan_request.sync_ceiling\x12]options.time_limit may be at most 300 s on SolvePlan; use CreateSolveJob for a longer ceiling\x1a\xae\x01!has(this.options) || !has(this.options.time_limit) || this.options.time_limit.seconds < 300 || (this.options.time_limit.seconds == 300 && this.options.time_limit.nanos == 0)\"\xf8\v\n" +
 	"\fSolveOptions\x123\n" +
 	"\rmax_solutions\x18\x01 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\n" +
 	"(\x01H\x00R\fmaxSolutions\x88\x01\x01\x12=\n" +
@@ -6788,12 +7763,23 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x1esolve_options.time_limit.range\x12(time_limit must be between 1 s and 600 s\x1a\x83\x01this.nanos >= 0 && this.nanos < 1000000000 && this.seconds >= 1 && (this.seconds < 600 || (this.seconds == 600 && this.nanos == 0))H\x03R\ttimeLimit\x88\x01\x01\x12\x9e\x02\n" +
 	"\x10time_granularity\x18\x10 \x01(\v2\x17.nominal.types.DurationB\xd4\x01\xbaH\xd0\x01\xba\x01\xcc\x01\n" +
 	",solve_options.time_granularity.whole-minutes\x12Ctime_granularity must be a whole number of minutes between 1 and 60\x1aWthis.nanos == 0 && this.seconds >= 60 && this.seconds <= 3600 && this.seconds % 60 == 0H\x04R\x0ftimeGranularity\x88\x01\x01\x12R\n" +
-	"\binsights\x18\x11 \x03(\x0e2#.nominal.plansolver.v1.SolveInsightB\x11\xbaH\x0e\x92\x01\v\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\binsightsB\x10\n" +
+	"\binsights\x18\x11 \x03(\x0e2#.nominal.plansolver.v1.SolveInsightB\x11\xbaH\x0e\x92\x01\v\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\binsights\x12`\n" +
+	"\x15alternative_selection\x18\x12 \x01(\v2+.nominal.plansolver.v1.AlternativeSelectionR\x14alternativeSelectionB\x10\n" +
 	"\x0e_max_solutionsB\x1b\n" +
 	"\x19_include_withdrawn_assetsB\x13\n" +
 	"\x11_explain_unplacedB\r\n" +
 	"\v_time_limitB\x13\n" +
-	"\x11_time_granularity\"\xb3\x05\n" +
+	"\x11_time_granularity\"\x83\x02\n" +
+	"\x14AlternativeSelection\x12F\n" +
+	"\anearest\x18\x01 \x01(\v2*.nominal.plansolver.v1.NearestAlternativesH\x00R\anearest\x12G\n" +
+	"\bper_axis\x18\x02 \x01(\v2*.nominal.plansolver.v1.PerAxisAlternativesH\x00R\aperAxis\x12G\n" +
+	"\bby_shape\x18\x03 \x01(\v2*.nominal.plansolver.v1.ByShapeAlternativesH\x00R\abyShapeB\x11\n" +
+	"\bstrategy\x12\x05\xbaH\x02\b\x01\"\x15\n" +
+	"\x13NearestAlternatives\"\x15\n" +
+	"\x13PerAxisAlternatives\"\xb5\x02\n" +
+	"\x13ByShapeAlternatives\x12\x9d\x02\n" +
+	"\x06shapes\x18\x01 \x03(\v2$.nominal.plansolver.v1.ScheduleShapeB\xde\x01\xbaH\xda\x01\xba\x01\xcf\x01\n" +
+	"\x18by_shape.shapes.weighted\x126each shapes entry must give at least one axis a weight\x1a{this.all(shape, shape.makespan + shape.even_asset_utilization + shape.front_loading + shape.even_activity_distribution > 0)\x92\x01\x04\b\x01\x10\x04R\x06shapes\"\xbe\t\n" +
 	"\n" +
 	"SolveScope\x123\n" +
 	"\factivity_ids\x18\x01 \x03(\tB\x10\xbaH\r\x92\x01\n" +
@@ -6804,9 +7790,13 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x10\xe8\a\"\x05r\x03\x18\x80\x01R\n" +
 	"segmentIds\x12B\n" +
 	"\bwidening\x18\x04 \x01(\v2&.nominal.plansolver.v1.SegmentWideningR\bwidening\x129\n" +
-	"\x04mode\x18\x05 \x01(\x0e2%.nominal.plansolver.v1.SolveScopeModeR\x04mode:\x86\x03\xbaH\x82\x03\x1a\xe7\x01\n" +
-	" solve_scope.replan_segments_only\x12nscope.mode REPLAN re-plans segments and cannot take activity_ids or objective_ids; use FILL to add a selection\x1aSthis.mode != 2 || (this.activity_ids.size() == 0 && this.objective_ids.size() == 0)\x1a\x95\x01\n" +
-	"#solve_scope.replan_without_widening\x12Gscope.mode REPLAN cannot widen; re-plan the chosen segments in one pass\x1a%this.mode != 2 || !has(this.widening)\"\x8b\x01\n" +
+	"\x04mode\x18\x05 \x01(\x0e2%.nominal.plansolver.v1.SolveScopeModeR\x04mode\x12\xa0\x01\n" +
+	"\awindows\x18\x06 \x03(\v2\x1a.nominal.plan.v1.TimeRangeBj\xbaHg\x92\x01d\x10\xe8\a\"_\xba\x01\\\n" +
+	"\x1asolve_scope.window_ordered\x12'a scope window must end after it starts\x1a\x15this.end > this.startR\awindows:\xee\x05\xbaH\xea\x05\x1a\xf2\x01\n" +
+	" solve_scope.replan_segments_only\x12yscope.mode REPLAN re-plans segments or windows and cannot take activity_ids or objective_ids; use FILL to add a selection\x1aSthis.mode != 2 || (this.activity_ids.size() == 0 && this.objective_ids.size() == 0)\x1a\x95\x01\n" +
+	"#solve_scope.replan_without_widening\x12Gscope.mode REPLAN cannot widen; re-plan the chosen segments in one pass\x1a%this.mode != 2 || !has(this.widening)\x1a\xc5\x01\n" +
+	"\x1fsolve_scope.segments_or_windows\x12hscope takes segment_ids or windows, not both; send a segment's start and end as a window to combine them\x1a8this.segment_ids.size() == 0 || this.windows.size() == 0\x1a\x92\x01\n" +
+	"$solve_scope.windows_without_widening\x129scope.windows cannot widen; solve the windows in one pass\x1a/this.windows.size() == 0 || !has(this.widening)\"\x8b\x01\n" +
 	"\x0fSegmentWidening\x12>\n" +
 	"\x15initial_segment_count\x18\x01 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xe8\a(\x01R\x13initialSegmentCount\x128\n" +
@@ -6837,7 +7827,7 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\n" +
 	"TierWeight\x123\n" +
 	"\bpriority\x18\x01 \x01(\x0e2\x17.nominal.types.PriorityR\bpriority\x12#\n" +
-	"\x06weight\x18\x02 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84=(\x00R\x06weight\"\xf4\x06\n" +
+	"\x06weight\x18\x02 \x01(\x05B\v\xbaH\b\x1a\x06\x18\xc0\x84=(\x00R\x06weight\"\x9d\f\n" +
 	"\x11SolvePlanResponse\x12B\n" +
 	"\rsolved_commit\x18\x01 \x01(\v2\x1d.nominal.versioning.v1.CommitR\fsolvedCommit\x12:\n" +
 	"\x06status\x18\x02 \x01(\x0e2\".nominal.plansolver.v1.SolveStatusR\x06status\x12E\n" +
@@ -6853,7 +7843,27 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\binsights\x18\n" +
 	" \x01(\v2#.nominal.plansolver.v1.PlanInsightsR\binsights\x12G\n" +
 	"\vstop_reason\x18\v \x01(\x0e2&.nominal.plansolver.v1.SolveStopReasonR\n" +
-	"stopReason\"\xe0\a\n" +
+	"stopReason\x12\xa6\x05\n" +
+	"\x14alternative_attempts\x18\r \x03(\v2).nominal.plansolver.v1.AlternativeAttemptB\xc7\x04\xbaH\xc3\x04\xba\x01\xaa\x01\n" +
+	" alternative_attempts.unique_axis\x129alternative_attempts must have at most one entry per axis\x1aKthis.filter(attempt, has(attempt.axis)).map(attempt, attempt.axis).unique()\xba\x01\xc6\x01\n" +
+	"'alternative_attempts.unique_shape_index\x12@alternative_attempts must have at most one entry per shape_index\x1aYthis.filter(attempt, has(attempt.shape_index)).map(attempt, attempt.shape_index).unique()\xba\x01\xc2\x01\n" +
+	"$alternative_attempts.one_target_kind\x12<alternative_attempts must name all axes or all shape indexes\x1a\\!(this.exists(attempt, has(attempt.axis)) && this.exists(attempt, has(attempt.shape_index)))\x92\x01\x02\x10\x04R\x13alternativeAttempts\"\xc0\x03\n" +
+	"\x12AlternativeAttempt\x12B\n" +
+	"\x04axis\x18\x01 \x01(\x0e2 .nominal.plansolver.v1.ShapeAxisB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00H\x00R\x04axis\x12*\n" +
+	"\vshape_index\x18\x04 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x00R\n" +
+	"shapeIndex\x12C\n" +
+	"\aoutcome\x18\x02 \x01(\x0e2).nominal.plansolver.v1.AlternativeOutcomeR\aoutcome\x12.\n" +
+	"\vsolution_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01H\x01R\n" +
+	"solutionId\x88\x01\x01\x12\x19\n" +
+	"\x05value\x18\x05 \x01(\x03H\x02R\x05value\x88\x01\x01\x12,\n" +
+	"\x0fcanonical_value\x18\x06 \x01(\x03H\x03R\x0ecanonicalValue\x88\x01\x01\x12*\n" +
+	"\x0eproven_optimal\x18\a \x01(\bH\x04R\rprovenOptimal\x88\x01\x01B\x0f\n" +
+	"\x06target\x12\x05\xbaH\x02\b\x01B\x0e\n" +
+	"\f_solution_idB\b\n" +
+	"\x06_valueB\x12\n" +
+	"\x10_canonical_valueB\x11\n" +
+	"\x0f_proven_optimal\"\xc2\b\n" +
 	"\x14ResolvedSolveOptions\x12#\n" +
 	"\rmax_solutions\x18\x01 \x01(\x05R\fmaxSolutions\x128\n" +
 	"\x18include_withdrawn_assets\x18\x04 \x01(\bR\x16includeWithdrawnAssets\x12D\n" +
@@ -6870,8 +7880,9 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"time_limit\x18\x11 \x01(\v2\x17.nominal.types.DurationR\ttimeLimit\x12N\n" +
 	"\x14requested_time_limit\x18\x12 \x01(\v2\x17.nominal.types.DurationH\x00R\x12requestedTimeLimit\x88\x01\x01\x12B\n" +
 	"\x10time_granularity\x18\x13 \x01(\v2\x17.nominal.types.DurationR\x0ftimeGranularity\x12R\n" +
-	"\binsights\x18\x14 \x03(\x0e2#.nominal.plansolver.v1.SolveInsightB\x11\xbaH\x0e\x92\x01\v\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\binsightsB\x17\n" +
-	"\x15_requested_time_limit\"\x84\x04\n" +
+	"\binsights\x18\x14 \x03(\x0e2#.nominal.plansolver.v1.SolveInsightB\x11\xbaH\x0e\x92\x01\v\x18\x01\"\a\x82\x01\x04\x10\x01 \x00R\binsights\x12`\n" +
+	"\x15alternative_selection\x18\x15 \x01(\v2+.nominal.plansolver.v1.AlternativeSelectionR\x14alternativeSelectionB\x17\n" +
+	"\x15_requested_time_limit\"\xc5\x04\n" +
 	"\x12ResolvedSolveScope\x123\n" +
 	"\factivity_ids\x18\x01 \x03(\tB\x10\xbaH\r\x92\x01\n" +
 	"\x10\x88'\"\x05r\x03\x18\x80\x01R\vactivityIds\x121\n" +
@@ -6887,7 +7898,8 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"stageCount\x129\n" +
 	"\x04mode\x18\t \x01(\x0e2%.nominal.plansolver.v1.SolveScopeModeR\x04mode\x128\n" +
 	"\x18replanned_activity_count\x18\n" +
-	" \x01(\x05R\x16replannedActivityCount\"\xce\v\n" +
+	" \x01(\x05R\x16replannedActivityCount\x12?\n" +
+	"\awindows\x18\v \x03(\v2\x1a.nominal.plan.v1.TimeRangeB\t\xbaH\x06\x92\x01\x03\x10\xe8\aR\awindows\"\xce\v\n" +
 	"\x14SolverProblemSummary\x12?\n" +
 	"\rhorizon_start\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\fhorizonStart\x12;\n" +
 	"\vhorizon_end\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -7042,7 +8054,7 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\vassignments\x18\x05 \x03(\v2/.nominal.plansolver.v1.SolvedResourceAssignmentB\t\xbaH\x06\x92\x01\x03\x10\xd0\x0fR\vassignments\x12@\n" +
 	"\ametrics\x18\x06 \x01(\v2&.nominal.plansolver.v1.SolutionMetricsR\ametrics\x12S\n" +
 	"\x13diff_from_canonical\x18\a \x01(\v2#.nominal.plansolver.v1.SolutionDiffR\x11diffFromCanonical\x12[\n" +
-	"\x10characterization\x18\b \x01(\v2/.nominal.plansolver.v1.SolutionCharacterizationR\x10characterization\"\xf1\x04\n" +
+	"\x10characterization\x18\b \x01(\v2/.nominal.plansolver.v1.SolutionCharacterizationR\x10characterization\"\xb8\x05\n" +
 	"\x18SolutionCharacterization\x12$\n" +
 	"\bheadline\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\bheadline\x12#\n" +
 	"\rsegments_used\x18\x03 \x01(\x05R\fsegmentsUsed\x12<\n" +
@@ -7053,7 +8065,14 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x12median_asset_usage\x18\r \x01(\v2\x17.nominal.types.DurationR\x10medianAssetUsage\x12?\n" +
 	"\x0fmax_asset_usage\x18\x0e \x01(\v2\x17.nominal.types.DurationR\rmaxAssetUsage\x12K\n" +
 	"\x15busiest_segment_usage\x18\x0f \x01(\v2\x17.nominal.types.DurationR\x13busiestSegmentUsage\x12?\n" +
-	"\x0flast_end_offset\x18\x10 \x01(\v2\x17.nominal.types.DurationR\rlastEndOffset\"\xa6\x01\n" +
+	"\x0flast_end_offset\x18\x10 \x01(\v2\x17.nominal.types.DurationR\rlastEndOffset\x12E\n" +
+	"\fshape_values\x18\x11 \x01(\v2\".nominal.plansolver.v1.ShapeValuesR\vshapeValues\"\xe6\x01\n" +
+	"\vShapeValues\x12\x1a\n" +
+	"\bmakespan\x18\x01 \x01(\x03R\bmakespan\x124\n" +
+	"\x16even_asset_utilization\x18\x02 \x01(\x03R\x14evenAssetUtilization\x12#\n" +
+	"\rfront_loading\x18\x03 \x01(\x03R\ffrontLoading\x12A\n" +
+	"\x1aeven_activity_distribution\x18\x04 \x01(\x03H\x00R\x18evenActivityDistribution\x88\x01\x01B\x1d\n" +
+	"\x1b_even_activity_distribution\"\xa6\x01\n" +
 	"\rSolutionChurn\x121\n" +
 	"\x0freference_label\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01R\x0ereferenceLabel\x12\x1c\n" +
 	"\tunchanged\x18\x02 \x01(\x05R\tunchanged\x12\x14\n" +
@@ -7114,25 +8133,35 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\"io.nominal.scout.rids.api.AssetRidR\tassetRids\x12.\n" +
 	"\vresource_id\x18\x05 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01H\x00R\n" +
 	"resourceId\x88\x01\x01B\x0e\n" +
-	"\f_resource_id\"\xc3\x01\n" +
-	"\x10ProposedActivity\x12\x18\n" +
-	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x02id\x12\x1c\n" +
+	"\f_resource_id\"\xc5\x01\n" +
+	"\x10ProposedActivity\x12\x1a\n" +
+	"\x02id\x18\x01 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x02id\x12\x1c\n" +
 	"\x04name\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01R\x04name\x12+\n" +
 	"\fobjective_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\vobjectiveId\x12J\n" +
-	"\x10planned_duration\x18\x04 \x01(\v2\x1f.nominal.plan.v1.MinuteDurationR\x0fplannedDuration\"\xa2\x05\n" +
+	"\x10planned_duration\x18\x04 \x01(\v2\x1f.nominal.plan.v1.MinuteDurationR\x0fplannedDuration\"\xc2\x06\n" +
 	"\x0fSolutionMetrics\x122\n" +
 	"\x15placed_activity_count\x18\x02 \x01(\x05R\x13placedActivityCount\x126\n" +
-	"\x17unplaced_activity_count\x18\x03 \x01(\x05R\x15unplacedActivityCount\x12_\n" +
+	"\x17unplaced_activity_count\x18\x03 \x01(\x05R\x15unplacedActivityCount\x12C\n" +
+	"\x1bunscheduled_objective_count\x18\r \x01(\x05H\x00R\x19unscheduledObjectiveCount\x88\x01\x01\x129\n" +
+	"\x05scope\x18\x0e \x01(\v2#.nominal.plansolver.v1.ScopeMetricsR\x05scope\x12_\n" +
 	"\x11asset_utilization\x18\x04 \x03(\v2'.nominal.plansolver.v1.AssetUtilizationB\t\xbaH\x06\x92\x01\x03\x10\xe8\aR\x10assetUtilization\x12>\n" +
 	"\x1basset_utilization_truncated\x18\x05 \x01(\bR\x19assetUtilizationTruncated\x12@\n" +
-	"\vfirst_start\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\n" +
+	"\vfirst_start\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampH\x01R\n" +
 	"firstStart\x88\x01\x01\x12:\n" +
-	"\blast_end\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x01R\alastEnd\x88\x01\x01\x12R\n" +
+	"\blast_end\x18\a \x01(\v2\x1a.google.protobuf.TimestampH\x02R\alastEnd\x88\x01\x01\x12R\n" +
 	"\rsegment_loads\x18\b \x03(\v2\".nominal.plansolver.v1.SegmentLoadB\t\xbaH\x06\x92\x01\x03\x10\xe8\aR\fsegmentLoads\x12U\n" +
 	"\x0ecalendar_loads\x18\f \x03(\v2#.nominal.plansolver.v1.CalendarLoadB\t\xbaH\x06\x92\x01\x03\x10\xea\aR\rcalendarLoads\x12<\n" +
-	"\aranking\x18\v \x01(\v2\".nominal.plansolver.v1.TierRankingR\arankingB\x0e\n" +
+	"\aranking\x18\v \x01(\v2\".nominal.plansolver.v1.TierRankingR\arankingB\x1e\n" +
+	"\x1c_unscheduled_objective_countB\x0e\n" +
 	"\f_first_startB\v\n" +
-	"\t_last_end\"y\n" +
+	"\t_last_end\"\xb5\x02\n" +
+	"\fScopeMetrics\x122\n" +
+	"\x15placed_activity_count\x18\x01 \x01(\x05R\x13placedActivityCount\x12G\n" +
+	" required_unplaced_activity_count\x18\x02 \x01(\x05R\x1drequiredUnplacedActivityCount\x12,\n" +
+	"\x12calendar_day_count\x18\x03 \x01(\x05R\x10calendarDayCount\x12<\n" +
+	"\x1apeak_concurrent_activities\x18\x04 \x01(\x05R\x18peakConcurrentActivities\x12<\n" +
+	"\aranking\x18\x05 \x01(\v2\".nominal.plansolver.v1.TierRankingR\aranking\"y\n" +
 	"\vTierRanking\x12C\n" +
 	"\x05tiers\x18\x01 \x03(\v2#.nominal.plansolver.v1.TierCoverageB\b\xbaH\x05\x92\x01\x02\x10\n" +
 	"R\x05tiers\x12%\n" +
@@ -7266,7 +8295,7 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x17SOLVE_JOB_STATE_RUNNING\x10\x02\x12\x1d\n" +
 	"\x19SOLVE_JOB_STATE_SUCCEEDED\x10\x03\x12\x1a\n" +
 	"\x16SOLVE_JOB_STATE_FAILED\x10\x04\x12\x1d\n" +
-	"\x19SOLVE_JOB_STATE_CANCELLED\x10\x05*\xd0\x01\n" +
+	"\x19SOLVE_JOB_STATE_CANCELLED\x10\x05*\xeb\x01\n" +
 	"\n" +
 	"SolvePhase\x12\x1b\n" +
 	"\x17SOLVE_PHASE_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -7275,7 +8304,14 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x16SOLVE_PHASE_RECOVERING\x10\x03\x12\x1c\n" +
 	"\x18SOLVE_PHASE_ALTERNATIVES\x10\x04\x12\x1a\n" +
 	"\x16SOLVE_PHASE_EXPLAINING\x10\x05\x12\x18\n" +
-	"\x14SOLVE_PHASE_INSIGHTS\x10\x06*\xc7\x01\n" +
+	"\x14SOLVE_PHASE_INSIGHTS\x10\x06\x12\x19\n" +
+	"\x15SOLVE_PHASE_CONFLICTS\x10\a*\xb0\x01\n" +
+	"\tShapeAxis\x12\x1a\n" +
+	"\x16SHAPE_AXIS_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13SHAPE_AXIS_MAKESPAN\x10\x01\x12%\n" +
+	"!SHAPE_AXIS_EVEN_ASSET_UTILIZATION\x10\x02\x12\x1c\n" +
+	"\x18SHAPE_AXIS_FRONT_LOADING\x10\x03\x12)\n" +
+	"%SHAPE_AXIS_EVEN_ACTIVITY_DISTRIBUTION\x10\x04*\xc7\x01\n" +
 	"\fSolveInsight\x12\x1d\n" +
 	"\x19SOLVE_INSIGHT_UNSPECIFIED\x10\x00\x12'\n" +
 	"#SOLVE_INSIGHT_PLACEMENT_FLEXIBILITY\x10\x01\x12!\n" +
@@ -7299,7 +8335,18 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x11ObjectiveCoverage\x12\"\n" +
 	"\x1eOBJECTIVE_COVERAGE_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fOBJECTIVE_COVERAGE_ANY_ACTIVITY\x10\x01\x12%\n" +
-	"!OBJECTIVE_COVERAGE_ALL_ACTIVITIES\x10\x02*\x9c\x01\n" +
+	"!OBJECTIVE_COVERAGE_ALL_ACTIVITIES\x10\x02*\xd0\x03\n" +
+	"\x12AlternativeOutcome\x12#\n" +
+	"\x1fALTERNATIVE_OUTCOME_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cALTERNATIVE_OUTCOME_ACCEPTED\x10\x01\x12.\n" +
+	"*ALTERNATIVE_OUTCOME_CANONICAL_ALREADY_BEST\x10\x02\x12,\n" +
+	"(ALTERNATIVE_OUTCOME_NO_IMPROVEMENT_FOUND\x10\x03\x12:\n" +
+	"6ALTERNATIVE_OUTCOME_COINCIDES_WITH_EARLIER_ALTERNATIVE\x10\x04\x12-\n" +
+	")ALTERNATIVE_OUTCOME_NO_RANGE_ON_THIS_PLAN\x10\x05\x12(\n" +
+	"$ALTERNATIVE_OUTCOME_BUDGET_EXHAUSTED\x10\x06\x12'\n" +
+	"#ALTERNATIVE_OUTCOME_MODEL_TOO_LARGE\x10\a\x122\n" +
+	".ALTERNATIVE_OUTCOME_NOT_SEARCHED_MAX_SOLUTIONS\x10\b\x12#\n" +
+	"\x1fALTERNATIVE_OUTCOME_INTERRUPTED\x10\t*\x9c\x01\n" +
 	"\x0fSolveStopReason\x12!\n" +
 	"\x1dSOLVE_STOP_REASON_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SOLVE_STOP_REASON_PROVEN\x10\x01\x12%\n" +
@@ -7352,7 +8399,7 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x14MOVE_KIND_TIME_SHIFT\x10\x01\x12\x19\n" +
 	"\x15MOVE_KIND_RESCHEDULED\x10\x02\x12\x15\n" +
 	"\x11MOVE_KIND_DROPPED\x10\x03\x12\x13\n" +
-	"\x0fMOVE_KIND_ADDED\x10\x042\xe7\x05\n" +
+	"\x0fMOVE_KIND_ADDED\x10\x042\xa8\a\n" +
 	"\x11PlanSolverService\x12\xa9\x01\n" +
 	"\tSolvePlan\x12'.nominal.plansolver.v1.SolvePlanRequest\x1a(.nominal.plansolver.v1.SolvePlanResponse\"I\xba\xb2\x1a\x14\n" +
 	"\x12\n" +
@@ -7365,7 +8412,10 @@ const file_nominal_protos_plansolver_v1_solver_proto_rawDesc = "" +
 	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02,\x12*/plan-solver/v1/solve-jobs/{solve_job_rid}\x12\xc3\x01\n" +
 	"\x0eCancelSolveJob\x12,.nominal.plansolver.v1.CancelSolveJobRequest\x1a-.nominal.plansolver.v1.CancelSolveJobResponse\"T\xba\xb2\x1a\x14\n" +
 	"\x12\n" +
-	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x026:\x01*\"1/plan-solver/v1/solve-jobs/{solve_job_rid}/cancelB\xf5\x01\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x026:\x01*\"1/plan-solver/v1/solve-jobs/{solve_job_rid}/cancel\x12\xbe\x01\n" +
+	"\rApplySolution\x12+.nominal.plansolver.v1.ApplySolutionRequest\x1a,.nominal.plansolver.v1.ApplySolutionResponse\"R\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x024:\x01*\"//plan-solver/v1/plans/{plan_rid}/apply-solutionB\xf5\x01\n" +
 	"\x19com.nominal.plansolver.v1B\vSolverProtoP\x01ZUgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/plansolver/v1;plansolverv1\xa2\x02\x03NPX\xaa\x02\x15Nominal.Plansolver.V1\xca\x02\x15Nominal\\Plansolver\\V1\xe2\x02!Nominal\\Plansolver\\V1\\GPBMetadata\xea\x02\x17Nominal::Plansolver::V1b\x06proto3"
 
 var (
@@ -7380,270 +8430,302 @@ func file_nominal_protos_plansolver_v1_solver_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_plansolver_v1_solver_proto_rawDescData
 }
 
-var file_nominal_protos_plansolver_v1_solver_proto_enumTypes = make([]protoimpl.EnumInfo, 16)
-var file_nominal_protos_plansolver_v1_solver_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
+var file_nominal_protos_plansolver_v1_solver_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
+var file_nominal_protos_plansolver_v1_solver_proto_msgTypes = make([]protoimpl.MessageInfo, 71)
 var file_nominal_protos_plansolver_v1_solver_proto_goTypes = []any{
 	(SolveJobState)(0),               // 0: nominal.plansolver.v1.SolveJobState
 	(SolvePhase)(0),                  // 1: nominal.plansolver.v1.SolvePhase
-	(SolveInsight)(0),                // 2: nominal.plansolver.v1.SolveInsight
-	(SolveScopeMode)(0),              // 3: nominal.plansolver.v1.SolveScopeMode
-	(ProblemDetail)(0),               // 4: nominal.plansolver.v1.ProblemDetail
-	(SolveMode)(0),                   // 5: nominal.plansolver.v1.SolveMode
-	(ObjectiveCoverage)(0),           // 6: nominal.plansolver.v1.ObjectiveCoverage
-	(SolveStopReason)(0),             // 7: nominal.plansolver.v1.SolveStopReason
-	(SolveStatus)(0),                 // 8: nominal.plansolver.v1.SolveStatus
-	(SolvePassStatus)(0),             // 9: nominal.plansolver.v1.SolvePassStatus
-	(SolverTimezoneSource)(0),        // 10: nominal.plansolver.v1.SolverTimezoneSource
-	(SolverActivityScope)(0),         // 11: nominal.plansolver.v1.SolverActivityScope
-	(SolverDurationSource)(0),        // 12: nominal.plansolver.v1.SolverDurationSource
-	(SolverResourceResolution)(0),    // 13: nominal.plansolver.v1.SolverResourceResolution
-	(SolverAssetLimitOrigin)(0),      // 14: nominal.plansolver.v1.SolverAssetLimitOrigin
-	(MoveKind)(0),                    // 15: nominal.plansolver.v1.MoveKind
-	(*CreateSolveJobRequest)(nil),    // 16: nominal.plansolver.v1.CreateSolveJobRequest
-	(*CreateSolveJobResponse)(nil),   // 17: nominal.plansolver.v1.CreateSolveJobResponse
-	(*GetSolveJobRequest)(nil),       // 18: nominal.plansolver.v1.GetSolveJobRequest
-	(*GetSolveJobResponse)(nil),      // 19: nominal.plansolver.v1.GetSolveJobResponse
-	(*CancelSolveJobRequest)(nil),    // 20: nominal.plansolver.v1.CancelSolveJobRequest
-	(*CancelSolveJobResponse)(nil),   // 21: nominal.plansolver.v1.CancelSolveJobResponse
-	(*SolveJob)(nil),                 // 22: nominal.plansolver.v1.SolveJob
-	(*SolveJobProgress)(nil),         // 23: nominal.plansolver.v1.SolveJobProgress
-	(*SolvePlanRequest)(nil),         // 24: nominal.plansolver.v1.SolvePlanRequest
-	(*SolveOptions)(nil),             // 25: nominal.plansolver.v1.SolveOptions
-	(*SolveScope)(nil),               // 26: nominal.plansolver.v1.SolveScope
-	(*SegmentWidening)(nil),          // 27: nominal.plansolver.v1.SegmentWidening
-	(*ScheduleShape)(nil),            // 28: nominal.plansolver.v1.ScheduleShape
-	(*StabilityReference)(nil),       // 29: nominal.plansolver.v1.StabilityReference
-	(*ReferencePlacement)(nil),       // 30: nominal.plansolver.v1.ReferencePlacement
-	(*ObjectiveWeights)(nil),         // 31: nominal.plansolver.v1.ObjectiveWeights
-	(*TierWeight)(nil),               // 32: nominal.plansolver.v1.TierWeight
-	(*SolvePlanResponse)(nil),        // 33: nominal.plansolver.v1.SolvePlanResponse
-	(*ResolvedSolveOptions)(nil),     // 34: nominal.plansolver.v1.ResolvedSolveOptions
-	(*ResolvedSolveScope)(nil),       // 35: nominal.plansolver.v1.ResolvedSolveScope
-	(*SolverProblemSummary)(nil),     // 36: nominal.plansolver.v1.SolverProblemSummary
-	(*SolverPoolCapacityInput)(nil),  // 37: nominal.plansolver.v1.SolverPoolCapacityInput
-	(*SolverPoolCapacityScope)(nil),  // 38: nominal.plansolver.v1.SolverPoolCapacityScope
-	(*SolverSegmentInput)(nil),       // 39: nominal.plansolver.v1.SolverSegmentInput
-	(*SolverConstraintInput)(nil),    // 40: nominal.plansolver.v1.SolverConstraintInput
-	(*SolverAssetPool)(nil),          // 41: nominal.plansolver.v1.SolverAssetPool
-	(*SolverActivityInput)(nil),      // 42: nominal.plansolver.v1.SolverActivityInput
-	(*SolverResourceInput)(nil),      // 43: nominal.plansolver.v1.SolverResourceInput
-	(*SolverCandidateAsset)(nil),     // 44: nominal.plansolver.v1.SolverCandidateAsset
-	(*SolverExcludedAsset)(nil),      // 45: nominal.plansolver.v1.SolverExcludedAsset
-	(*SolverAssetInput)(nil),         // 46: nominal.plansolver.v1.SolverAssetInput
-	(*SolverAssetLimitSource)(nil),   // 47: nominal.plansolver.v1.SolverAssetLimitSource
-	(*SolverTierInput)(nil),          // 48: nominal.plansolver.v1.SolverTierInput
-	(*PlanSolution)(nil),             // 49: nominal.plansolver.v1.PlanSolution
-	(*SolutionCharacterization)(nil), // 50: nominal.plansolver.v1.SolutionCharacterization
-	(*SolutionChurn)(nil),            // 51: nominal.plansolver.v1.SolutionChurn
-	(*SolvedPlacement)(nil),          // 52: nominal.plansolver.v1.SolvedPlacement
-	(*PlacementFlexibility)(nil),     // 53: nominal.plansolver.v1.PlacementFlexibility
-	(*BindingConstraint)(nil),        // 54: nominal.plansolver.v1.BindingConstraint
-	(*UnplacedActivity)(nil),         // 55: nominal.plansolver.v1.UnplacedActivity
-	(*UnplacedReason)(nil),           // 56: nominal.plansolver.v1.UnplacedReason
-	(*TierDelta)(nil),                // 57: nominal.plansolver.v1.TierDelta
-	(*SolvedResourceAssignment)(nil), // 58: nominal.plansolver.v1.SolvedResourceAssignment
-	(*ProposedActivity)(nil),         // 59: nominal.plansolver.v1.ProposedActivity
-	(*SolutionMetrics)(nil),          // 60: nominal.plansolver.v1.SolutionMetrics
-	(*TierRanking)(nil),              // 61: nominal.plansolver.v1.TierRanking
-	(*SegmentLoad)(nil),              // 62: nominal.plansolver.v1.SegmentLoad
-	(*CalendarLoad)(nil),             // 63: nominal.plansolver.v1.CalendarLoad
-	(*TierCoverage)(nil),             // 64: nominal.plansolver.v1.TierCoverage
-	(*AssetUtilization)(nil),         // 65: nominal.plansolver.v1.AssetUtilization
-	(*SolutionDiff)(nil),             // 66: nominal.plansolver.v1.SolutionDiff
-	(*ActivityMove)(nil),             // 67: nominal.plansolver.v1.ActivityMove
-	(*ResourceReassignment)(nil),     // 68: nominal.plansolver.v1.ResourceReassignment
-	(*InfeasibilityExplanation)(nil), // 69: nominal.plansolver.v1.InfeasibilityExplanation
-	(*ConflictingConstraint)(nil),    // 70: nominal.plansolver.v1.ConflictingConstraint
-	(*PlanInsights)(nil),             // 71: nominal.plansolver.v1.PlanInsights
-	(*CriticalAsset)(nil),            // 72: nominal.plansolver.v1.CriticalAsset
-	(*CapacityShadowPrice)(nil),      // 73: nominal.plansolver.v1.CapacityShadowPrice
-	(*RelaxationCost)(nil),           // 74: nominal.plansolver.v1.RelaxationCost
-	(*SolveStats)(nil),               // 75: nominal.plansolver.v1.SolveStats
-	(*WideningStage)(nil),            // 76: nominal.plansolver.v1.WideningStage
-	(*SolvePass)(nil),                // 77: nominal.plansolver.v1.SolvePass
-	(*v1.BranchOrCommit)(nil),        // 78: nominal.versioning.v1.BranchOrCommit
-	(*v1.Commit)(nil),                // 79: nominal.versioning.v1.Commit
-	(*timestamppb.Timestamp)(nil),    // 80: google.protobuf.Timestamp
-	(*types.Duration)(nil),           // 81: nominal.types.Duration
-	(types.Priority)(0),              // 82: nominal.types.Priority
-	(*v11.PlanViolation)(nil),        // 83: nominal.plan.v1.PlanViolation
-	(*v11.ConstraintSubject)(nil),    // 84: nominal.plan.v1.ConstraintSubject
-	(*v11.AssetAssignment)(nil),      // 85: nominal.plan.v1.AssetAssignment
-	(*v11.PlanViolationSubject)(nil), // 86: nominal.plan.v1.PlanViolationSubject
-	(*v11.MinuteDuration)(nil),       // 87: nominal.plan.v1.MinuteDuration
+	(ShapeAxis)(0),                   // 2: nominal.plansolver.v1.ShapeAxis
+	(SolveInsight)(0),                // 3: nominal.plansolver.v1.SolveInsight
+	(SolveScopeMode)(0),              // 4: nominal.plansolver.v1.SolveScopeMode
+	(ProblemDetail)(0),               // 5: nominal.plansolver.v1.ProblemDetail
+	(SolveMode)(0),                   // 6: nominal.plansolver.v1.SolveMode
+	(ObjectiveCoverage)(0),           // 7: nominal.plansolver.v1.ObjectiveCoverage
+	(AlternativeOutcome)(0),          // 8: nominal.plansolver.v1.AlternativeOutcome
+	(SolveStopReason)(0),             // 9: nominal.plansolver.v1.SolveStopReason
+	(SolveStatus)(0),                 // 10: nominal.plansolver.v1.SolveStatus
+	(SolvePassStatus)(0),             // 11: nominal.plansolver.v1.SolvePassStatus
+	(SolverTimezoneSource)(0),        // 12: nominal.plansolver.v1.SolverTimezoneSource
+	(SolverActivityScope)(0),         // 13: nominal.plansolver.v1.SolverActivityScope
+	(SolverDurationSource)(0),        // 14: nominal.plansolver.v1.SolverDurationSource
+	(SolverResourceResolution)(0),    // 15: nominal.plansolver.v1.SolverResourceResolution
+	(SolverAssetLimitOrigin)(0),      // 16: nominal.plansolver.v1.SolverAssetLimitOrigin
+	(MoveKind)(0),                    // 17: nominal.plansolver.v1.MoveKind
+	(*CreateSolveJobRequest)(nil),    // 18: nominal.plansolver.v1.CreateSolveJobRequest
+	(*CreateSolveJobResponse)(nil),   // 19: nominal.plansolver.v1.CreateSolveJobResponse
+	(*GetSolveJobRequest)(nil),       // 20: nominal.plansolver.v1.GetSolveJobRequest
+	(*GetSolveJobResponse)(nil),      // 21: nominal.plansolver.v1.GetSolveJobResponse
+	(*CancelSolveJobRequest)(nil),    // 22: nominal.plansolver.v1.CancelSolveJobRequest
+	(*CancelSolveJobResponse)(nil),   // 23: nominal.plansolver.v1.CancelSolveJobResponse
+	(*ApplySolutionRequest)(nil),     // 24: nominal.plansolver.v1.ApplySolutionRequest
+	(*ApplySolutionResponse)(nil),    // 25: nominal.plansolver.v1.ApplySolutionResponse
+	(*SolveJob)(nil),                 // 26: nominal.plansolver.v1.SolveJob
+	(*SolveJobProgress)(nil),         // 27: nominal.plansolver.v1.SolveJobProgress
+	(*SolvePlanRequest)(nil),         // 28: nominal.plansolver.v1.SolvePlanRequest
+	(*SolveOptions)(nil),             // 29: nominal.plansolver.v1.SolveOptions
+	(*AlternativeSelection)(nil),     // 30: nominal.plansolver.v1.AlternativeSelection
+	(*NearestAlternatives)(nil),      // 31: nominal.plansolver.v1.NearestAlternatives
+	(*PerAxisAlternatives)(nil),      // 32: nominal.plansolver.v1.PerAxisAlternatives
+	(*ByShapeAlternatives)(nil),      // 33: nominal.plansolver.v1.ByShapeAlternatives
+	(*SolveScope)(nil),               // 34: nominal.plansolver.v1.SolveScope
+	(*SegmentWidening)(nil),          // 35: nominal.plansolver.v1.SegmentWidening
+	(*ScheduleShape)(nil),            // 36: nominal.plansolver.v1.ScheduleShape
+	(*StabilityReference)(nil),       // 37: nominal.plansolver.v1.StabilityReference
+	(*ReferencePlacement)(nil),       // 38: nominal.plansolver.v1.ReferencePlacement
+	(*ObjectiveWeights)(nil),         // 39: nominal.plansolver.v1.ObjectiveWeights
+	(*TierWeight)(nil),               // 40: nominal.plansolver.v1.TierWeight
+	(*SolvePlanResponse)(nil),        // 41: nominal.plansolver.v1.SolvePlanResponse
+	(*AlternativeAttempt)(nil),       // 42: nominal.plansolver.v1.AlternativeAttempt
+	(*ResolvedSolveOptions)(nil),     // 43: nominal.plansolver.v1.ResolvedSolveOptions
+	(*ResolvedSolveScope)(nil),       // 44: nominal.plansolver.v1.ResolvedSolveScope
+	(*SolverProblemSummary)(nil),     // 45: nominal.plansolver.v1.SolverProblemSummary
+	(*SolverPoolCapacityInput)(nil),  // 46: nominal.plansolver.v1.SolverPoolCapacityInput
+	(*SolverPoolCapacityScope)(nil),  // 47: nominal.plansolver.v1.SolverPoolCapacityScope
+	(*SolverSegmentInput)(nil),       // 48: nominal.plansolver.v1.SolverSegmentInput
+	(*SolverConstraintInput)(nil),    // 49: nominal.plansolver.v1.SolverConstraintInput
+	(*SolverAssetPool)(nil),          // 50: nominal.plansolver.v1.SolverAssetPool
+	(*SolverActivityInput)(nil),      // 51: nominal.plansolver.v1.SolverActivityInput
+	(*SolverResourceInput)(nil),      // 52: nominal.plansolver.v1.SolverResourceInput
+	(*SolverCandidateAsset)(nil),     // 53: nominal.plansolver.v1.SolverCandidateAsset
+	(*SolverExcludedAsset)(nil),      // 54: nominal.plansolver.v1.SolverExcludedAsset
+	(*SolverAssetInput)(nil),         // 55: nominal.plansolver.v1.SolverAssetInput
+	(*SolverAssetLimitSource)(nil),   // 56: nominal.plansolver.v1.SolverAssetLimitSource
+	(*SolverTierInput)(nil),          // 57: nominal.plansolver.v1.SolverTierInput
+	(*PlanSolution)(nil),             // 58: nominal.plansolver.v1.PlanSolution
+	(*SolutionCharacterization)(nil), // 59: nominal.plansolver.v1.SolutionCharacterization
+	(*ShapeValues)(nil),              // 60: nominal.plansolver.v1.ShapeValues
+	(*SolutionChurn)(nil),            // 61: nominal.plansolver.v1.SolutionChurn
+	(*SolvedPlacement)(nil),          // 62: nominal.plansolver.v1.SolvedPlacement
+	(*PlacementFlexibility)(nil),     // 63: nominal.plansolver.v1.PlacementFlexibility
+	(*BindingConstraint)(nil),        // 64: nominal.plansolver.v1.BindingConstraint
+	(*UnplacedActivity)(nil),         // 65: nominal.plansolver.v1.UnplacedActivity
+	(*UnplacedReason)(nil),           // 66: nominal.plansolver.v1.UnplacedReason
+	(*TierDelta)(nil),                // 67: nominal.plansolver.v1.TierDelta
+	(*SolvedResourceAssignment)(nil), // 68: nominal.plansolver.v1.SolvedResourceAssignment
+	(*ProposedActivity)(nil),         // 69: nominal.plansolver.v1.ProposedActivity
+	(*SolutionMetrics)(nil),          // 70: nominal.plansolver.v1.SolutionMetrics
+	(*ScopeMetrics)(nil),             // 71: nominal.plansolver.v1.ScopeMetrics
+	(*TierRanking)(nil),              // 72: nominal.plansolver.v1.TierRanking
+	(*SegmentLoad)(nil),              // 73: nominal.plansolver.v1.SegmentLoad
+	(*CalendarLoad)(nil),             // 74: nominal.plansolver.v1.CalendarLoad
+	(*TierCoverage)(nil),             // 75: nominal.plansolver.v1.TierCoverage
+	(*AssetUtilization)(nil),         // 76: nominal.plansolver.v1.AssetUtilization
+	(*SolutionDiff)(nil),             // 77: nominal.plansolver.v1.SolutionDiff
+	(*ActivityMove)(nil),             // 78: nominal.plansolver.v1.ActivityMove
+	(*ResourceReassignment)(nil),     // 79: nominal.plansolver.v1.ResourceReassignment
+	(*InfeasibilityExplanation)(nil), // 80: nominal.plansolver.v1.InfeasibilityExplanation
+	(*ConflictingConstraint)(nil),    // 81: nominal.plansolver.v1.ConflictingConstraint
+	(*PlanInsights)(nil),             // 82: nominal.plansolver.v1.PlanInsights
+	(*CriticalAsset)(nil),            // 83: nominal.plansolver.v1.CriticalAsset
+	(*CapacityShadowPrice)(nil),      // 84: nominal.plansolver.v1.CapacityShadowPrice
+	(*RelaxationCost)(nil),           // 85: nominal.plansolver.v1.RelaxationCost
+	(*SolveStats)(nil),               // 86: nominal.plansolver.v1.SolveStats
+	(*WideningStage)(nil),            // 87: nominal.plansolver.v1.WideningStage
+	(*SolvePass)(nil),                // 88: nominal.plansolver.v1.SolvePass
+	(*v1.BranchOrCommit)(nil),        // 89: nominal.versioning.v1.BranchOrCommit
+	(*v11.PlanContent)(nil),          // 90: nominal.plan.v1.PlanContent
+	(*v1.Commit)(nil),                // 91: nominal.versioning.v1.Commit
+	(*timestamppb.Timestamp)(nil),    // 92: google.protobuf.Timestamp
+	(*types.Duration)(nil),           // 93: nominal.types.Duration
+	(*v11.TimeRange)(nil),            // 94: nominal.plan.v1.TimeRange
+	(types.Priority)(0),              // 95: nominal.types.Priority
+	(*v11.PlanViolation)(nil),        // 96: nominal.plan.v1.PlanViolation
+	(*v11.ConstraintSubject)(nil),    // 97: nominal.plan.v1.ConstraintSubject
+	(*v11.AssetAssignment)(nil),      // 98: nominal.plan.v1.AssetAssignment
+	(*v11.PlanViolationSubject)(nil), // 99: nominal.plan.v1.PlanViolationSubject
+	(*v11.MinuteDuration)(nil),       // 100: nominal.plan.v1.MinuteDuration
 }
 var file_nominal_protos_plansolver_v1_solver_proto_depIdxs = []int32{
-	78,  // 0: nominal.plansolver.v1.CreateSolveJobRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
-	25,  // 1: nominal.plansolver.v1.CreateSolveJobRequest.options:type_name -> nominal.plansolver.v1.SolveOptions
-	22,  // 2: nominal.plansolver.v1.CreateSolveJobResponse.job:type_name -> nominal.plansolver.v1.SolveJob
-	22,  // 3: nominal.plansolver.v1.GetSolveJobResponse.job:type_name -> nominal.plansolver.v1.SolveJob
-	22,  // 4: nominal.plansolver.v1.CancelSolveJobResponse.job:type_name -> nominal.plansolver.v1.SolveJob
-	0,   // 5: nominal.plansolver.v1.SolveJob.state:type_name -> nominal.plansolver.v1.SolveJobState
-	79,  // 6: nominal.plansolver.v1.SolveJob.solved_commit:type_name -> nominal.versioning.v1.Commit
-	80,  // 7: nominal.plansolver.v1.SolveJob.created_at:type_name -> google.protobuf.Timestamp
-	80,  // 8: nominal.plansolver.v1.SolveJob.started_at:type_name -> google.protobuf.Timestamp
-	80,  // 9: nominal.plansolver.v1.SolveJob.finished_at:type_name -> google.protobuf.Timestamp
-	23,  // 10: nominal.plansolver.v1.SolveJob.progress:type_name -> nominal.plansolver.v1.SolveJobProgress
-	33,  // 11: nominal.plansolver.v1.SolveJob.result:type_name -> nominal.plansolver.v1.SolvePlanResponse
-	34,  // 12: nominal.plansolver.v1.SolveJob.resolved_options:type_name -> nominal.plansolver.v1.ResolvedSolveOptions
-	1,   // 13: nominal.plansolver.v1.SolveJobProgress.phase:type_name -> nominal.plansolver.v1.SolvePhase
-	81,  // 14: nominal.plansolver.v1.SolveJobProgress.elapsed:type_name -> nominal.types.Duration
-	81,  // 15: nominal.plansolver.v1.SolveJobProgress.budget:type_name -> nominal.types.Duration
-	78,  // 16: nominal.plansolver.v1.SolvePlanRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
-	25,  // 17: nominal.plansolver.v1.SolvePlanRequest.options:type_name -> nominal.plansolver.v1.SolveOptions
-	6,   // 18: nominal.plansolver.v1.SolveOptions.coverage:type_name -> nominal.plansolver.v1.ObjectiveCoverage
-	5,   // 19: nominal.plansolver.v1.SolveOptions.mode:type_name -> nominal.plansolver.v1.SolveMode
-	4,   // 20: nominal.plansolver.v1.SolveOptions.problem_detail:type_name -> nominal.plansolver.v1.ProblemDetail
-	29,  // 21: nominal.plansolver.v1.SolveOptions.stability_reference:type_name -> nominal.plansolver.v1.StabilityReference
-	31,  // 22: nominal.plansolver.v1.SolveOptions.weights:type_name -> nominal.plansolver.v1.ObjectiveWeights
-	28,  // 23: nominal.plansolver.v1.SolveOptions.schedule_shape:type_name -> nominal.plansolver.v1.ScheduleShape
-	26,  // 24: nominal.plansolver.v1.SolveOptions.scope:type_name -> nominal.plansolver.v1.SolveScope
-	81,  // 25: nominal.plansolver.v1.SolveOptions.time_limit:type_name -> nominal.types.Duration
-	81,  // 26: nominal.plansolver.v1.SolveOptions.time_granularity:type_name -> nominal.types.Duration
-	2,   // 27: nominal.plansolver.v1.SolveOptions.insights:type_name -> nominal.plansolver.v1.SolveInsight
-	27,  // 28: nominal.plansolver.v1.SolveScope.widening:type_name -> nominal.plansolver.v1.SegmentWidening
-	3,   // 29: nominal.plansolver.v1.SolveScope.mode:type_name -> nominal.plansolver.v1.SolveScopeMode
-	30,  // 30: nominal.plansolver.v1.StabilityReference.placements:type_name -> nominal.plansolver.v1.ReferencePlacement
-	80,  // 31: nominal.plansolver.v1.ReferencePlacement.start:type_name -> google.protobuf.Timestamp
-	32,  // 32: nominal.plansolver.v1.ObjectiveWeights.tiers:type_name -> nominal.plansolver.v1.TierWeight
-	82,  // 33: nominal.plansolver.v1.TierWeight.priority:type_name -> nominal.types.Priority
-	79,  // 34: nominal.plansolver.v1.SolvePlanResponse.solved_commit:type_name -> nominal.versioning.v1.Commit
-	8,   // 35: nominal.plansolver.v1.SolvePlanResponse.status:type_name -> nominal.plansolver.v1.SolveStatus
-	36,  // 36: nominal.plansolver.v1.SolvePlanResponse.problem:type_name -> nominal.plansolver.v1.SolverProblemSummary
-	83,  // 37: nominal.plansolver.v1.SolvePlanResponse.findings:type_name -> nominal.plan.v1.PlanViolation
-	49,  // 38: nominal.plansolver.v1.SolvePlanResponse.solutions:type_name -> nominal.plansolver.v1.PlanSolution
-	59,  // 39: nominal.plansolver.v1.SolvePlanResponse.proposed_activities:type_name -> nominal.plansolver.v1.ProposedActivity
-	69,  // 40: nominal.plansolver.v1.SolvePlanResponse.infeasibility:type_name -> nominal.plansolver.v1.InfeasibilityExplanation
-	75,  // 41: nominal.plansolver.v1.SolvePlanResponse.stats:type_name -> nominal.plansolver.v1.SolveStats
-	34,  // 42: nominal.plansolver.v1.SolvePlanResponse.resolved_options:type_name -> nominal.plansolver.v1.ResolvedSolveOptions
-	71,  // 43: nominal.plansolver.v1.SolvePlanResponse.insights:type_name -> nominal.plansolver.v1.PlanInsights
-	7,   // 44: nominal.plansolver.v1.SolvePlanResponse.stop_reason:type_name -> nominal.plansolver.v1.SolveStopReason
-	6,   // 45: nominal.plansolver.v1.ResolvedSolveOptions.coverage:type_name -> nominal.plansolver.v1.ObjectiveCoverage
-	5,   // 46: nominal.plansolver.v1.ResolvedSolveOptions.mode:type_name -> nominal.plansolver.v1.SolveMode
-	4,   // 47: nominal.plansolver.v1.ResolvedSolveOptions.problem_detail:type_name -> nominal.plansolver.v1.ProblemDetail
-	31,  // 48: nominal.plansolver.v1.ResolvedSolveOptions.weights:type_name -> nominal.plansolver.v1.ObjectiveWeights
-	28,  // 49: nominal.plansolver.v1.ResolvedSolveOptions.schedule_shape:type_name -> nominal.plansolver.v1.ScheduleShape
-	35,  // 50: nominal.plansolver.v1.ResolvedSolveOptions.scope:type_name -> nominal.plansolver.v1.ResolvedSolveScope
-	81,  // 51: nominal.plansolver.v1.ResolvedSolveOptions.time_limit:type_name -> nominal.types.Duration
-	81,  // 52: nominal.plansolver.v1.ResolvedSolveOptions.requested_time_limit:type_name -> nominal.types.Duration
-	81,  // 53: nominal.plansolver.v1.ResolvedSolveOptions.time_granularity:type_name -> nominal.types.Duration
-	2,   // 54: nominal.plansolver.v1.ResolvedSolveOptions.insights:type_name -> nominal.plansolver.v1.SolveInsight
-	27,  // 55: nominal.plansolver.v1.ResolvedSolveScope.widening:type_name -> nominal.plansolver.v1.SegmentWidening
-	3,   // 56: nominal.plansolver.v1.ResolvedSolveScope.mode:type_name -> nominal.plansolver.v1.SolveScopeMode
-	80,  // 57: nominal.plansolver.v1.SolverProblemSummary.horizon_start:type_name -> google.protobuf.Timestamp
-	80,  // 58: nominal.plansolver.v1.SolverProblemSummary.horizon_end:type_name -> google.protobuf.Timestamp
-	42,  // 59: nominal.plansolver.v1.SolverProblemSummary.activities:type_name -> nominal.plansolver.v1.SolverActivityInput
-	43,  // 60: nominal.plansolver.v1.SolverProblemSummary.resources:type_name -> nominal.plansolver.v1.SolverResourceInput
-	46,  // 61: nominal.plansolver.v1.SolverProblemSummary.assets:type_name -> nominal.plansolver.v1.SolverAssetInput
-	48,  // 62: nominal.plansolver.v1.SolverProblemSummary.tiers:type_name -> nominal.plansolver.v1.SolverTierInput
-	41,  // 63: nominal.plansolver.v1.SolverProblemSummary.asset_pools:type_name -> nominal.plansolver.v1.SolverAssetPool
-	10,  // 64: nominal.plansolver.v1.SolverProblemSummary.timezone_source:type_name -> nominal.plansolver.v1.SolverTimezoneSource
-	40,  // 65: nominal.plansolver.v1.SolverProblemSummary.constraints:type_name -> nominal.plansolver.v1.SolverConstraintInput
-	39,  // 66: nominal.plansolver.v1.SolverProblemSummary.segments:type_name -> nominal.plansolver.v1.SolverSegmentInput
-	81,  // 67: nominal.plansolver.v1.SolverProblemSummary.time_granularity:type_name -> nominal.types.Duration
-	37,  // 68: nominal.plansolver.v1.SolverProblemSummary.pool_capacities:type_name -> nominal.plansolver.v1.SolverPoolCapacityInput
-	38,  // 69: nominal.plansolver.v1.SolverPoolCapacityInput.scopes:type_name -> nominal.plansolver.v1.SolverPoolCapacityScope
-	84,  // 70: nominal.plansolver.v1.SolverPoolCapacityScope.subject:type_name -> nominal.plan.v1.ConstraintSubject
-	80,  // 71: nominal.plansolver.v1.SolverSegmentInput.start:type_name -> google.protobuf.Timestamp
-	80,  // 72: nominal.plansolver.v1.SolverSegmentInput.end:type_name -> google.protobuf.Timestamp
-	45,  // 73: nominal.plansolver.v1.SolverAssetPool.excluded:type_name -> nominal.plansolver.v1.SolverExcludedAsset
-	12,  // 74: nominal.plansolver.v1.SolverActivityInput.duration_source:type_name -> nominal.plansolver.v1.SolverDurationSource
-	11,  // 75: nominal.plansolver.v1.SolverActivityInput.scope:type_name -> nominal.plansolver.v1.SolverActivityScope
-	81,  // 76: nominal.plansolver.v1.SolverActivityInput.duration:type_name -> nominal.types.Duration
-	13,  // 77: nominal.plansolver.v1.SolverResourceInput.resolution:type_name -> nominal.plansolver.v1.SolverResourceResolution
-	44,  // 78: nominal.plansolver.v1.SolverResourceInput.eligible:type_name -> nominal.plansolver.v1.SolverCandidateAsset
-	45,  // 79: nominal.plansolver.v1.SolverResourceInput.excluded:type_name -> nominal.plansolver.v1.SolverExcludedAsset
-	81,  // 80: nominal.plansolver.v1.SolverAssetInput.turnaround:type_name -> nominal.types.Duration
-	81,  // 81: nominal.plansolver.v1.SolverAssetInput.max_usage_per_day:type_name -> nominal.types.Duration
-	47,  // 82: nominal.plansolver.v1.SolverAssetInput.capacity_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
-	47,  // 83: nominal.plansolver.v1.SolverAssetInput.turnaround_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
-	47,  // 84: nominal.plansolver.v1.SolverAssetInput.max_usage_per_day_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
-	47,  // 85: nominal.plansolver.v1.SolverAssetInput.max_activities_per_day_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
-	14,  // 86: nominal.plansolver.v1.SolverAssetLimitSource.origin:type_name -> nominal.plansolver.v1.SolverAssetLimitOrigin
-	82,  // 87: nominal.plansolver.v1.SolverTierInput.priority:type_name -> nominal.types.Priority
-	52,  // 88: nominal.plansolver.v1.PlanSolution.placements:type_name -> nominal.plansolver.v1.SolvedPlacement
-	55,  // 89: nominal.plansolver.v1.PlanSolution.unplaced:type_name -> nominal.plansolver.v1.UnplacedActivity
-	58,  // 90: nominal.plansolver.v1.PlanSolution.assignments:type_name -> nominal.plansolver.v1.SolvedResourceAssignment
-	60,  // 91: nominal.plansolver.v1.PlanSolution.metrics:type_name -> nominal.plansolver.v1.SolutionMetrics
-	66,  // 92: nominal.plansolver.v1.PlanSolution.diff_from_canonical:type_name -> nominal.plansolver.v1.SolutionDiff
-	50,  // 93: nominal.plansolver.v1.PlanSolution.characterization:type_name -> nominal.plansolver.v1.SolutionCharacterization
-	51,  // 94: nominal.plansolver.v1.SolutionCharacterization.churn:type_name -> nominal.plansolver.v1.SolutionChurn
-	81,  // 95: nominal.plansolver.v1.SolutionCharacterization.makespan:type_name -> nominal.types.Duration
-	81,  // 96: nominal.plansolver.v1.SolutionCharacterization.total_start_offset:type_name -> nominal.types.Duration
-	81,  // 97: nominal.plansolver.v1.SolutionCharacterization.median_asset_usage:type_name -> nominal.types.Duration
-	81,  // 98: nominal.plansolver.v1.SolutionCharacterization.max_asset_usage:type_name -> nominal.types.Duration
-	81,  // 99: nominal.plansolver.v1.SolutionCharacterization.busiest_segment_usage:type_name -> nominal.types.Duration
-	81,  // 100: nominal.plansolver.v1.SolutionCharacterization.last_end_offset:type_name -> nominal.types.Duration
-	80,  // 101: nominal.plansolver.v1.SolvedPlacement.start:type_name -> google.protobuf.Timestamp
-	80,  // 102: nominal.plansolver.v1.SolvedPlacement.end:type_name -> google.protobuf.Timestamp
-	53,  // 103: nominal.plansolver.v1.SolvedPlacement.flexibility:type_name -> nominal.plansolver.v1.PlacementFlexibility
-	85,  // 104: nominal.plansolver.v1.SolvedPlacement.asset_assignments:type_name -> nominal.plan.v1.AssetAssignment
-	80,  // 105: nominal.plansolver.v1.PlacementFlexibility.earliest_start:type_name -> google.protobuf.Timestamp
-	80,  // 106: nominal.plansolver.v1.PlacementFlexibility.latest_start:type_name -> google.protobuf.Timestamp
-	54,  // 107: nominal.plansolver.v1.PlacementFlexibility.blocked_before:type_name -> nominal.plansolver.v1.BindingConstraint
-	54,  // 108: nominal.plansolver.v1.PlacementFlexibility.blocked_after:type_name -> nominal.plansolver.v1.BindingConstraint
-	81,  // 109: nominal.plansolver.v1.PlacementFlexibility.slack_before:type_name -> nominal.types.Duration
-	81,  // 110: nominal.plansolver.v1.PlacementFlexibility.slack_after:type_name -> nominal.types.Duration
-	86,  // 111: nominal.plansolver.v1.BindingConstraint.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
-	56,  // 112: nominal.plansolver.v1.UnplacedActivity.reasons:type_name -> nominal.plansolver.v1.UnplacedReason
-	57,  // 113: nominal.plansolver.v1.UnplacedActivity.cost_to_place:type_name -> nominal.plansolver.v1.TierDelta
-	86,  // 114: nominal.plansolver.v1.UnplacedReason.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
-	82,  // 115: nominal.plansolver.v1.TierDelta.priority:type_name -> nominal.types.Priority
-	87,  // 116: nominal.plansolver.v1.ProposedActivity.planned_duration:type_name -> nominal.plan.v1.MinuteDuration
-	65,  // 117: nominal.plansolver.v1.SolutionMetrics.asset_utilization:type_name -> nominal.plansolver.v1.AssetUtilization
-	80,  // 118: nominal.plansolver.v1.SolutionMetrics.first_start:type_name -> google.protobuf.Timestamp
-	80,  // 119: nominal.plansolver.v1.SolutionMetrics.last_end:type_name -> google.protobuf.Timestamp
-	62,  // 120: nominal.plansolver.v1.SolutionMetrics.segment_loads:type_name -> nominal.plansolver.v1.SegmentLoad
-	63,  // 121: nominal.plansolver.v1.SolutionMetrics.calendar_loads:type_name -> nominal.plansolver.v1.CalendarLoad
-	61,  // 122: nominal.plansolver.v1.SolutionMetrics.ranking:type_name -> nominal.plansolver.v1.TierRanking
-	64,  // 123: nominal.plansolver.v1.TierRanking.tiers:type_name -> nominal.plansolver.v1.TierCoverage
-	81,  // 124: nominal.plansolver.v1.SegmentLoad.scheduled_time:type_name -> nominal.types.Duration
-	80,  // 125: nominal.plansolver.v1.CalendarLoad.start:type_name -> google.protobuf.Timestamp
-	80,  // 126: nominal.plansolver.v1.CalendarLoad.end:type_name -> google.protobuf.Timestamp
-	81,  // 127: nominal.plansolver.v1.CalendarLoad.scheduled_time:type_name -> nominal.types.Duration
-	81,  // 128: nominal.plansolver.v1.CalendarLoad.available_time:type_name -> nominal.types.Duration
-	82,  // 129: nominal.plansolver.v1.TierCoverage.priority:type_name -> nominal.types.Priority
-	81,  // 130: nominal.plansolver.v1.AssetUtilization.scheduled_time:type_name -> nominal.types.Duration
-	67,  // 131: nominal.plansolver.v1.SolutionDiff.moved:type_name -> nominal.plansolver.v1.ActivityMove
-	68,  // 132: nominal.plansolver.v1.SolutionDiff.reassigned:type_name -> nominal.plansolver.v1.ResourceReassignment
-	80,  // 133: nominal.plansolver.v1.ActivityMove.from_start:type_name -> google.protobuf.Timestamp
-	80,  // 134: nominal.plansolver.v1.ActivityMove.to_start:type_name -> google.protobuf.Timestamp
-	15,  // 135: nominal.plansolver.v1.ActivityMove.kind:type_name -> nominal.plansolver.v1.MoveKind
-	81,  // 136: nominal.plansolver.v1.ActivityMove.shift:type_name -> nominal.types.Duration
-	70,  // 137: nominal.plansolver.v1.InfeasibilityExplanation.conflicts:type_name -> nominal.plansolver.v1.ConflictingConstraint
-	86,  // 138: nominal.plansolver.v1.ConflictingConstraint.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
-	72,  // 139: nominal.plansolver.v1.PlanInsights.critical_assets:type_name -> nominal.plansolver.v1.CriticalAsset
-	73,  // 140: nominal.plansolver.v1.PlanInsights.shadow_prices:type_name -> nominal.plansolver.v1.CapacityShadowPrice
-	74,  // 141: nominal.plansolver.v1.PlanInsights.relaxation_costs:type_name -> nominal.plansolver.v1.RelaxationCost
-	2,   // 142: nominal.plansolver.v1.PlanInsights.incomplete_analyses:type_name -> nominal.plansolver.v1.SolveInsight
-	57,  // 143: nominal.plansolver.v1.CriticalAsset.coverage_lost:type_name -> nominal.plansolver.v1.TierDelta
-	81,  // 144: nominal.plansolver.v1.CriticalAsset.scheduled_time:type_name -> nominal.types.Duration
-	57,  // 145: nominal.plansolver.v1.CapacityShadowPrice.coverage_gained:type_name -> nominal.plansolver.v1.TierDelta
-	57,  // 146: nominal.plansolver.v1.RelaxationCost.coverage_gained:type_name -> nominal.plansolver.v1.TierDelta
-	77,  // 147: nominal.plansolver.v1.SolveStats.passes:type_name -> nominal.plansolver.v1.SolvePass
-	76,  // 148: nominal.plansolver.v1.SolveStats.stages:type_name -> nominal.plansolver.v1.WideningStage
-	81,  // 149: nominal.plansolver.v1.SolveStats.wall_time:type_name -> nominal.types.Duration
-	81,  // 150: nominal.plansolver.v1.SolveStats.model_build_time:type_name -> nominal.types.Duration
-	81,  // 151: nominal.plansolver.v1.SolveStats.native_init_time:type_name -> nominal.types.Duration
-	81,  // 152: nominal.plansolver.v1.SolveStats.pass_wall_time:type_name -> nominal.types.Duration
-	81,  // 153: nominal.plansolver.v1.SolveStats.settled_after:type_name -> nominal.types.Duration
-	8,   // 154: nominal.plansolver.v1.WideningStage.status:type_name -> nominal.plansolver.v1.SolveStatus
-	81,  // 155: nominal.plansolver.v1.WideningStage.wall_time:type_name -> nominal.types.Duration
-	9,   // 156: nominal.plansolver.v1.SolvePass.status:type_name -> nominal.plansolver.v1.SolvePassStatus
-	81,  // 157: nominal.plansolver.v1.SolvePass.wall_time:type_name -> nominal.types.Duration
-	24,  // 158: nominal.plansolver.v1.PlanSolverService.SolvePlan:input_type -> nominal.plansolver.v1.SolvePlanRequest
-	16,  // 159: nominal.plansolver.v1.PlanSolverService.CreateSolveJob:input_type -> nominal.plansolver.v1.CreateSolveJobRequest
-	18,  // 160: nominal.plansolver.v1.PlanSolverService.GetSolveJob:input_type -> nominal.plansolver.v1.GetSolveJobRequest
-	20,  // 161: nominal.plansolver.v1.PlanSolverService.CancelSolveJob:input_type -> nominal.plansolver.v1.CancelSolveJobRequest
-	33,  // 162: nominal.plansolver.v1.PlanSolverService.SolvePlan:output_type -> nominal.plansolver.v1.SolvePlanResponse
-	17,  // 163: nominal.plansolver.v1.PlanSolverService.CreateSolveJob:output_type -> nominal.plansolver.v1.CreateSolveJobResponse
-	19,  // 164: nominal.plansolver.v1.PlanSolverService.GetSolveJob:output_type -> nominal.plansolver.v1.GetSolveJobResponse
-	21,  // 165: nominal.plansolver.v1.PlanSolverService.CancelSolveJob:output_type -> nominal.plansolver.v1.CancelSolveJobResponse
-	162, // [162:166] is the sub-list for method output_type
-	158, // [158:162] is the sub-list for method input_type
-	158, // [158:158] is the sub-list for extension type_name
-	158, // [158:158] is the sub-list for extension extendee
-	0,   // [0:158] is the sub-list for field type_name
+	89,  // 0: nominal.plansolver.v1.CreateSolveJobRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
+	29,  // 1: nominal.plansolver.v1.CreateSolveJobRequest.options:type_name -> nominal.plansolver.v1.SolveOptions
+	26,  // 2: nominal.plansolver.v1.CreateSolveJobResponse.job:type_name -> nominal.plansolver.v1.SolveJob
+	26,  // 3: nominal.plansolver.v1.GetSolveJobResponse.job:type_name -> nominal.plansolver.v1.SolveJob
+	26,  // 4: nominal.plansolver.v1.CancelSolveJobResponse.job:type_name -> nominal.plansolver.v1.SolveJob
+	62,  // 5: nominal.plansolver.v1.ApplySolutionRequest.placements:type_name -> nominal.plansolver.v1.SolvedPlacement
+	69,  // 6: nominal.plansolver.v1.ApplySolutionRequest.proposed_activities:type_name -> nominal.plansolver.v1.ProposedActivity
+	90,  // 7: nominal.plansolver.v1.ApplySolutionResponse.content:type_name -> nominal.plan.v1.PlanContent
+	0,   // 8: nominal.plansolver.v1.SolveJob.state:type_name -> nominal.plansolver.v1.SolveJobState
+	91,  // 9: nominal.plansolver.v1.SolveJob.solved_commit:type_name -> nominal.versioning.v1.Commit
+	92,  // 10: nominal.plansolver.v1.SolveJob.created_at:type_name -> google.protobuf.Timestamp
+	92,  // 11: nominal.plansolver.v1.SolveJob.started_at:type_name -> google.protobuf.Timestamp
+	92,  // 12: nominal.plansolver.v1.SolveJob.finished_at:type_name -> google.protobuf.Timestamp
+	27,  // 13: nominal.plansolver.v1.SolveJob.progress:type_name -> nominal.plansolver.v1.SolveJobProgress
+	41,  // 14: nominal.plansolver.v1.SolveJob.result:type_name -> nominal.plansolver.v1.SolvePlanResponse
+	43,  // 15: nominal.plansolver.v1.SolveJob.resolved_options:type_name -> nominal.plansolver.v1.ResolvedSolveOptions
+	1,   // 16: nominal.plansolver.v1.SolveJobProgress.phase:type_name -> nominal.plansolver.v1.SolvePhase
+	93,  // 17: nominal.plansolver.v1.SolveJobProgress.elapsed:type_name -> nominal.types.Duration
+	93,  // 18: nominal.plansolver.v1.SolveJobProgress.budget:type_name -> nominal.types.Duration
+	89,  // 19: nominal.plansolver.v1.SolvePlanRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
+	29,  // 20: nominal.plansolver.v1.SolvePlanRequest.options:type_name -> nominal.plansolver.v1.SolveOptions
+	7,   // 21: nominal.plansolver.v1.SolveOptions.coverage:type_name -> nominal.plansolver.v1.ObjectiveCoverage
+	6,   // 22: nominal.plansolver.v1.SolveOptions.mode:type_name -> nominal.plansolver.v1.SolveMode
+	5,   // 23: nominal.plansolver.v1.SolveOptions.problem_detail:type_name -> nominal.plansolver.v1.ProblemDetail
+	37,  // 24: nominal.plansolver.v1.SolveOptions.stability_reference:type_name -> nominal.plansolver.v1.StabilityReference
+	39,  // 25: nominal.plansolver.v1.SolveOptions.weights:type_name -> nominal.plansolver.v1.ObjectiveWeights
+	36,  // 26: nominal.plansolver.v1.SolveOptions.schedule_shape:type_name -> nominal.plansolver.v1.ScheduleShape
+	34,  // 27: nominal.plansolver.v1.SolveOptions.scope:type_name -> nominal.plansolver.v1.SolveScope
+	93,  // 28: nominal.plansolver.v1.SolveOptions.time_limit:type_name -> nominal.types.Duration
+	93,  // 29: nominal.plansolver.v1.SolveOptions.time_granularity:type_name -> nominal.types.Duration
+	3,   // 30: nominal.plansolver.v1.SolveOptions.insights:type_name -> nominal.plansolver.v1.SolveInsight
+	30,  // 31: nominal.plansolver.v1.SolveOptions.alternative_selection:type_name -> nominal.plansolver.v1.AlternativeSelection
+	31,  // 32: nominal.plansolver.v1.AlternativeSelection.nearest:type_name -> nominal.plansolver.v1.NearestAlternatives
+	32,  // 33: nominal.plansolver.v1.AlternativeSelection.per_axis:type_name -> nominal.plansolver.v1.PerAxisAlternatives
+	33,  // 34: nominal.plansolver.v1.AlternativeSelection.by_shape:type_name -> nominal.plansolver.v1.ByShapeAlternatives
+	36,  // 35: nominal.plansolver.v1.ByShapeAlternatives.shapes:type_name -> nominal.plansolver.v1.ScheduleShape
+	35,  // 36: nominal.plansolver.v1.SolveScope.widening:type_name -> nominal.plansolver.v1.SegmentWidening
+	4,   // 37: nominal.plansolver.v1.SolveScope.mode:type_name -> nominal.plansolver.v1.SolveScopeMode
+	94,  // 38: nominal.plansolver.v1.SolveScope.windows:type_name -> nominal.plan.v1.TimeRange
+	38,  // 39: nominal.plansolver.v1.StabilityReference.placements:type_name -> nominal.plansolver.v1.ReferencePlacement
+	92,  // 40: nominal.plansolver.v1.ReferencePlacement.start:type_name -> google.protobuf.Timestamp
+	40,  // 41: nominal.plansolver.v1.ObjectiveWeights.tiers:type_name -> nominal.plansolver.v1.TierWeight
+	95,  // 42: nominal.plansolver.v1.TierWeight.priority:type_name -> nominal.types.Priority
+	91,  // 43: nominal.plansolver.v1.SolvePlanResponse.solved_commit:type_name -> nominal.versioning.v1.Commit
+	10,  // 44: nominal.plansolver.v1.SolvePlanResponse.status:type_name -> nominal.plansolver.v1.SolveStatus
+	45,  // 45: nominal.plansolver.v1.SolvePlanResponse.problem:type_name -> nominal.plansolver.v1.SolverProblemSummary
+	96,  // 46: nominal.plansolver.v1.SolvePlanResponse.findings:type_name -> nominal.plan.v1.PlanViolation
+	58,  // 47: nominal.plansolver.v1.SolvePlanResponse.solutions:type_name -> nominal.plansolver.v1.PlanSolution
+	69,  // 48: nominal.plansolver.v1.SolvePlanResponse.proposed_activities:type_name -> nominal.plansolver.v1.ProposedActivity
+	80,  // 49: nominal.plansolver.v1.SolvePlanResponse.infeasibility:type_name -> nominal.plansolver.v1.InfeasibilityExplanation
+	86,  // 50: nominal.plansolver.v1.SolvePlanResponse.stats:type_name -> nominal.plansolver.v1.SolveStats
+	43,  // 51: nominal.plansolver.v1.SolvePlanResponse.resolved_options:type_name -> nominal.plansolver.v1.ResolvedSolveOptions
+	82,  // 52: nominal.plansolver.v1.SolvePlanResponse.insights:type_name -> nominal.plansolver.v1.PlanInsights
+	9,   // 53: nominal.plansolver.v1.SolvePlanResponse.stop_reason:type_name -> nominal.plansolver.v1.SolveStopReason
+	42,  // 54: nominal.plansolver.v1.SolvePlanResponse.alternative_attempts:type_name -> nominal.plansolver.v1.AlternativeAttempt
+	2,   // 55: nominal.plansolver.v1.AlternativeAttempt.axis:type_name -> nominal.plansolver.v1.ShapeAxis
+	8,   // 56: nominal.plansolver.v1.AlternativeAttempt.outcome:type_name -> nominal.plansolver.v1.AlternativeOutcome
+	7,   // 57: nominal.plansolver.v1.ResolvedSolveOptions.coverage:type_name -> nominal.plansolver.v1.ObjectiveCoverage
+	6,   // 58: nominal.plansolver.v1.ResolvedSolveOptions.mode:type_name -> nominal.plansolver.v1.SolveMode
+	5,   // 59: nominal.plansolver.v1.ResolvedSolveOptions.problem_detail:type_name -> nominal.plansolver.v1.ProblemDetail
+	39,  // 60: nominal.plansolver.v1.ResolvedSolveOptions.weights:type_name -> nominal.plansolver.v1.ObjectiveWeights
+	36,  // 61: nominal.plansolver.v1.ResolvedSolveOptions.schedule_shape:type_name -> nominal.plansolver.v1.ScheduleShape
+	44,  // 62: nominal.plansolver.v1.ResolvedSolveOptions.scope:type_name -> nominal.plansolver.v1.ResolvedSolveScope
+	93,  // 63: nominal.plansolver.v1.ResolvedSolveOptions.time_limit:type_name -> nominal.types.Duration
+	93,  // 64: nominal.plansolver.v1.ResolvedSolveOptions.requested_time_limit:type_name -> nominal.types.Duration
+	93,  // 65: nominal.plansolver.v1.ResolvedSolveOptions.time_granularity:type_name -> nominal.types.Duration
+	3,   // 66: nominal.plansolver.v1.ResolvedSolveOptions.insights:type_name -> nominal.plansolver.v1.SolveInsight
+	30,  // 67: nominal.plansolver.v1.ResolvedSolveOptions.alternative_selection:type_name -> nominal.plansolver.v1.AlternativeSelection
+	35,  // 68: nominal.plansolver.v1.ResolvedSolveScope.widening:type_name -> nominal.plansolver.v1.SegmentWidening
+	4,   // 69: nominal.plansolver.v1.ResolvedSolveScope.mode:type_name -> nominal.plansolver.v1.SolveScopeMode
+	94,  // 70: nominal.plansolver.v1.ResolvedSolveScope.windows:type_name -> nominal.plan.v1.TimeRange
+	92,  // 71: nominal.plansolver.v1.SolverProblemSummary.horizon_start:type_name -> google.protobuf.Timestamp
+	92,  // 72: nominal.plansolver.v1.SolverProblemSummary.horizon_end:type_name -> google.protobuf.Timestamp
+	51,  // 73: nominal.plansolver.v1.SolverProblemSummary.activities:type_name -> nominal.plansolver.v1.SolverActivityInput
+	52,  // 74: nominal.plansolver.v1.SolverProblemSummary.resources:type_name -> nominal.plansolver.v1.SolverResourceInput
+	55,  // 75: nominal.plansolver.v1.SolverProblemSummary.assets:type_name -> nominal.plansolver.v1.SolverAssetInput
+	57,  // 76: nominal.plansolver.v1.SolverProblemSummary.tiers:type_name -> nominal.plansolver.v1.SolverTierInput
+	50,  // 77: nominal.plansolver.v1.SolverProblemSummary.asset_pools:type_name -> nominal.plansolver.v1.SolverAssetPool
+	12,  // 78: nominal.plansolver.v1.SolverProblemSummary.timezone_source:type_name -> nominal.plansolver.v1.SolverTimezoneSource
+	49,  // 79: nominal.plansolver.v1.SolverProblemSummary.constraints:type_name -> nominal.plansolver.v1.SolverConstraintInput
+	48,  // 80: nominal.plansolver.v1.SolverProblemSummary.segments:type_name -> nominal.plansolver.v1.SolverSegmentInput
+	93,  // 81: nominal.plansolver.v1.SolverProblemSummary.time_granularity:type_name -> nominal.types.Duration
+	46,  // 82: nominal.plansolver.v1.SolverProblemSummary.pool_capacities:type_name -> nominal.plansolver.v1.SolverPoolCapacityInput
+	47,  // 83: nominal.plansolver.v1.SolverPoolCapacityInput.scopes:type_name -> nominal.plansolver.v1.SolverPoolCapacityScope
+	97,  // 84: nominal.plansolver.v1.SolverPoolCapacityScope.subject:type_name -> nominal.plan.v1.ConstraintSubject
+	92,  // 85: nominal.plansolver.v1.SolverSegmentInput.start:type_name -> google.protobuf.Timestamp
+	92,  // 86: nominal.plansolver.v1.SolverSegmentInput.end:type_name -> google.protobuf.Timestamp
+	54,  // 87: nominal.plansolver.v1.SolverAssetPool.excluded:type_name -> nominal.plansolver.v1.SolverExcludedAsset
+	14,  // 88: nominal.plansolver.v1.SolverActivityInput.duration_source:type_name -> nominal.plansolver.v1.SolverDurationSource
+	13,  // 89: nominal.plansolver.v1.SolverActivityInput.scope:type_name -> nominal.plansolver.v1.SolverActivityScope
+	93,  // 90: nominal.plansolver.v1.SolverActivityInput.duration:type_name -> nominal.types.Duration
+	15,  // 91: nominal.plansolver.v1.SolverResourceInput.resolution:type_name -> nominal.plansolver.v1.SolverResourceResolution
+	53,  // 92: nominal.plansolver.v1.SolverResourceInput.eligible:type_name -> nominal.plansolver.v1.SolverCandidateAsset
+	54,  // 93: nominal.plansolver.v1.SolverResourceInput.excluded:type_name -> nominal.plansolver.v1.SolverExcludedAsset
+	93,  // 94: nominal.plansolver.v1.SolverAssetInput.turnaround:type_name -> nominal.types.Duration
+	93,  // 95: nominal.plansolver.v1.SolverAssetInput.max_usage_per_day:type_name -> nominal.types.Duration
+	56,  // 96: nominal.plansolver.v1.SolverAssetInput.capacity_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
+	56,  // 97: nominal.plansolver.v1.SolverAssetInput.turnaround_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
+	56,  // 98: nominal.plansolver.v1.SolverAssetInput.max_usage_per_day_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
+	56,  // 99: nominal.plansolver.v1.SolverAssetInput.max_activities_per_day_source:type_name -> nominal.plansolver.v1.SolverAssetLimitSource
+	16,  // 100: nominal.plansolver.v1.SolverAssetLimitSource.origin:type_name -> nominal.plansolver.v1.SolverAssetLimitOrigin
+	95,  // 101: nominal.plansolver.v1.SolverTierInput.priority:type_name -> nominal.types.Priority
+	62,  // 102: nominal.plansolver.v1.PlanSolution.placements:type_name -> nominal.plansolver.v1.SolvedPlacement
+	65,  // 103: nominal.plansolver.v1.PlanSolution.unplaced:type_name -> nominal.plansolver.v1.UnplacedActivity
+	68,  // 104: nominal.plansolver.v1.PlanSolution.assignments:type_name -> nominal.plansolver.v1.SolvedResourceAssignment
+	70,  // 105: nominal.plansolver.v1.PlanSolution.metrics:type_name -> nominal.plansolver.v1.SolutionMetrics
+	77,  // 106: nominal.plansolver.v1.PlanSolution.diff_from_canonical:type_name -> nominal.plansolver.v1.SolutionDiff
+	59,  // 107: nominal.plansolver.v1.PlanSolution.characterization:type_name -> nominal.plansolver.v1.SolutionCharacterization
+	61,  // 108: nominal.plansolver.v1.SolutionCharacterization.churn:type_name -> nominal.plansolver.v1.SolutionChurn
+	93,  // 109: nominal.plansolver.v1.SolutionCharacterization.makespan:type_name -> nominal.types.Duration
+	93,  // 110: nominal.plansolver.v1.SolutionCharacterization.total_start_offset:type_name -> nominal.types.Duration
+	93,  // 111: nominal.plansolver.v1.SolutionCharacterization.median_asset_usage:type_name -> nominal.types.Duration
+	93,  // 112: nominal.plansolver.v1.SolutionCharacterization.max_asset_usage:type_name -> nominal.types.Duration
+	93,  // 113: nominal.plansolver.v1.SolutionCharacterization.busiest_segment_usage:type_name -> nominal.types.Duration
+	93,  // 114: nominal.plansolver.v1.SolutionCharacterization.last_end_offset:type_name -> nominal.types.Duration
+	60,  // 115: nominal.plansolver.v1.SolutionCharacterization.shape_values:type_name -> nominal.plansolver.v1.ShapeValues
+	92,  // 116: nominal.plansolver.v1.SolvedPlacement.start:type_name -> google.protobuf.Timestamp
+	92,  // 117: nominal.plansolver.v1.SolvedPlacement.end:type_name -> google.protobuf.Timestamp
+	63,  // 118: nominal.plansolver.v1.SolvedPlacement.flexibility:type_name -> nominal.plansolver.v1.PlacementFlexibility
+	98,  // 119: nominal.plansolver.v1.SolvedPlacement.asset_assignments:type_name -> nominal.plan.v1.AssetAssignment
+	92,  // 120: nominal.plansolver.v1.PlacementFlexibility.earliest_start:type_name -> google.protobuf.Timestamp
+	92,  // 121: nominal.plansolver.v1.PlacementFlexibility.latest_start:type_name -> google.protobuf.Timestamp
+	64,  // 122: nominal.plansolver.v1.PlacementFlexibility.blocked_before:type_name -> nominal.plansolver.v1.BindingConstraint
+	64,  // 123: nominal.plansolver.v1.PlacementFlexibility.blocked_after:type_name -> nominal.plansolver.v1.BindingConstraint
+	93,  // 124: nominal.plansolver.v1.PlacementFlexibility.slack_before:type_name -> nominal.types.Duration
+	93,  // 125: nominal.plansolver.v1.PlacementFlexibility.slack_after:type_name -> nominal.types.Duration
+	99,  // 126: nominal.plansolver.v1.BindingConstraint.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
+	66,  // 127: nominal.plansolver.v1.UnplacedActivity.reasons:type_name -> nominal.plansolver.v1.UnplacedReason
+	67,  // 128: nominal.plansolver.v1.UnplacedActivity.cost_to_place:type_name -> nominal.plansolver.v1.TierDelta
+	99,  // 129: nominal.plansolver.v1.UnplacedReason.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
+	95,  // 130: nominal.plansolver.v1.TierDelta.priority:type_name -> nominal.types.Priority
+	100, // 131: nominal.plansolver.v1.ProposedActivity.planned_duration:type_name -> nominal.plan.v1.MinuteDuration
+	71,  // 132: nominal.plansolver.v1.SolutionMetrics.scope:type_name -> nominal.plansolver.v1.ScopeMetrics
+	76,  // 133: nominal.plansolver.v1.SolutionMetrics.asset_utilization:type_name -> nominal.plansolver.v1.AssetUtilization
+	92,  // 134: nominal.plansolver.v1.SolutionMetrics.first_start:type_name -> google.protobuf.Timestamp
+	92,  // 135: nominal.plansolver.v1.SolutionMetrics.last_end:type_name -> google.protobuf.Timestamp
+	73,  // 136: nominal.plansolver.v1.SolutionMetrics.segment_loads:type_name -> nominal.plansolver.v1.SegmentLoad
+	74,  // 137: nominal.plansolver.v1.SolutionMetrics.calendar_loads:type_name -> nominal.plansolver.v1.CalendarLoad
+	72,  // 138: nominal.plansolver.v1.SolutionMetrics.ranking:type_name -> nominal.plansolver.v1.TierRanking
+	72,  // 139: nominal.plansolver.v1.ScopeMetrics.ranking:type_name -> nominal.plansolver.v1.TierRanking
+	75,  // 140: nominal.plansolver.v1.TierRanking.tiers:type_name -> nominal.plansolver.v1.TierCoverage
+	93,  // 141: nominal.plansolver.v1.SegmentLoad.scheduled_time:type_name -> nominal.types.Duration
+	92,  // 142: nominal.plansolver.v1.CalendarLoad.start:type_name -> google.protobuf.Timestamp
+	92,  // 143: nominal.plansolver.v1.CalendarLoad.end:type_name -> google.protobuf.Timestamp
+	93,  // 144: nominal.plansolver.v1.CalendarLoad.scheduled_time:type_name -> nominal.types.Duration
+	93,  // 145: nominal.plansolver.v1.CalendarLoad.available_time:type_name -> nominal.types.Duration
+	95,  // 146: nominal.plansolver.v1.TierCoverage.priority:type_name -> nominal.types.Priority
+	93,  // 147: nominal.plansolver.v1.AssetUtilization.scheduled_time:type_name -> nominal.types.Duration
+	78,  // 148: nominal.plansolver.v1.SolutionDiff.moved:type_name -> nominal.plansolver.v1.ActivityMove
+	79,  // 149: nominal.plansolver.v1.SolutionDiff.reassigned:type_name -> nominal.plansolver.v1.ResourceReassignment
+	92,  // 150: nominal.plansolver.v1.ActivityMove.from_start:type_name -> google.protobuf.Timestamp
+	92,  // 151: nominal.plansolver.v1.ActivityMove.to_start:type_name -> google.protobuf.Timestamp
+	17,  // 152: nominal.plansolver.v1.ActivityMove.kind:type_name -> nominal.plansolver.v1.MoveKind
+	93,  // 153: nominal.plansolver.v1.ActivityMove.shift:type_name -> nominal.types.Duration
+	81,  // 154: nominal.plansolver.v1.InfeasibilityExplanation.conflicts:type_name -> nominal.plansolver.v1.ConflictingConstraint
+	99,  // 155: nominal.plansolver.v1.ConflictingConstraint.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
+	83,  // 156: nominal.plansolver.v1.PlanInsights.critical_assets:type_name -> nominal.plansolver.v1.CriticalAsset
+	84,  // 157: nominal.plansolver.v1.PlanInsights.shadow_prices:type_name -> nominal.plansolver.v1.CapacityShadowPrice
+	85,  // 158: nominal.plansolver.v1.PlanInsights.relaxation_costs:type_name -> nominal.plansolver.v1.RelaxationCost
+	3,   // 159: nominal.plansolver.v1.PlanInsights.incomplete_analyses:type_name -> nominal.plansolver.v1.SolveInsight
+	67,  // 160: nominal.plansolver.v1.CriticalAsset.coverage_lost:type_name -> nominal.plansolver.v1.TierDelta
+	93,  // 161: nominal.plansolver.v1.CriticalAsset.scheduled_time:type_name -> nominal.types.Duration
+	67,  // 162: nominal.plansolver.v1.CapacityShadowPrice.coverage_gained:type_name -> nominal.plansolver.v1.TierDelta
+	67,  // 163: nominal.plansolver.v1.RelaxationCost.coverage_gained:type_name -> nominal.plansolver.v1.TierDelta
+	88,  // 164: nominal.plansolver.v1.SolveStats.passes:type_name -> nominal.plansolver.v1.SolvePass
+	87,  // 165: nominal.plansolver.v1.SolveStats.stages:type_name -> nominal.plansolver.v1.WideningStage
+	93,  // 166: nominal.plansolver.v1.SolveStats.wall_time:type_name -> nominal.types.Duration
+	93,  // 167: nominal.plansolver.v1.SolveStats.model_build_time:type_name -> nominal.types.Duration
+	93,  // 168: nominal.plansolver.v1.SolveStats.native_init_time:type_name -> nominal.types.Duration
+	93,  // 169: nominal.plansolver.v1.SolveStats.pass_wall_time:type_name -> nominal.types.Duration
+	93,  // 170: nominal.plansolver.v1.SolveStats.settled_after:type_name -> nominal.types.Duration
+	10,  // 171: nominal.plansolver.v1.WideningStage.status:type_name -> nominal.plansolver.v1.SolveStatus
+	93,  // 172: nominal.plansolver.v1.WideningStage.wall_time:type_name -> nominal.types.Duration
+	11,  // 173: nominal.plansolver.v1.SolvePass.status:type_name -> nominal.plansolver.v1.SolvePassStatus
+	93,  // 174: nominal.plansolver.v1.SolvePass.wall_time:type_name -> nominal.types.Duration
+	28,  // 175: nominal.plansolver.v1.PlanSolverService.SolvePlan:input_type -> nominal.plansolver.v1.SolvePlanRequest
+	18,  // 176: nominal.plansolver.v1.PlanSolverService.CreateSolveJob:input_type -> nominal.plansolver.v1.CreateSolveJobRequest
+	20,  // 177: nominal.plansolver.v1.PlanSolverService.GetSolveJob:input_type -> nominal.plansolver.v1.GetSolveJobRequest
+	22,  // 178: nominal.plansolver.v1.PlanSolverService.CancelSolveJob:input_type -> nominal.plansolver.v1.CancelSolveJobRequest
+	24,  // 179: nominal.plansolver.v1.PlanSolverService.ApplySolution:input_type -> nominal.plansolver.v1.ApplySolutionRequest
+	41,  // 180: nominal.plansolver.v1.PlanSolverService.SolvePlan:output_type -> nominal.plansolver.v1.SolvePlanResponse
+	19,  // 181: nominal.plansolver.v1.PlanSolverService.CreateSolveJob:output_type -> nominal.plansolver.v1.CreateSolveJobResponse
+	21,  // 182: nominal.plansolver.v1.PlanSolverService.GetSolveJob:output_type -> nominal.plansolver.v1.GetSolveJobResponse
+	23,  // 183: nominal.plansolver.v1.PlanSolverService.CancelSolveJob:output_type -> nominal.plansolver.v1.CancelSolveJobResponse
+	25,  // 184: nominal.plansolver.v1.PlanSolverService.ApplySolution:output_type -> nominal.plansolver.v1.ApplySolutionResponse
+	180, // [180:185] is the sub-list for method output_type
+	175, // [175:180] is the sub-list for method input_type
+	175, // [175:175] is the sub-list for extension type_name
+	175, // [175:175] is the sub-list for extension extendee
+	0,   // [0:175] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_plansolver_v1_solver_proto_init() }
@@ -7651,28 +8733,38 @@ func file_nominal_protos_plansolver_v1_solver_proto_init() {
 	if File_nominal_protos_plansolver_v1_solver_proto != nil {
 		return
 	}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[6].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[9].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[15].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[18].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[20].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[26].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[8].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[11].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[12].OneofWrappers = []any{
+		(*AlternativeSelection_Nearest)(nil),
+		(*AlternativeSelection_PerAxis)(nil),
+		(*AlternativeSelection_ByShape)(nil),
+	}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[21].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[24].OneofWrappers = []any{
+		(*AlternativeAttempt_Axis)(nil),
+		(*AlternativeAttempt_ShapeIndex)(nil),
+	}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[25].OneofWrappers = []any{}
 	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[27].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[30].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[31].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[36].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[33].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[34].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[37].OneofWrappers = []any{}
 	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[38].OneofWrappers = []any{}
 	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[42].OneofWrappers = []any{}
 	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[44].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[51].OneofWrappers = []any{}
-	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[61].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[46].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[50].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[52].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[60].OneofWrappers = []any{}
+	file_nominal_protos_plansolver_v1_solver_proto_msgTypes[70].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_plansolver_v1_solver_proto_rawDesc), len(file_nominal_protos_plansolver_v1_solver_proto_rawDesc)),
-			NumEnums:      16,
-			NumMessages:   62,
+			NumEnums:      18,
+			NumMessages:   71,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

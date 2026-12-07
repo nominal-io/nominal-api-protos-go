@@ -393,6 +393,13 @@ const (
 	SortField_START_TIME             SortField = 4
 	SortField_END_TIME               SortField = 5
 	SortField_PENDING_CHECK_ALERTS   SortField = 6
+	// Orders the runs the query matches, best first whatever is_descending says, by how well the run title matches the
+	// query's search_text and exact_match text: the same title ignoring case and punctuation first, then a title whose
+	// words start with the text's words in order, then a title with every word of the text as a whole word, then a title
+	// holding every word, then title and description together holding every word, each ordered by trigram similarity. It
+	// does not change which runs match. Ties order by START_TIME descending.
+	// Without text in the query, orders like START_TIME.
+	SortField_RELEVANCE SortField = 7
 )
 
 // Enum value maps for SortField.
@@ -405,6 +412,7 @@ var (
 		4: "START_TIME",
 		5: "END_TIME",
 		6: "PENDING_CHECK_ALERTS",
+		7: "RELEVANCE",
 	}
 	SortField_value = map[string]int32{
 		"SORT_FIELD_UNSPECIFIED": 0,
@@ -414,6 +422,7 @@ var (
 		"START_TIME":             4,
 		"END_TIME":               5,
 		"PENDING_CHECK_ALERTS":   6,
+		"RELEVANCE":              7,
 	}
 )
 
@@ -452,15 +461,20 @@ type RunError int32
 
 const (
 	RunError_RUN_ERROR_INVALID_REQUEST RunError = 0
+	// A lock status change names runs without an end time, which have no bounds to exempt from retention. Metadata:
+	// runRids.
+	RunError_RUN_ERROR_RUNS_WITHOUT_END_TIME RunError = 1
 )
 
 // Enum value maps for RunError.
 var (
 	RunError_name = map[int32]string{
 		0: "RUN_ERROR_INVALID_REQUEST",
+		1: "RUN_ERROR_RUNS_WITHOUT_END_TIME",
 	}
 	RunError_value = map[string]int32{
-		"RUN_ERROR_INVALID_REQUEST": 0,
+		"RUN_ERROR_INVALID_REQUEST":       0,
+		"RUN_ERROR_RUNS_WITHOUT_END_TIME": 1,
 	}
 )
 
@@ -4794,8 +4808,9 @@ type BatchEditRunMetadataResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// RIDs for runs that were modified by the batch edit.
 	ModifiedRunRids []string `protobuf:"bytes,1,rep,name=modified_run_rids,json=modifiedRunRids,proto3" json:"modified_run_rids,omitempty"`
-	// RIDs for runs that matched the source filter but already had the target property key and were skipped
-	// (SkipOnConflict behavior). Empty for operations without conflict semantics or when using OverwriteOnConflict.
+	// RIDs for runs the caller can edit that matched the source filter but were skipped because they already had the
+	// target property key or more than one source key (SkipOnConflict). Empty for operations without conflict semantics
+	// or with OverwriteOnConflict.
 	ConflictingRunRids []string `protobuf:"bytes,2,rep,name=conflicting_run_rids,json=conflictingRunRids,proto3" json:"conflicting_run_rids,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -6066,7 +6081,8 @@ func (x *SearchRunsWithDataReviewSummaryResponse) GetNextPageToken() string {
 type ArchiveRunRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Rid   string                 `protobuf:"bytes,1,opt,name=rid,proto3" json:"rid,omitempty"`
-	// If true, all workbooks linked to the run are archived as well. Defaults to false.
+	// If true, the workbooks linked to the run are archived as well, except drafts, workbooks the caller cannot edit, and
+	// workbooks outside the workspaces the caller can view. Defaults to false.
 	IncludeLinkedWorkbooks *bool `protobuf:"varint,2,opt,name=include_linked_workbooks,json=includeLinkedWorkbooks,proto3,oneof" json:"include_linked_workbooks,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -6156,7 +6172,8 @@ func (*ArchiveRunResponse) Descriptor() ([]byte, []int) {
 type UnarchiveRunRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Rid   string                 `protobuf:"bytes,1,opt,name=rid,proto3" json:"rid,omitempty"`
-	// If true, all auto-archived workbooks linked to the run are unarchived as well. Defaults to false.
+	// If true, the auto-archived workbooks linked to the run are unarchived as well, except drafts, workbooks the caller
+	// cannot edit, and workbooks outside the workspaces the caller can view. Defaults to false.
 	IncludeLinkedWorkbooks *bool `protobuf:"varint,2,opt,name=include_linked_workbooks,json=includeLinkedWorkbooks,proto3,oneof" json:"include_linked_workbooks,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -6246,7 +6263,8 @@ func (*UnarchiveRunResponse) Descriptor() ([]byte, []int) {
 type ArchiveRunsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Rids  []string               `protobuf:"bytes,1,rep,name=rids,proto3" json:"rids,omitempty"`
-	// If true, all workbooks linked to the runs are archived as well. Defaults to false.
+	// If true, the workbooks linked to the runs are archived as well, except drafts, workbooks the caller cannot edit,
+	// and workbooks outside the workspaces the caller can view. Defaults to false.
 	IncludeLinkedWorkbooks *bool `protobuf:"varint,2,opt,name=include_linked_workbooks,json=includeLinkedWorkbooks,proto3,oneof" json:"include_linked_workbooks,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -6335,7 +6353,8 @@ func (*ArchiveRunsResponse) Descriptor() ([]byte, []int) {
 type UnarchiveRunsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Rids  []string               `protobuf:"bytes,1,rep,name=rids,proto3" json:"rids,omitempty"`
-	// If true, all auto-archived workbooks linked to the runs are unarchived as well. Defaults to false.
+	// If true, the auto-archived workbooks linked to the runs are unarchived as well, except drafts, workbooks the
+	// caller cannot edit, and workbooks outside the workspaces the caller can view. Defaults to false.
 	IncludeLinkedWorkbooks *bool `protobuf:"varint,2,opt,name=include_linked_workbooks,json=includeLinkedWorkbooks,proto3,oneof" json:"include_linked_workbooks,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -6693,6 +6712,94 @@ func (x *UpdateLockStatusResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use UpdateLockStatusResponse.ProtoReflect.Descriptor instead.
 func (*UpdateLockStatusResponse) Descriptor() ([]byte, []int) {
 	return file_nominal_protos_run_v1_run_service_proto_rawDescGZIP(), []int{95}
+}
+
+type BatchUpdateLockStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rids          []string               `protobuf:"bytes,1,rep,name=rids,proto3" json:"rids,omitempty"`
+	LockStatus    LockStatus             `protobuf:"varint,2,opt,name=lock_status,json=lockStatus,proto3,enum=nominal.run.v1.LockStatus" json:"lock_status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchUpdateLockStatusRequest) Reset() {
+	*x = BatchUpdateLockStatusRequest{}
+	mi := &file_nominal_protos_run_v1_run_service_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchUpdateLockStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchUpdateLockStatusRequest) ProtoMessage() {}
+
+func (x *BatchUpdateLockStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_run_v1_run_service_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchUpdateLockStatusRequest.ProtoReflect.Descriptor instead.
+func (*BatchUpdateLockStatusRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_run_v1_run_service_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *BatchUpdateLockStatusRequest) GetRids() []string {
+	if x != nil {
+		return x.Rids
+	}
+	return nil
+}
+
+func (x *BatchUpdateLockStatusRequest) GetLockStatus() LockStatus {
+	if x != nil {
+		return x.LockStatus
+	}
+	return LockStatus_LOCK_STATUS_UNSPECIFIED
+}
+
+type BatchUpdateLockStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BatchUpdateLockStatusResponse) Reset() {
+	*x = BatchUpdateLockStatusResponse{}
+	mi := &file_nominal_protos_run_v1_run_service_proto_msgTypes[97]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchUpdateLockStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchUpdateLockStatusResponse) ProtoMessage() {}
+
+func (x *BatchUpdateLockStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_run_v1_run_service_proto_msgTypes[97]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchUpdateLockStatusResponse.ProtoReflect.Descriptor instead.
+func (*BatchUpdateLockStatusResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_run_v1_run_service_proto_rawDescGZIP(), []int{97}
 }
 
 var File_nominal_protos_run_v1_run_service_proto protoreflect.FileDescriptor
@@ -7312,7 +7419,14 @@ const file_nominal_protos_run_v1_run_service_proto_rawDesc = "" +
 	"\x1fio.nominal.scout.run.api.RunRidR\x03rid\x12E\n" +
 	"\vlock_status\x18\x02 \x01(\x0e2\x1a.nominal.run.v1.LockStatusB\b\xbaH\x05\x82\x01\x02\x10\x01R\n" +
 	"lockStatus\"\x1a\n" +
-	"\x18UpdateLockStatusResponse*s\n" +
+	"\x18UpdateLockStatusResponse\"\xae\x01\n" +
+	"\x1cBatchUpdateLockStatusRequest\x12E\n" +
+	"\x04rids\x18\x01 \x03(\tB1\xbaH\t\x92\x01\x06\b\x01\x10d\x18\x01\x9a\xb2\x1a!\n" +
+	"\x1fio.nominal.scout.run.api.RunRidR\x04rids\x12G\n" +
+	"\vlock_status\x18\x02 \x01(\x0e2\x1a.nominal.run.v1.LockStatusB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\n" +
+	"lockStatus\"\x1f\n" +
+	"\x1dBatchUpdateLockStatusResponse*s\n" +
 	"\x0eDataSourceType\x12 \n" +
 	"\x1cDATA_SOURCE_TYPE_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aDATASET\x10\x01\x12\x0e\n" +
@@ -7355,7 +7469,7 @@ const file_nominal_protos_run_v1_run_service_proto_rawDesc = "" +
 	"\tLAST_WEEK\x10\x03\x12\x0e\n" +
 	"\n" +
 	"LAST_MONTH\x10\x04\x12\r\n" +
-	"\tLAST_YEAR\x10\x05*\x81\x01\n" +
+	"\tLAST_YEAR\x10\x05*\x90\x01\n" +
 	"\tSortField\x12\x1a\n" +
 	"\x16SORT_FIELD_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04NAME\x10\x01\x12\x06\n" +
@@ -7365,10 +7479,13 @@ const file_nominal_protos_run_v1_run_service_proto_rawDesc = "" +
 	"\n" +
 	"START_TIME\x10\x04\x12\f\n" +
 	"\bEND_TIME\x10\x05\x12\x18\n" +
-	"\x14PENDING_CHECK_ALERTS\x10\x06*T\n" +
+	"\x14PENDING_CHECK_ALERTS\x10\x06\x12\r\n" +
+	"\tRELEVANCE\x10\a*\xa8\x01\n" +
 	"\bRunError\x12H\n" +
 	"\x19RUN_ERROR_INVALID_REQUEST\x10\x00\x1a)\xb2\xb2\x1a%\n" +
-	"\x10INVALID_ARGUMENT\x12\x11InvalidRunRequest2\xc7\x1e\n" +
+	"\x10INVALID_ARGUMENT\x12\x11InvalidRunRequest\x12R\n" +
+	"\x1fRUN_ERROR_RUNS_WITHOUT_END_TIME\x10\x01\x1a-\xb2\xb2\x1a)\n" +
+	"\x13FAILED_PRECONDITION\x12\x12RunsWithoutEndTime2\xf4\x1f\n" +
 	"\n" +
 	"RunService\x12\x87\x01\n" +
 	"\tCreateRun\x12 .nominal.run.v1.CreateRunRequest\x1a!.nominal.run.v1.CreateRunResponse\"5\xba\xb2\x1a\x1a\n" +
@@ -7384,10 +7501,8 @@ const file_nominal_protos_run_v1_run_service_proto_rawDesc = "" +
 	"\x13AddDataSourcesToRun\x12*.nominal.run.v1.AddDataSourcesToRunRequest\x1a+.nominal.run.v1.AddDataSourcesToRunResponse\"I\xba\xb2\x1a\x17\n" +
 	"\x15\n" +
 	"\brun:edit\x12\t\n" +
-	"\arun_rid\x82\xd3\xe4\x93\x02(:\x01*\"#/run/v1/runs/{run_rid}/data-sources\x12\xb6\x01\n" +
-	"\x14BatchEditRunMetadata\x12+.nominal.run.v1.BatchEditRunMetadataRequest\x1a,.nominal.run.v1.BatchEditRunMetadataResponse\"C\xba\xb2\x1a\x14\n" +
-	"\x12\n" +
-	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02%:\x01*\" /run/v1/runs/metadata/batch-edit\x12z\n" +
+	"\arun_rid\x82\xd3\xe4\x93\x02(:\x01*\"#/run/v1/runs/{run_rid}/data-sources\x12\xa2\x01\n" +
+	"\x14BatchEditRunMetadata\x12+.nominal.run.v1.BatchEditRunMetadataRequest\x1a,.nominal.run.v1.BatchEditRunMetadataResponse\"/\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02%:\x01*\" /run/v1/runs/metadata/batch-edit\x12z\n" +
 	"\x06GetRun\x12\x1d.nominal.run.v1.GetRunRequest\x1a\x1e.nominal.run.v1.GetRunResponse\"1\xba\xb2\x1a\x13\n" +
 	"\x11\n" +
 	"\brun:view\x12\x05\n" +
@@ -7449,7 +7564,11 @@ const file_nominal_protos_run_v1_run_service_proto_rawDesc = "" +
 	"\x10UpdateLockStatus\x12'.nominal.run.v1.UpdateLockStatusRequest\x1a(.nominal.run.v1.UpdateLockStatusResponse\"@\xba\xb2\x1a\x13\n" +
 	"\x11\n" +
 	"\brun:edit\x12\x05\n" +
-	"\x03rid\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/run/v1/runs/{rid}/lock-statusB\xc8\x01\n" +
+	"\x03rid\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/run/v1/runs/{rid}/lock-status\x12\xbe\x01\n" +
+	"\x15BatchUpdateLockStatus\x12,.nominal.run.v1.BatchUpdateLockStatusRequest\x1a-.nominal.run.v1.BatchUpdateLockStatusResponse\"H\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\brun:edit\x12\x06\n" +
+	"\x04rids\x82\xd3\xe4\x93\x02*:\x01*\"%/run/v1/runs/lock-status/batch-updateB\xc8\x01\n" +
 	"\x12com.nominal.run.v1B\x0fRunServiceProtoP\x01ZGgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/run/v1;runv1\xa2\x02\x03NRX\xaa\x02\x0eNominal.Run.V1\xca\x02\x0eNominal\\Run\\V1\xe2\x02\x1aNominal\\Run\\V1\\GPBMetadata\xea\x02\x10Nominal::Run::V1b\x06proto3"
 
 var (
@@ -7465,7 +7584,7 @@ func file_nominal_protos_run_v1_run_service_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_run_v1_run_service_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_nominal_protos_run_v1_run_service_proto_msgTypes = make([]protoimpl.MessageInfo, 113)
+var file_nominal_protos_run_v1_run_service_proto_msgTypes = make([]protoimpl.MessageInfo, 115)
 var file_nominal_protos_run_v1_run_service_proto_goTypes = []any{
 	(DataSourceType)(0),                             // 0: nominal.run.v1.DataSourceType
 	(SetOperator)(0),                                // 1: nominal.run.v1.SetOperator
@@ -7571,32 +7690,34 @@ var file_nominal_protos_run_v1_run_service_proto_goTypes = []any{
 	(*UpdateRunAttachmentResponse)(nil),             // 101: nominal.run.v1.UpdateRunAttachmentResponse
 	(*UpdateLockStatusRequest)(nil),                 // 102: nominal.run.v1.UpdateLockStatusRequest
 	(*UpdateLockStatusResponse)(nil),                // 103: nominal.run.v1.UpdateLockStatusResponse
-	nil,                                             // 104: nominal.run.v1.DataScope.SeriesTagsEntry
-	nil,                                             // 105: nominal.run.v1.Run.PropertiesEntry
-	nil,                                             // 106: nominal.run.v1.Run.AssetDataScopesMapEntry
-	nil,                                             // 107: nominal.run.v1.Run.DataSourcesEntry
-	nil,                                             // 108: nominal.run.v1.Run.TypedPropertiesEntry
-	nil,                                             // 109: nominal.run.v1.DataScopes.DataScopesEntry
-	nil,                                             // 110: nominal.run.v1.RunDataSource.SeriesTagsEntry
-	nil,                                             // 111: nominal.run.v1.CreateRunDataSource.SeriesTagsEntry
-	nil,                                             // 112: nominal.run.v1.PropertyMap.PropertiesEntry
-	nil,                                             // 113: nominal.run.v1.CreateRunDataSourceMap.DataSourcesEntry
-	nil,                                             // 114: nominal.run.v1.CreateRunRequest.PropertiesEntry
-	nil,                                             // 115: nominal.run.v1.CreateRunRequest.DataSourcesEntry
-	nil,                                             // 116: nominal.run.v1.CreateRunRequest.TypedPropertiesEntry
-	nil,                                             // 117: nominal.run.v1.AddDataSourcesToRunRequest.DataSourcesEntry
-	nil,                                             // 118: nominal.run.v1.GetRunsResponse.RunsEntry
-	nil,                                             // 119: nominal.run.v1.GetLatestRunForAssetsResponse.RunsEntry
-	nil,                                             // 120: nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.PropertiesEntry
-	(WeakTimestampType)(0),                          // 121: nominal.run.v1.WeakTimestampType
-	(*UtcTimestamp)(nil),                            // 122: nominal.run.v1.UtcTimestamp
-	(*timestamppb.Timestamp)(nil),                   // 123: google.protobuf.Timestamp
-	(*types.Property)(nil),                          // 124: nominal.types.Property
-	(*types.NumericPropertyPredicate)(nil),          // 125: nominal.types.NumericPropertyPredicate
-	(*types.NumericPropertyRangePredicate)(nil),     // 126: nominal.types.NumericPropertyRangePredicate
-	(types.ArchivedStatus)(0),                       // 127: nominal.types.ArchivedStatus
-	(*types.TypedPropertyUpdateWrapper)(nil),        // 128: nominal.types.TypedPropertyUpdateWrapper
-	(*types.TypedPropertyValue)(nil),                // 129: nominal.types.TypedPropertyValue
+	(*BatchUpdateLockStatusRequest)(nil),            // 104: nominal.run.v1.BatchUpdateLockStatusRequest
+	(*BatchUpdateLockStatusResponse)(nil),           // 105: nominal.run.v1.BatchUpdateLockStatusResponse
+	nil,                                             // 106: nominal.run.v1.DataScope.SeriesTagsEntry
+	nil,                                             // 107: nominal.run.v1.Run.PropertiesEntry
+	nil,                                             // 108: nominal.run.v1.Run.AssetDataScopesMapEntry
+	nil,                                             // 109: nominal.run.v1.Run.DataSourcesEntry
+	nil,                                             // 110: nominal.run.v1.Run.TypedPropertiesEntry
+	nil,                                             // 111: nominal.run.v1.DataScopes.DataScopesEntry
+	nil,                                             // 112: nominal.run.v1.RunDataSource.SeriesTagsEntry
+	nil,                                             // 113: nominal.run.v1.CreateRunDataSource.SeriesTagsEntry
+	nil,                                             // 114: nominal.run.v1.PropertyMap.PropertiesEntry
+	nil,                                             // 115: nominal.run.v1.CreateRunDataSourceMap.DataSourcesEntry
+	nil,                                             // 116: nominal.run.v1.CreateRunRequest.PropertiesEntry
+	nil,                                             // 117: nominal.run.v1.CreateRunRequest.DataSourcesEntry
+	nil,                                             // 118: nominal.run.v1.CreateRunRequest.TypedPropertiesEntry
+	nil,                                             // 119: nominal.run.v1.AddDataSourcesToRunRequest.DataSourcesEntry
+	nil,                                             // 120: nominal.run.v1.GetRunsResponse.RunsEntry
+	nil,                                             // 121: nominal.run.v1.GetLatestRunForAssetsResponse.RunsEntry
+	nil,                                             // 122: nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.PropertiesEntry
+	(WeakTimestampType)(0),                          // 123: nominal.run.v1.WeakTimestampType
+	(*UtcTimestamp)(nil),                            // 124: nominal.run.v1.UtcTimestamp
+	(*timestamppb.Timestamp)(nil),                   // 125: google.protobuf.Timestamp
+	(*types.Property)(nil),                          // 126: nominal.types.Property
+	(*types.NumericPropertyPredicate)(nil),          // 127: nominal.types.NumericPropertyPredicate
+	(*types.NumericPropertyRangePredicate)(nil),     // 128: nominal.types.NumericPropertyRangePredicate
+	(types.ArchivedStatus)(0),                       // 129: nominal.types.ArchivedStatus
+	(*types.TypedPropertyUpdateWrapper)(nil),        // 130: nominal.types.TypedPropertyUpdateWrapper
+	(*types.TypedPropertyValue)(nil),                // 131: nominal.types.TypedPropertyValue
 }
 var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	1,   // 0: nominal.run.v1.LabelsFilter.operator:type_name -> nominal.run.v1.SetOperator
@@ -7605,33 +7726,33 @@ var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	16,  // 3: nominal.run.v1.CheckAlertState.closed_with_ignore:type_name -> nominal.run.v1.ClosedWithIgnoreAlertState
 	8,   // 4: nominal.run.v1.DataScope.data_source:type_name -> nominal.run.v1.DataSource
 	9,   // 5: nominal.run.v1.DataScope.offset:type_name -> nominal.run.v1.Duration
-	121, // 6: nominal.run.v1.DataScope.timestamp_type:type_name -> nominal.run.v1.WeakTimestampType
-	104, // 7: nominal.run.v1.DataScope.series_tags:type_name -> nominal.run.v1.DataScope.SeriesTagsEntry
+	123, // 6: nominal.run.v1.DataScope.timestamp_type:type_name -> nominal.run.v1.WeakTimestampType
+	106, // 7: nominal.run.v1.DataScope.series_tags:type_name -> nominal.run.v1.DataScope.SeriesTagsEntry
 	19,  // 8: nominal.run.v1.MetadataChange.rename_label:type_name -> nominal.run.v1.RenameLabel
 	20,  // 9: nominal.run.v1.MetadataChange.rename_property_key:type_name -> nominal.run.v1.RenamePropertyKey
 	21,  // 10: nominal.run.v1.MetadataChange.merge_property_values_for_key:type_name -> nominal.run.v1.MergePropertyValuesForKey
 	22,  // 11: nominal.run.v1.RenamePropertyKey.on_conflict:type_name -> nominal.run.v1.ConflictBehavior
 	23,  // 12: nominal.run.v1.ConflictBehavior.skip:type_name -> nominal.run.v1.SkipOnConflict
 	24,  // 13: nominal.run.v1.ConflictBehavior.overwrite:type_name -> nominal.run.v1.OverwriteOnConflict
-	122, // 14: nominal.run.v1.Run.start_time:type_name -> nominal.run.v1.UtcTimestamp
-	122, // 15: nominal.run.v1.Run.end_time:type_name -> nominal.run.v1.UtcTimestamp
-	105, // 16: nominal.run.v1.Run.properties:type_name -> nominal.run.v1.Run.PropertiesEntry
+	124, // 14: nominal.run.v1.Run.start_time:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 15: nominal.run.v1.Run.end_time:type_name -> nominal.run.v1.UtcTimestamp
+	107, // 16: nominal.run.v1.Run.properties:type_name -> nominal.run.v1.Run.PropertiesEntry
 	10,  // 17: nominal.run.v1.Run.links:type_name -> nominal.run.v1.Link
-	123, // 18: nominal.run.v1.Run.created_at:type_name -> google.protobuf.Timestamp
-	123, // 19: nominal.run.v1.Run.updated_at:type_name -> google.protobuf.Timestamp
-	106, // 20: nominal.run.v1.Run.asset_data_scopes_map:type_name -> nominal.run.v1.Run.AssetDataScopesMapEntry
+	125, // 18: nominal.run.v1.Run.created_at:type_name -> google.protobuf.Timestamp
+	125, // 19: nominal.run.v1.Run.updated_at:type_name -> google.protobuf.Timestamp
+	108, // 20: nominal.run.v1.Run.asset_data_scopes_map:type_name -> nominal.run.v1.Run.AssetDataScopesMapEntry
 	17,  // 21: nominal.run.v1.Run.asset_data_scopes:type_name -> nominal.run.v1.DataScope
-	107, // 22: nominal.run.v1.Run.data_sources:type_name -> nominal.run.v1.Run.DataSourcesEntry
-	108, // 23: nominal.run.v1.Run.typed_properties:type_name -> nominal.run.v1.Run.TypedPropertiesEntry
+	109, // 22: nominal.run.v1.Run.data_sources:type_name -> nominal.run.v1.Run.DataSourcesEntry
+	110, // 23: nominal.run.v1.Run.typed_properties:type_name -> nominal.run.v1.Run.TypedPropertiesEntry
 	3,   // 24: nominal.run.v1.Run.lock_status:type_name -> nominal.run.v1.LockStatus
-	109, // 25: nominal.run.v1.DataScopes.data_scopes:type_name -> nominal.run.v1.DataScopes.DataScopesEntry
+	111, // 25: nominal.run.v1.DataScopes.data_scopes:type_name -> nominal.run.v1.DataScopes.DataScopesEntry
 	8,   // 26: nominal.run.v1.RunDataSource.data_source:type_name -> nominal.run.v1.DataSource
 	9,   // 27: nominal.run.v1.RunDataSource.offset:type_name -> nominal.run.v1.Duration
-	121, // 28: nominal.run.v1.RunDataSource.timestamp_type:type_name -> nominal.run.v1.WeakTimestampType
-	110, // 29: nominal.run.v1.RunDataSource.series_tags:type_name -> nominal.run.v1.RunDataSource.SeriesTagsEntry
+	123, // 28: nominal.run.v1.RunDataSource.timestamp_type:type_name -> nominal.run.v1.WeakTimestampType
+	112, // 29: nominal.run.v1.RunDataSource.series_tags:type_name -> nominal.run.v1.RunDataSource.SeriesTagsEntry
 	8,   // 30: nominal.run.v1.CreateRunDataSource.data_source:type_name -> nominal.run.v1.DataSource
 	9,   // 31: nominal.run.v1.CreateRunDataSource.offset:type_name -> nominal.run.v1.Duration
-	111, // 32: nominal.run.v1.CreateRunDataSource.series_tags:type_name -> nominal.run.v1.CreateRunDataSource.SeriesTagsEntry
+	113, // 32: nominal.run.v1.CreateRunDataSource.series_tags:type_name -> nominal.run.v1.CreateRunDataSource.SeriesTagsEntry
 	0,   // 33: nominal.run.v1.RefNameAndType.type:type_name -> nominal.run.v1.DataSourceType
 	32,  // 34: nominal.run.v1.DataReviewMetrics.checks:type_name -> nominal.run.v1.DataReviewCheckMetrics
 	31,  // 35: nominal.run.v1.DataReviewMetrics.alerts:type_name -> nominal.run.v1.DataReviewAlertMetrics
@@ -7642,22 +7763,22 @@ var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	34,  // 40: nominal.run.v1.RunWithDataReviewSummary.data_review_summary:type_name -> nominal.run.v1.RunDataReviewSummary
 	13,  // 41: nominal.run.v1.CheckAlertStatesFilter.check_alert_state:type_name -> nominal.run.v1.CheckAlertState
 	2,   // 42: nominal.run.v1.CheckAlertStatesFilter.operator:type_name -> nominal.run.v1.Operator
-	122, // 43: nominal.run.v1.CustomTimeframeFilter.start_time:type_name -> nominal.run.v1.UtcTimestamp
-	122, // 44: nominal.run.v1.CustomTimeframeFilter.end_time:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 43: nominal.run.v1.CustomTimeframeFilter.start_time:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 44: nominal.run.v1.CustomTimeframeFilter.end_time:type_name -> nominal.run.v1.UtcTimestamp
 	5,   // 45: nominal.run.v1.PresetTimeframeFilter.duration:type_name -> nominal.run.v1.PresetTimeframeDuration
 	41,  // 46: nominal.run.v1.TimeframeFilter.custom:type_name -> nominal.run.v1.CustomTimeframeFilter
 	42,  // 47: nominal.run.v1.TimeframeFilter.preset:type_name -> nominal.run.v1.PresetTimeframeFilter
-	122, // 48: nominal.run.v1.TimeRangeFilter.start:type_name -> nominal.run.v1.UtcTimestamp
-	122, // 49: nominal.run.v1.TimeRangeFilter.end:type_name -> nominal.run.v1.UtcTimestamp
-	122, // 50: nominal.run.v1.SearchQuery.start_time_inclusive:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 48: nominal.run.v1.TimeRangeFilter.start:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 49: nominal.run.v1.TimeRangeFilter.end:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 50: nominal.run.v1.SearchQuery.start_time_inclusive:type_name -> nominal.run.v1.UtcTimestamp
 	43,  // 51: nominal.run.v1.SearchQuery.start_time:type_name -> nominal.run.v1.TimeframeFilter
-	122, // 52: nominal.run.v1.SearchQuery.end_time_inclusive:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 52: nominal.run.v1.SearchQuery.end_time_inclusive:type_name -> nominal.run.v1.UtcTimestamp
 	43,  // 53: nominal.run.v1.SearchQuery.end_time:type_name -> nominal.run.v1.TimeframeFilter
 	44,  // 54: nominal.run.v1.SearchQuery.time_range:type_name -> nominal.run.v1.TimeRangeFilter
 	43,  // 55: nominal.run.v1.SearchQuery.created_at:type_name -> nominal.run.v1.TimeframeFilter
 	37,  // 56: nominal.run.v1.SearchQuery.assets:type_name -> nominal.run.v1.AssetsFilter
 	12,  // 57: nominal.run.v1.SearchQuery.labels:type_name -> nominal.run.v1.LabelsFilter
-	124, // 58: nominal.run.v1.SearchQuery.property:type_name -> nominal.types.Property
+	126, // 58: nominal.run.v1.SearchQuery.property:type_name -> nominal.types.Property
 	11,  // 59: nominal.run.v1.SearchQuery.properties:type_name -> nominal.run.v1.PropertiesFilter
 	30,  // 60: nominal.run.v1.SearchQuery.data_source_series_tag:type_name -> nominal.run.v1.DataSourceSeriesTag
 	8,   // 61: nominal.run.v1.SearchQuery.data_source:type_name -> nominal.run.v1.DataSource
@@ -7665,10 +7786,10 @@ var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	46,  // 63: nominal.run.v1.SearchQuery.all_of:type_name -> nominal.run.v1.SearchQueryList
 	46,  // 64: nominal.run.v1.SearchQuery.any_of:type_name -> nominal.run.v1.SearchQueryList
 	45,  // 65: nominal.run.v1.SearchQuery.negated:type_name -> nominal.run.v1.SearchQuery
-	125, // 66: nominal.run.v1.SearchQuery.numeric_property:type_name -> nominal.types.NumericPropertyPredicate
+	127, // 66: nominal.run.v1.SearchQuery.numeric_property:type_name -> nominal.types.NumericPropertyPredicate
 	3,   // 67: nominal.run.v1.SearchQuery.lock_status:type_name -> nominal.run.v1.LockStatus
 	38,  // 68: nominal.run.v1.SearchQuery.dataset_rids:type_name -> nominal.run.v1.DatasetRidsFilter
-	126, // 69: nominal.run.v1.SearchQuery.numeric_property_range:type_name -> nominal.types.NumericPropertyRangePredicate
+	128, // 69: nominal.run.v1.SearchQuery.numeric_property_range:type_name -> nominal.types.NumericPropertyRangePredicate
 	39,  // 70: nominal.run.v1.SearchQuery.asset_types:type_name -> nominal.run.v1.AssetTypesFilter
 	45,  // 71: nominal.run.v1.SearchQueryList.queries:type_name -> nominal.run.v1.SearchQuery
 	6,   // 72: nominal.run.v1.SortKey.field:type_name -> nominal.run.v1.SortField
@@ -7678,29 +7799,29 @@ var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	6,   // 76: nominal.run.v1.SortOptions.field:type_name -> nominal.run.v1.SortField
 	48,  // 77: nominal.run.v1.SortOptions.sort_key:type_name -> nominal.run.v1.SortKey
 	49,  // 78: nominal.run.v1.SortOptions.additional_sort_keys:type_name -> nominal.run.v1.SortKeyWithDirection
-	127, // 79: nominal.run.v1.ArchivedStatusSet.archived_statuses:type_name -> nominal.types.ArchivedStatus
-	112, // 80: nominal.run.v1.PropertyMap.properties:type_name -> nominal.run.v1.PropertyMap.PropertiesEntry
+	129, // 79: nominal.run.v1.ArchivedStatusSet.archived_statuses:type_name -> nominal.types.ArchivedStatus
+	114, // 80: nominal.run.v1.PropertyMap.properties:type_name -> nominal.run.v1.PropertyMap.PropertiesEntry
 	10,  // 81: nominal.run.v1.LinkList.links:type_name -> nominal.run.v1.Link
-	113, // 82: nominal.run.v1.CreateRunDataSourceMap.data_sources:type_name -> nominal.run.v1.CreateRunDataSourceMap.DataSourcesEntry
-	122, // 83: nominal.run.v1.CreateRunRequest.start_time:type_name -> nominal.run.v1.UtcTimestamp
-	122, // 84: nominal.run.v1.CreateRunRequest.end_time:type_name -> nominal.run.v1.UtcTimestamp
-	114, // 85: nominal.run.v1.CreateRunRequest.properties:type_name -> nominal.run.v1.CreateRunRequest.PropertiesEntry
+	115, // 82: nominal.run.v1.CreateRunDataSourceMap.data_sources:type_name -> nominal.run.v1.CreateRunDataSourceMap.DataSourcesEntry
+	124, // 83: nominal.run.v1.CreateRunRequest.start_time:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 84: nominal.run.v1.CreateRunRequest.end_time:type_name -> nominal.run.v1.UtcTimestamp
+	116, // 85: nominal.run.v1.CreateRunRequest.properties:type_name -> nominal.run.v1.CreateRunRequest.PropertiesEntry
 	10,  // 86: nominal.run.v1.CreateRunRequest.links:type_name -> nominal.run.v1.Link
-	115, // 87: nominal.run.v1.CreateRunRequest.data_sources:type_name -> nominal.run.v1.CreateRunRequest.DataSourcesEntry
-	116, // 88: nominal.run.v1.CreateRunRequest.typed_properties:type_name -> nominal.run.v1.CreateRunRequest.TypedPropertiesEntry
+	117, // 87: nominal.run.v1.CreateRunRequest.data_sources:type_name -> nominal.run.v1.CreateRunRequest.DataSourcesEntry
+	118, // 88: nominal.run.v1.CreateRunRequest.typed_properties:type_name -> nominal.run.v1.CreateRunRequest.TypedPropertiesEntry
 	25,  // 89: nominal.run.v1.CreateRunResponse.run:type_name -> nominal.run.v1.Run
-	122, // 90: nominal.run.v1.UpdateRunRequest.start_time:type_name -> nominal.run.v1.UtcTimestamp
-	122, // 91: nominal.run.v1.UpdateRunRequest.end_time:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 90: nominal.run.v1.UpdateRunRequest.start_time:type_name -> nominal.run.v1.UtcTimestamp
+	124, // 91: nominal.run.v1.UpdateRunRequest.end_time:type_name -> nominal.run.v1.UtcTimestamp
 	52,  // 92: nominal.run.v1.UpdateRunRequest.properties:type_name -> nominal.run.v1.PropertyMap
 	53,  // 93: nominal.run.v1.UpdateRunRequest.labels:type_name -> nominal.run.v1.LabelSet
 	54,  // 94: nominal.run.v1.UpdateRunRequest.links:type_name -> nominal.run.v1.LinkList
 	55,  // 95: nominal.run.v1.UpdateRunRequest.data_sources:type_name -> nominal.run.v1.CreateRunDataSourceMap
 	56,  // 96: nominal.run.v1.UpdateRunRequest.attachments:type_name -> nominal.run.v1.AttachmentRidSet
-	128, // 97: nominal.run.v1.UpdateRunRequest.typed_properties:type_name -> nominal.types.TypedPropertyUpdateWrapper
+	130, // 97: nominal.run.v1.UpdateRunRequest.typed_properties:type_name -> nominal.types.TypedPropertyUpdateWrapper
 	25,  // 98: nominal.run.v1.UpdateRunResponse.run:type_name -> nominal.run.v1.Run
 	57,  // 99: nominal.run.v1.CreateOrUpdateRunRequest.create_run_request:type_name -> nominal.run.v1.CreateRunRequest
 	25,  // 100: nominal.run.v1.CreateOrUpdateRunResponse.run:type_name -> nominal.run.v1.Run
-	117, // 101: nominal.run.v1.AddDataSourcesToRunRequest.data_sources:type_name -> nominal.run.v1.AddDataSourcesToRunRequest.DataSourcesEntry
+	119, // 101: nominal.run.v1.AddDataSourcesToRunRequest.data_sources:type_name -> nominal.run.v1.AddDataSourcesToRunRequest.DataSourcesEntry
 	25,  // 102: nominal.run.v1.AddDataSourcesToRunResponse.run:type_name -> nominal.run.v1.Run
 	45,  // 103: nominal.run.v1.BatchEditRunMetadataRequest.run_search_query:type_name -> nominal.run.v1.SearchQuery
 	18,  // 104: nominal.run.v1.BatchEditRunMetadataRequest.operation:type_name -> nominal.run.v1.MetadataChange
@@ -7708,10 +7829,10 @@ var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	35,  // 106: nominal.run.v1.GetRunWithDataReviewMetricsResponse.run_with_data_review_metrics:type_name -> nominal.run.v1.RunWithDataReviewMetrics
 	36,  // 107: nominal.run.v1.GetRunWithDataReviewSummaryResponse.run_with_data_review_summary:type_name -> nominal.run.v1.RunWithDataReviewSummary
 	25,  // 108: nominal.run.v1.GetRunByIdResponse.run:type_name -> nominal.run.v1.Run
-	118, // 109: nominal.run.v1.GetRunsResponse.runs:type_name -> nominal.run.v1.GetRunsResponse.RunsEntry
+	120, // 109: nominal.run.v1.GetRunsResponse.runs:type_name -> nominal.run.v1.GetRunsResponse.RunsEntry
 	25,  // 110: nominal.run.v1.GetRunsByAssetResponse.results:type_name -> nominal.run.v1.Run
-	119, // 111: nominal.run.v1.GetLatestRunForAssetsResponse.runs:type_name -> nominal.run.v1.GetLatestRunForAssetsResponse.RunsEntry
-	120, // 112: nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.properties:type_name -> nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.PropertiesEntry
+	121, // 111: nominal.run.v1.GetLatestRunForAssetsResponse.runs:type_name -> nominal.run.v1.GetLatestRunForAssetsResponse.RunsEntry
+	122, // 112: nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.properties:type_name -> nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.PropertiesEntry
 	50,  // 113: nominal.run.v1.SearchRunsRequest.sort:type_name -> nominal.run.v1.SortOptions
 	45,  // 114: nominal.run.v1.SearchRunsRequest.query:type_name -> nominal.run.v1.SearchQuery
 	51,  // 115: nominal.run.v1.SearchRunsRequest.archived_statuses:type_name -> nominal.run.v1.ArchivedStatusSet
@@ -7726,68 +7847,71 @@ var file_nominal_protos_run_v1_run_service_proto_depIdxs = []int32{
 	36,  // 124: nominal.run.v1.SearchRunsWithDataReviewSummaryResponse.results:type_name -> nominal.run.v1.RunWithDataReviewSummary
 	29,  // 125: nominal.run.v1.GetDataSourceRefNameAndTypeListResponse.ref_name_and_types:type_name -> nominal.run.v1.RefNameAndType
 	3,   // 126: nominal.run.v1.UpdateLockStatusRequest.lock_status:type_name -> nominal.run.v1.LockStatus
-	26,  // 127: nominal.run.v1.Run.AssetDataScopesMapEntry.value:type_name -> nominal.run.v1.DataScopes
-	27,  // 128: nominal.run.v1.Run.DataSourcesEntry.value:type_name -> nominal.run.v1.RunDataSource
-	129, // 129: nominal.run.v1.Run.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
-	17,  // 130: nominal.run.v1.DataScopes.DataScopesEntry.value:type_name -> nominal.run.v1.DataScope
-	28,  // 131: nominal.run.v1.CreateRunDataSourceMap.DataSourcesEntry.value:type_name -> nominal.run.v1.CreateRunDataSource
-	28,  // 132: nominal.run.v1.CreateRunRequest.DataSourcesEntry.value:type_name -> nominal.run.v1.CreateRunDataSource
-	129, // 133: nominal.run.v1.CreateRunRequest.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
-	28,  // 134: nominal.run.v1.AddDataSourcesToRunRequest.DataSourcesEntry.value:type_name -> nominal.run.v1.CreateRunDataSource
-	25,  // 135: nominal.run.v1.GetRunsResponse.RunsEntry.value:type_name -> nominal.run.v1.Run
-	25,  // 136: nominal.run.v1.GetLatestRunForAssetsResponse.RunsEntry.value:type_name -> nominal.run.v1.Run
-	83,  // 137: nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.PropertiesEntry.value:type_name -> nominal.run.v1.PropertyValueList
-	57,  // 138: nominal.run.v1.RunService.CreateRun:input_type -> nominal.run.v1.CreateRunRequest
-	59,  // 139: nominal.run.v1.RunService.UpdateRun:input_type -> nominal.run.v1.UpdateRunRequest
-	61,  // 140: nominal.run.v1.RunService.CreateOrUpdateRun:input_type -> nominal.run.v1.CreateOrUpdateRunRequest
-	63,  // 141: nominal.run.v1.RunService.AddDataSourcesToRun:input_type -> nominal.run.v1.AddDataSourcesToRunRequest
-	65,  // 142: nominal.run.v1.RunService.BatchEditRunMetadata:input_type -> nominal.run.v1.BatchEditRunMetadataRequest
-	67,  // 143: nominal.run.v1.RunService.GetRun:input_type -> nominal.run.v1.GetRunRequest
-	69,  // 144: nominal.run.v1.RunService.GetRunWithDataReviewMetrics:input_type -> nominal.run.v1.GetRunWithDataReviewMetricsRequest
-	71,  // 145: nominal.run.v1.RunService.GetRunWithDataReviewSummary:input_type -> nominal.run.v1.GetRunWithDataReviewSummaryRequest
-	73,  // 146: nominal.run.v1.RunService.GetRunById:input_type -> nominal.run.v1.GetRunByIdRequest
-	75,  // 147: nominal.run.v1.RunService.GetRuns:input_type -> nominal.run.v1.GetRunsRequest
-	77,  // 148: nominal.run.v1.RunService.GetRunsByAsset:input_type -> nominal.run.v1.GetRunsByAssetRequest
-	79,  // 149: nominal.run.v1.RunService.GetLatestRunForAssets:input_type -> nominal.run.v1.GetLatestRunForAssetsRequest
-	81,  // 150: nominal.run.v1.RunService.GetAllRunsPropertiesAndLabels:input_type -> nominal.run.v1.GetAllRunsPropertiesAndLabelsRequest
-	84,  // 151: nominal.run.v1.RunService.SearchRuns:input_type -> nominal.run.v1.SearchRunsRequest
-	86,  // 152: nominal.run.v1.RunService.SearchRunsWithDataReviewMetrics:input_type -> nominal.run.v1.SearchRunsWithDataReviewMetricsRequest
-	88,  // 153: nominal.run.v1.RunService.SearchRunsWithDataReviewSummary:input_type -> nominal.run.v1.SearchRunsWithDataReviewSummaryRequest
-	90,  // 154: nominal.run.v1.RunService.ArchiveRun:input_type -> nominal.run.v1.ArchiveRunRequest
-	92,  // 155: nominal.run.v1.RunService.UnarchiveRun:input_type -> nominal.run.v1.UnarchiveRunRequest
-	94,  // 156: nominal.run.v1.RunService.ArchiveRuns:input_type -> nominal.run.v1.ArchiveRunsRequest
-	96,  // 157: nominal.run.v1.RunService.UnarchiveRuns:input_type -> nominal.run.v1.UnarchiveRunsRequest
-	98,  // 158: nominal.run.v1.RunService.GetDataSourceRefNameAndTypeList:input_type -> nominal.run.v1.GetDataSourceRefNameAndTypeListRequest
-	100, // 159: nominal.run.v1.RunService.UpdateRunAttachment:input_type -> nominal.run.v1.UpdateRunAttachmentRequest
-	102, // 160: nominal.run.v1.RunService.UpdateLockStatus:input_type -> nominal.run.v1.UpdateLockStatusRequest
-	58,  // 161: nominal.run.v1.RunService.CreateRun:output_type -> nominal.run.v1.CreateRunResponse
-	60,  // 162: nominal.run.v1.RunService.UpdateRun:output_type -> nominal.run.v1.UpdateRunResponse
-	62,  // 163: nominal.run.v1.RunService.CreateOrUpdateRun:output_type -> nominal.run.v1.CreateOrUpdateRunResponse
-	64,  // 164: nominal.run.v1.RunService.AddDataSourcesToRun:output_type -> nominal.run.v1.AddDataSourcesToRunResponse
-	66,  // 165: nominal.run.v1.RunService.BatchEditRunMetadata:output_type -> nominal.run.v1.BatchEditRunMetadataResponse
-	68,  // 166: nominal.run.v1.RunService.GetRun:output_type -> nominal.run.v1.GetRunResponse
-	70,  // 167: nominal.run.v1.RunService.GetRunWithDataReviewMetrics:output_type -> nominal.run.v1.GetRunWithDataReviewMetricsResponse
-	72,  // 168: nominal.run.v1.RunService.GetRunWithDataReviewSummary:output_type -> nominal.run.v1.GetRunWithDataReviewSummaryResponse
-	74,  // 169: nominal.run.v1.RunService.GetRunById:output_type -> nominal.run.v1.GetRunByIdResponse
-	76,  // 170: nominal.run.v1.RunService.GetRuns:output_type -> nominal.run.v1.GetRunsResponse
-	78,  // 171: nominal.run.v1.RunService.GetRunsByAsset:output_type -> nominal.run.v1.GetRunsByAssetResponse
-	80,  // 172: nominal.run.v1.RunService.GetLatestRunForAssets:output_type -> nominal.run.v1.GetLatestRunForAssetsResponse
-	82,  // 173: nominal.run.v1.RunService.GetAllRunsPropertiesAndLabels:output_type -> nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse
-	85,  // 174: nominal.run.v1.RunService.SearchRuns:output_type -> nominal.run.v1.SearchRunsResponse
-	87,  // 175: nominal.run.v1.RunService.SearchRunsWithDataReviewMetrics:output_type -> nominal.run.v1.SearchRunsWithDataReviewMetricsResponse
-	89,  // 176: nominal.run.v1.RunService.SearchRunsWithDataReviewSummary:output_type -> nominal.run.v1.SearchRunsWithDataReviewSummaryResponse
-	91,  // 177: nominal.run.v1.RunService.ArchiveRun:output_type -> nominal.run.v1.ArchiveRunResponse
-	93,  // 178: nominal.run.v1.RunService.UnarchiveRun:output_type -> nominal.run.v1.UnarchiveRunResponse
-	95,  // 179: nominal.run.v1.RunService.ArchiveRuns:output_type -> nominal.run.v1.ArchiveRunsResponse
-	97,  // 180: nominal.run.v1.RunService.UnarchiveRuns:output_type -> nominal.run.v1.UnarchiveRunsResponse
-	99,  // 181: nominal.run.v1.RunService.GetDataSourceRefNameAndTypeList:output_type -> nominal.run.v1.GetDataSourceRefNameAndTypeListResponse
-	101, // 182: nominal.run.v1.RunService.UpdateRunAttachment:output_type -> nominal.run.v1.UpdateRunAttachmentResponse
-	103, // 183: nominal.run.v1.RunService.UpdateLockStatus:output_type -> nominal.run.v1.UpdateLockStatusResponse
-	161, // [161:184] is the sub-list for method output_type
-	138, // [138:161] is the sub-list for method input_type
-	138, // [138:138] is the sub-list for extension type_name
-	138, // [138:138] is the sub-list for extension extendee
-	0,   // [0:138] is the sub-list for field type_name
+	3,   // 127: nominal.run.v1.BatchUpdateLockStatusRequest.lock_status:type_name -> nominal.run.v1.LockStatus
+	26,  // 128: nominal.run.v1.Run.AssetDataScopesMapEntry.value:type_name -> nominal.run.v1.DataScopes
+	27,  // 129: nominal.run.v1.Run.DataSourcesEntry.value:type_name -> nominal.run.v1.RunDataSource
+	131, // 130: nominal.run.v1.Run.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
+	17,  // 131: nominal.run.v1.DataScopes.DataScopesEntry.value:type_name -> nominal.run.v1.DataScope
+	28,  // 132: nominal.run.v1.CreateRunDataSourceMap.DataSourcesEntry.value:type_name -> nominal.run.v1.CreateRunDataSource
+	28,  // 133: nominal.run.v1.CreateRunRequest.DataSourcesEntry.value:type_name -> nominal.run.v1.CreateRunDataSource
+	131, // 134: nominal.run.v1.CreateRunRequest.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
+	28,  // 135: nominal.run.v1.AddDataSourcesToRunRequest.DataSourcesEntry.value:type_name -> nominal.run.v1.CreateRunDataSource
+	25,  // 136: nominal.run.v1.GetRunsResponse.RunsEntry.value:type_name -> nominal.run.v1.Run
+	25,  // 137: nominal.run.v1.GetLatestRunForAssetsResponse.RunsEntry.value:type_name -> nominal.run.v1.Run
+	83,  // 138: nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse.PropertiesEntry.value:type_name -> nominal.run.v1.PropertyValueList
+	57,  // 139: nominal.run.v1.RunService.CreateRun:input_type -> nominal.run.v1.CreateRunRequest
+	59,  // 140: nominal.run.v1.RunService.UpdateRun:input_type -> nominal.run.v1.UpdateRunRequest
+	61,  // 141: nominal.run.v1.RunService.CreateOrUpdateRun:input_type -> nominal.run.v1.CreateOrUpdateRunRequest
+	63,  // 142: nominal.run.v1.RunService.AddDataSourcesToRun:input_type -> nominal.run.v1.AddDataSourcesToRunRequest
+	65,  // 143: nominal.run.v1.RunService.BatchEditRunMetadata:input_type -> nominal.run.v1.BatchEditRunMetadataRequest
+	67,  // 144: nominal.run.v1.RunService.GetRun:input_type -> nominal.run.v1.GetRunRequest
+	69,  // 145: nominal.run.v1.RunService.GetRunWithDataReviewMetrics:input_type -> nominal.run.v1.GetRunWithDataReviewMetricsRequest
+	71,  // 146: nominal.run.v1.RunService.GetRunWithDataReviewSummary:input_type -> nominal.run.v1.GetRunWithDataReviewSummaryRequest
+	73,  // 147: nominal.run.v1.RunService.GetRunById:input_type -> nominal.run.v1.GetRunByIdRequest
+	75,  // 148: nominal.run.v1.RunService.GetRuns:input_type -> nominal.run.v1.GetRunsRequest
+	77,  // 149: nominal.run.v1.RunService.GetRunsByAsset:input_type -> nominal.run.v1.GetRunsByAssetRequest
+	79,  // 150: nominal.run.v1.RunService.GetLatestRunForAssets:input_type -> nominal.run.v1.GetLatestRunForAssetsRequest
+	81,  // 151: nominal.run.v1.RunService.GetAllRunsPropertiesAndLabels:input_type -> nominal.run.v1.GetAllRunsPropertiesAndLabelsRequest
+	84,  // 152: nominal.run.v1.RunService.SearchRuns:input_type -> nominal.run.v1.SearchRunsRequest
+	86,  // 153: nominal.run.v1.RunService.SearchRunsWithDataReviewMetrics:input_type -> nominal.run.v1.SearchRunsWithDataReviewMetricsRequest
+	88,  // 154: nominal.run.v1.RunService.SearchRunsWithDataReviewSummary:input_type -> nominal.run.v1.SearchRunsWithDataReviewSummaryRequest
+	90,  // 155: nominal.run.v1.RunService.ArchiveRun:input_type -> nominal.run.v1.ArchiveRunRequest
+	92,  // 156: nominal.run.v1.RunService.UnarchiveRun:input_type -> nominal.run.v1.UnarchiveRunRequest
+	94,  // 157: nominal.run.v1.RunService.ArchiveRuns:input_type -> nominal.run.v1.ArchiveRunsRequest
+	96,  // 158: nominal.run.v1.RunService.UnarchiveRuns:input_type -> nominal.run.v1.UnarchiveRunsRequest
+	98,  // 159: nominal.run.v1.RunService.GetDataSourceRefNameAndTypeList:input_type -> nominal.run.v1.GetDataSourceRefNameAndTypeListRequest
+	100, // 160: nominal.run.v1.RunService.UpdateRunAttachment:input_type -> nominal.run.v1.UpdateRunAttachmentRequest
+	102, // 161: nominal.run.v1.RunService.UpdateLockStatus:input_type -> nominal.run.v1.UpdateLockStatusRequest
+	104, // 162: nominal.run.v1.RunService.BatchUpdateLockStatus:input_type -> nominal.run.v1.BatchUpdateLockStatusRequest
+	58,  // 163: nominal.run.v1.RunService.CreateRun:output_type -> nominal.run.v1.CreateRunResponse
+	60,  // 164: nominal.run.v1.RunService.UpdateRun:output_type -> nominal.run.v1.UpdateRunResponse
+	62,  // 165: nominal.run.v1.RunService.CreateOrUpdateRun:output_type -> nominal.run.v1.CreateOrUpdateRunResponse
+	64,  // 166: nominal.run.v1.RunService.AddDataSourcesToRun:output_type -> nominal.run.v1.AddDataSourcesToRunResponse
+	66,  // 167: nominal.run.v1.RunService.BatchEditRunMetadata:output_type -> nominal.run.v1.BatchEditRunMetadataResponse
+	68,  // 168: nominal.run.v1.RunService.GetRun:output_type -> nominal.run.v1.GetRunResponse
+	70,  // 169: nominal.run.v1.RunService.GetRunWithDataReviewMetrics:output_type -> nominal.run.v1.GetRunWithDataReviewMetricsResponse
+	72,  // 170: nominal.run.v1.RunService.GetRunWithDataReviewSummary:output_type -> nominal.run.v1.GetRunWithDataReviewSummaryResponse
+	74,  // 171: nominal.run.v1.RunService.GetRunById:output_type -> nominal.run.v1.GetRunByIdResponse
+	76,  // 172: nominal.run.v1.RunService.GetRuns:output_type -> nominal.run.v1.GetRunsResponse
+	78,  // 173: nominal.run.v1.RunService.GetRunsByAsset:output_type -> nominal.run.v1.GetRunsByAssetResponse
+	80,  // 174: nominal.run.v1.RunService.GetLatestRunForAssets:output_type -> nominal.run.v1.GetLatestRunForAssetsResponse
+	82,  // 175: nominal.run.v1.RunService.GetAllRunsPropertiesAndLabels:output_type -> nominal.run.v1.GetAllRunsPropertiesAndLabelsResponse
+	85,  // 176: nominal.run.v1.RunService.SearchRuns:output_type -> nominal.run.v1.SearchRunsResponse
+	87,  // 177: nominal.run.v1.RunService.SearchRunsWithDataReviewMetrics:output_type -> nominal.run.v1.SearchRunsWithDataReviewMetricsResponse
+	89,  // 178: nominal.run.v1.RunService.SearchRunsWithDataReviewSummary:output_type -> nominal.run.v1.SearchRunsWithDataReviewSummaryResponse
+	91,  // 179: nominal.run.v1.RunService.ArchiveRun:output_type -> nominal.run.v1.ArchiveRunResponse
+	93,  // 180: nominal.run.v1.RunService.UnarchiveRun:output_type -> nominal.run.v1.UnarchiveRunResponse
+	95,  // 181: nominal.run.v1.RunService.ArchiveRuns:output_type -> nominal.run.v1.ArchiveRunsResponse
+	97,  // 182: nominal.run.v1.RunService.UnarchiveRuns:output_type -> nominal.run.v1.UnarchiveRunsResponse
+	99,  // 183: nominal.run.v1.RunService.GetDataSourceRefNameAndTypeList:output_type -> nominal.run.v1.GetDataSourceRefNameAndTypeListResponse
+	101, // 184: nominal.run.v1.RunService.UpdateRunAttachment:output_type -> nominal.run.v1.UpdateRunAttachmentResponse
+	103, // 185: nominal.run.v1.RunService.UpdateLockStatus:output_type -> nominal.run.v1.UpdateLockStatusResponse
+	105, // 186: nominal.run.v1.RunService.BatchUpdateLockStatus:output_type -> nominal.run.v1.BatchUpdateLockStatusResponse
+	163, // [163:187] is the sub-list for method output_type
+	139, // [139:163] is the sub-list for method input_type
+	139, // [139:139] is the sub-list for extension type_name
+	139, // [139:139] is the sub-list for extension extendee
+	0,   // [0:139] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_run_v1_run_service_proto_init() }
@@ -7890,7 +8014,7 @@ func file_nominal_protos_run_v1_run_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_run_v1_run_service_proto_rawDesc), len(file_nominal_protos_run_v1_run_service_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   113,
+			NumMessages:   115,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

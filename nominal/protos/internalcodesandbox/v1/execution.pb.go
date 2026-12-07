@@ -798,9 +798,13 @@ func (x *ExecutionSnapshot) GetOutputsTruncated() bool {
 }
 
 type StartExecutionOperation struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Intent        *ExecutionIntent       `protobuf:"bytes,1,opt,name=intent,proto3" json:"intent,omitempty"`
-	WaitMs        *uint32                `protobuf:"varint,2,opt,name=wait_ms,json=waitMs,proto3,oneof" json:"wait_ms,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Intent *ExecutionIntent       `protobuf:"bytes,1,opt,name=intent,proto3" json:"intent,omitempty"`
+	WaitMs *uint32                `protobuf:"varint,2,opt,name=wait_ms,json=waitMs,proto3,oneof" json:"wait_ms,omitempty"`
+	// Environment variables this execution alone starts with, such as the sandbox credentials its caller redacts.
+	// ai-service sets them from the caller's SandboxScope.delivered_credentials and replaces anything a caller sends.
+	// They are secret: the runtime keeps them out of the intent's digest, receipts and logs.
+	Environment   map[string]string `protobuf:"bytes,3,rep,name=environment,proto3" json:"environment,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -847,6 +851,13 @@ func (x *StartExecutionOperation) GetWaitMs() uint32 {
 		return *x.WaitMs
 	}
 	return 0
+}
+
+func (x *StartExecutionOperation) GetEnvironment() map[string]string {
+	if x != nil {
+		return x.Environment
+	}
+	return nil
 }
 
 type ReadExecutionOperation struct {
@@ -1502,10 +1513,14 @@ const file_nominal_protos_internalcodesandbox_v1_execution_proto_rawDesc = "" +
 	"\x11outputs_truncated\x18\x10 \x01(\bR\x10outputsTruncatedB\f\n" +
 	"\n" +
 	"_exit_codeJ\x04\b\n" +
-	"\x10\v\"\x9e\x01\n" +
+	"\x10\v\"\x82\x03\n" +
 	"\x17StartExecutionOperation\x12O\n" +
 	"\x06intent\x18\x01 \x01(\v2/.nominal.internalcodesandbox.v1.ExecutionIntentB\x06\xbaH\x03\xc8\x01\x01R\x06intent\x12&\n" +
-	"\await_ms\x18\x02 \x01(\rB\b\xbaH\x05*\x03\x18\x88'H\x00R\x06waitMs\x88\x01\x01B\n" +
+	"\await_ms\x18\x02 \x01(\rB\b\xbaH\x05*\x03\x18\x88'H\x00R\x06waitMs\x88\x01\x01\x12\xa1\x01\n" +
+	"\venvironment\x18\x03 \x03(\v2H.nominal.internalcodesandbox.v1.StartExecutionOperation.EnvironmentEntryB5\xbaH/\x9a\x01,\x10@\"!r\x1f\x10\x01\x18\x80\x012\x18^[A-Za-z_][A-Za-z0-9_]*$*\x05r\x03\x18\x80@\x80\x01\x01R\venvironment\x1a>\n" +
+	"\x10EnvironmentEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\n" +
 	"\n" +
 	"\b_wait_ms\"\xef\x01\n" +
 	"\x16ReadExecutionOperation\x12+\n" +
@@ -1567,7 +1582,7 @@ func file_nominal_protos_internalcodesandbox_v1_execution_proto_rawDescGZIP() []
 }
 
 var file_nominal_protos_internalcodesandbox_v1_execution_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_nominal_protos_internalcodesandbox_v1_execution_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_nominal_protos_internalcodesandbox_v1_execution_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_nominal_protos_internalcodesandbox_v1_execution_proto_goTypes = []any{
 	(ExecutionKind)(0),                    // 0: nominal.internalcodesandbox.v1.ExecutionKind
 	(ExecutionState)(0),                   // 1: nominal.internalcodesandbox.v1.ExecutionState
@@ -1590,6 +1605,7 @@ var file_nominal_protos_internalcodesandbox_v1_execution_proto_goTypes = []any{
 	(*ExecutionOutput_Result)(nil),        // 18: nominal.internalcodesandbox.v1.ExecutionOutput.Result
 	(*ExecutionOutput_Display)(nil),       // 19: nominal.internalcodesandbox.v1.ExecutionOutput.Display
 	(*ExecutionOutput_Error)(nil),         // 20: nominal.internalcodesandbox.v1.ExecutionOutput.Error
+	nil,                                   // 21: nominal.internalcodesandbox.v1.StartExecutionOperation.EnvironmentEntry
 }
 var file_nominal_protos_internalcodesandbox_v1_execution_proto_depIdxs = []int32{
 	5,  // 0: nominal.internalcodesandbox.v1.ShellExecution.arguments:type_name -> nominal.internalcodesandbox.v1.ShellArguments
@@ -1604,15 +1620,16 @@ var file_nominal_protos_internalcodesandbox_v1_execution_proto_depIdxs = []int32
 	7,  // 9: nominal.internalcodesandbox.v1.ExecutionSnapshot.artifacts:type_name -> nominal.internalcodesandbox.v1.ExecutionArtifact
 	8,  // 10: nominal.internalcodesandbox.v1.ExecutionSnapshot.outputs:type_name -> nominal.internalcodesandbox.v1.ExecutionOutput
 	6,  // 11: nominal.internalcodesandbox.v1.StartExecutionOperation.intent:type_name -> nominal.internalcodesandbox.v1.ExecutionIntent
-	0,  // 12: nominal.internalcodesandbox.v1.ExecutionStatus.kind:type_name -> nominal.internalcodesandbox.v1.ExecutionKind
-	1,  // 13: nominal.internalcodesandbox.v1.ExecutionStatus.state:type_name -> nominal.internalcodesandbox.v1.ExecutionState
-	15, // 14: nominal.internalcodesandbox.v1.ExecutionStatuses.statuses:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
-	2,  // 15: nominal.internalcodesandbox.v1.ExecutionOutput.Stream.name:type_name -> nominal.internalcodesandbox.v1.ExecutionOutput.StreamName
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	21, // 12: nominal.internalcodesandbox.v1.StartExecutionOperation.environment:type_name -> nominal.internalcodesandbox.v1.StartExecutionOperation.EnvironmentEntry
+	0,  // 13: nominal.internalcodesandbox.v1.ExecutionStatus.kind:type_name -> nominal.internalcodesandbox.v1.ExecutionKind
+	1,  // 14: nominal.internalcodesandbox.v1.ExecutionStatus.state:type_name -> nominal.internalcodesandbox.v1.ExecutionState
+	15, // 15: nominal.internalcodesandbox.v1.ExecutionStatuses.statuses:type_name -> nominal.internalcodesandbox.v1.ExecutionStatus
+	2,  // 16: nominal.internalcodesandbox.v1.ExecutionOutput.Stream.name:type_name -> nominal.internalcodesandbox.v1.ExecutionOutput.StreamName
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_internalcodesandbox_v1_execution_proto_init() }
@@ -1645,7 +1662,7 @@ func file_nominal_protos_internalcodesandbox_v1_execution_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_internalcodesandbox_v1_execution_proto_rawDesc), len(file_nominal_protos_internalcodesandbox_v1_execution_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   18,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -40,6 +40,8 @@ type InternalIngestRulesServiceClient interface {
 	// annotation can't declare because the dataset is nested in triggers and only present for that target.
 	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED).
+	// INVALID_ARGUMENT when the matcher's tags repeat a key, use a Nominal-reserved key, number more than 32 in all, or
+	// capture a pattern level that doesn't exist or is a `**` level.
 	CreateIngestRule(ctx context.Context, in *CreateIngestRuleRequest, opts ...grpc.CallOption) (*CreateIngestRuleResponse, error)
 	// Lists the ingest rules of one file store drive.
 	//
@@ -56,6 +58,8 @@ type InternalIngestRulesServiceClient interface {
 	// datasource:write_data on that dataset.
 	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), IngestRulesError (RULE_NOT_FOUND).
+	// INVALID_ARGUMENT when the matcher's tags repeat a key, use a Nominal-reserved key, number more than 32 in all, or
+	// capture a pattern level that doesn't exist or is a `**` level.
 	//
 	// The rule's drive is resolved from rule_rid, so the annotation declares workspace:edit_configuration, the
 	// closest check a caller can make; the handler checks drive:read_metadata on the rule's drive, then
@@ -160,6 +164,8 @@ type InternalIngestRulesServiceServer interface {
 	// annotation can't declare because the dataset is nested in triggers and only present for that target.
 	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED).
+	// INVALID_ARGUMENT when the matcher's tags repeat a key, use a Nominal-reserved key, number more than 32 in all, or
+	// capture a pattern level that doesn't exist or is a `**` level.
 	CreateIngestRule(context.Context, *CreateIngestRuleRequest) (*CreateIngestRuleResponse, error)
 	// Lists the ingest rules of one file store drive.
 	//
@@ -176,6 +182,8 @@ type InternalIngestRulesServiceServer interface {
 	// datasource:write_data on that dataset.
 	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), IngestRulesError (RULE_NOT_FOUND).
+	// INVALID_ARGUMENT when the matcher's tags repeat a key, use a Nominal-reserved key, number more than 32 in all, or
+	// capture a pattern level that doesn't exist or is a `**` level.
 	//
 	// The rule's drive is resolved from rule_rid, so the annotation declares workspace:edit_configuration, the
 	// closest check a caller can make; the handler checks drive:read_metadata on the rule's drive, then

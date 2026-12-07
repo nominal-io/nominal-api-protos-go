@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	MeshArtifactService_CreateMeshArtifact_FullMethodName = "/nominal.mesh.v1.MeshArtifactService/CreateMeshArtifact"
+	MeshArtifactService_GetMeshArtifact_FullMethodName    = "/nominal.mesh.v1.MeshArtifactService/GetMeshArtifact"
 	MeshArtifactService_UpdateMeshArtifact_FullMethodName = "/nominal.mesh.v1.MeshArtifactService/UpdateMeshArtifact"
 )
 
@@ -39,6 +40,10 @@ type MeshArtifactServiceClient interface {
 	// - INVALID_ARGUMENT: the artifact is not an asset (MESH_SERVICE_ERROR_UNSUPPORTED_ARTIFACT_TYPE).
 	// - NOT_FOUND: the asset does not exist or the caller cannot edit it (MESH_SERVICE_ERROR_ARTIFACT_NOT_FOUND).
 	CreateMeshArtifact(ctx context.Context, in *CreateMeshArtifactRequest, opts ...grpc.CallOption) (*CreateMeshArtifactResponse, error)
+	// Returns a meshed artifact's mesh state.
+	// Throws MESH_SERVICE_ERROR_ARTIFACT_NOT_FOUND if the artifact is not meshed and
+	// MESH_SERVICE_ERROR_UNSUPPORTED_ARTIFACT_TYPE if the artifact is not supported yet.
+	GetMeshArtifact(ctx context.Context, in *GetMeshArtifactRequest, opts ...grpc.CallOption) (*GetMeshArtifactResponse, error)
 	// Replaces the flags of a meshed asset with the given set, and returns the asset with its resulting flags.
 	//
 	// An empty set removes all flags. Sending the flags the asset already has changes nothing. The caller needs permission
@@ -63,6 +68,16 @@ func (c *meshArtifactServiceClient) CreateMeshArtifact(ctx context.Context, in *
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateMeshArtifactResponse)
 	err := c.cc.Invoke(ctx, MeshArtifactService_CreateMeshArtifact_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *meshArtifactServiceClient) GetMeshArtifact(ctx context.Context, in *GetMeshArtifactRequest, opts ...grpc.CallOption) (*GetMeshArtifactResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMeshArtifactResponse)
+	err := c.cc.Invoke(ctx, MeshArtifactService_GetMeshArtifact_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -95,6 +110,10 @@ type MeshArtifactServiceServer interface {
 	// - INVALID_ARGUMENT: the artifact is not an asset (MESH_SERVICE_ERROR_UNSUPPORTED_ARTIFACT_TYPE).
 	// - NOT_FOUND: the asset does not exist or the caller cannot edit it (MESH_SERVICE_ERROR_ARTIFACT_NOT_FOUND).
 	CreateMeshArtifact(context.Context, *CreateMeshArtifactRequest) (*CreateMeshArtifactResponse, error)
+	// Returns a meshed artifact's mesh state.
+	// Throws MESH_SERVICE_ERROR_ARTIFACT_NOT_FOUND if the artifact is not meshed and
+	// MESH_SERVICE_ERROR_UNSUPPORTED_ARTIFACT_TYPE if the artifact is not supported yet.
+	GetMeshArtifact(context.Context, *GetMeshArtifactRequest) (*GetMeshArtifactResponse, error)
 	// Replaces the flags of a meshed asset with the given set, and returns the asset with its resulting flags.
 	//
 	// An empty set removes all flags. Sending the flags the asset already has changes nothing. The caller needs permission
@@ -117,6 +136,9 @@ type UnimplementedMeshArtifactServiceServer struct{}
 
 func (UnimplementedMeshArtifactServiceServer) CreateMeshArtifact(context.Context, *CreateMeshArtifactRequest) (*CreateMeshArtifactResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateMeshArtifact not implemented")
+}
+func (UnimplementedMeshArtifactServiceServer) GetMeshArtifact(context.Context, *GetMeshArtifactRequest) (*GetMeshArtifactResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMeshArtifact not implemented")
 }
 func (UnimplementedMeshArtifactServiceServer) UpdateMeshArtifact(context.Context, *UpdateMeshArtifactRequest) (*UpdateMeshArtifactResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateMeshArtifact not implemented")
@@ -160,6 +182,24 @@ func _MeshArtifactService_CreateMeshArtifact_Handler(srv interface{}, ctx contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MeshArtifactService_GetMeshArtifact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMeshArtifactRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MeshArtifactServiceServer).GetMeshArtifact(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MeshArtifactService_GetMeshArtifact_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MeshArtifactServiceServer).GetMeshArtifact(ctx, req.(*GetMeshArtifactRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MeshArtifactService_UpdateMeshArtifact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdateMeshArtifactRequest)
 	if err := dec(in); err != nil {
@@ -188,6 +228,10 @@ var MeshArtifactService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateMeshArtifact",
 			Handler:    _MeshArtifactService_CreateMeshArtifact_Handler,
+		},
+		{
+			MethodName: "GetMeshArtifact",
+			Handler:    _MeshArtifactService_GetMeshArtifact_Handler,
 		},
 		{
 			MethodName: "UpdateMeshArtifact",

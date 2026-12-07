@@ -49,9 +49,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Reads a versioned resource's commit graph and manages the branches and tags that point into it. Reading needs
-// workspace:view on the versioned resource's workspace and changing needs workspace:edit_configuration; a resource
-// the caller may not read or change fails with Scout:ResourceNotFound. Commits themselves are created by the
-// resource's own service (templates, checklists, workbooks), not here.
+// workspace:view on the versioned resource's workspace. Changing needs workspace:edit_plans for a plan,
+// datasource:edit_metadata for a dataset and workspace:edit_configuration for the other workspace types; creating a
+// branch or tag also needs workspace:edit_configuration on the workspace. A resource the caller may not read or
+// change fails with Scout:ResourceNotFound. Commits themselves are created by the resource's own service
+// (templates, checklists, workbooks), not here.
 type VersioningServiceClient interface {
 	// Creates a branch at an existing commit. The caller sets the branch's resource_rid, name and commit_id; the server
 	// assigns the rest. Fails with Scout:CommitPointerNameConflict when the resource already has a branch or tag with
@@ -360,9 +362,11 @@ func (c *versioningServiceClient) DeleteTag(ctx context.Context, in *DeleteTagRe
 // for forward compatibility.
 //
 // Reads a versioned resource's commit graph and manages the branches and tags that point into it. Reading needs
-// workspace:view on the versioned resource's workspace and changing needs workspace:edit_configuration; a resource
-// the caller may not read or change fails with Scout:ResourceNotFound. Commits themselves are created by the
-// resource's own service (templates, checklists, workbooks), not here.
+// workspace:view on the versioned resource's workspace. Changing needs workspace:edit_plans for a plan,
+// datasource:edit_metadata for a dataset and workspace:edit_configuration for the other workspace types; creating a
+// branch or tag also needs workspace:edit_configuration on the workspace. A resource the caller may not read or
+// change fails with Scout:ResourceNotFound. Commits themselves are created by the resource's own service
+// (templates, checklists, workbooks), not here.
 type VersioningServiceServer interface {
 	// Creates a branch at an existing commit. The caller sets the branch's resource_rid, name and commit_id; the server
 	// assigns the rest. Fails with Scout:CommitPointerNameConflict when the resource already has a branch or tag with

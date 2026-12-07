@@ -1006,9 +1006,12 @@ func (*FileMatcher_Path) isFileMatcher_Matcher() {}
 // pattern matches and its extension resolves to the configured format; it is then ingested with that
 // format's config.
 type PathMatcher struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Pattern       *PathPattern           `protobuf:"bytes,1,opt,name=pattern,proto3" json:"pattern,omitempty"`
-	Format        *FormatConfig          `protobuf:"bytes,2,opt,name=format,proto3" json:"format,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Pattern *PathPattern           `protobuf:"bytes,1,opt,name=pattern,proto3" json:"pattern,omitempty"`
+	Format  *FormatConfig          `protobuf:"bytes,2,opt,name=format,proto3" json:"format,omitempty"`
+	// Tags added to everything this rule ingests from a matched file. A tag notified for the file's version with the
+	// same key wins. Unset means no tags, so an update without it clears the rule's tags.
+	Tags          *MatchTags `protobuf:"bytes,3,opt,name=tags,proto3" json:"tags,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1057,6 +1060,121 @@ func (x *PathMatcher) GetFormat() *FormatConfig {
 	return nil
 }
 
+func (x *PathMatcher) GetTags() *MatchTags {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
+// Tags a rule adds to what it ingests: fixed values and values captured from the matched path. At most 32 tags in
+// all, with distinct keys that are not Nominal-reserved.
+type MatchTags struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Fixed         map[string]string      `protobuf:"bytes,1,rep,name=fixed,proto3" json:"fixed,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	Captures      []*LevelCapture        `protobuf:"bytes,2,rep,name=captures,proto3" json:"captures,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MatchTags) Reset() {
+	*x = MatchTags{}
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MatchTags) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MatchTags) ProtoMessage() {}
+
+func (x *MatchTags) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MatchTags.ProtoReflect.Descriptor instead.
+func (*MatchTags) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *MatchTags) GetFixed() map[string]string {
+	if x != nil {
+		return x.Fixed
+	}
+	return nil
+}
+
+func (x *MatchTags) GetCaptures() []*LevelCapture {
+	if x != nil {
+		return x.Captures
+	}
+	return nil
+}
+
+// Tags the file with the whole path component matched by one pattern level.
+type LevelCapture struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Index of the pattern level, split on path separators, from 0. Must not be a `**` level.
+	PatternLevel  uint32 `protobuf:"varint,1,opt,name=pattern_level,json=patternLevel,proto3" json:"pattern_level,omitempty"`
+	Tag           string `protobuf:"bytes,2,opt,name=tag,proto3" json:"tag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LevelCapture) Reset() {
+	*x = LevelCapture{}
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LevelCapture) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LevelCapture) ProtoMessage() {}
+
+func (x *LevelCapture) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LevelCapture.ProtoReflect.Descriptor instead.
+func (*LevelCapture) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *LevelCapture) GetPatternLevel() uint32 {
+	if x != nil {
+		return x.PatternLevel
+	}
+	return 0
+}
+
+func (x *LevelCapture) GetTag() string {
+	if x != nil {
+		return x.Tag
+	}
+	return ""
+}
+
 // The ingest config for a matched file. A rule ingests one format today, so exactly one arm is set. A
 // future `Multiple` arm will carry several formats for one rule (added without reshaping the others).
 type FormatConfig struct {
@@ -1076,7 +1194,7 @@ type FormatConfig struct {
 
 func (x *FormatConfig) Reset() {
 	*x = FormatConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[15]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1088,7 +1206,7 @@ func (x *FormatConfig) String() string {
 func (*FormatConfig) ProtoMessage() {}
 
 func (x *FormatConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[15]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1101,7 +1219,7 @@ func (x *FormatConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FormatConfig.ProtoReflect.Descriptor instead.
 func (*FormatConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FormatConfig) GetFormat() isFormatConfig_Format {
@@ -1216,7 +1334,7 @@ type McapVideoRegistrationConfig struct {
 
 func (x *McapVideoRegistrationConfig) Reset() {
 	*x = McapVideoRegistrationConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[16]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1228,7 +1346,7 @@ func (x *McapVideoRegistrationConfig) String() string {
 func (*McapVideoRegistrationConfig) ProtoMessage() {}
 
 func (x *McapVideoRegistrationConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[16]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1241,7 +1359,7 @@ func (x *McapVideoRegistrationConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McapVideoRegistrationConfig.ProtoReflect.Descriptor instead.
 func (*McapVideoRegistrationConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{18}
 }
 
 // Containerized-extractor ingest config: the extractor to run over a matched file, plus its parameter values.
@@ -1260,7 +1378,7 @@ type ContainerizedIngestConfig struct {
 
 func (x *ContainerizedIngestConfig) Reset() {
 	*x = ContainerizedIngestConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[17]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1272,7 +1390,7 @@ func (x *ContainerizedIngestConfig) String() string {
 func (*ContainerizedIngestConfig) ProtoMessage() {}
 
 func (x *ContainerizedIngestConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[17]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1285,7 +1403,7 @@ func (x *ContainerizedIngestConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerizedIngestConfig.ProtoReflect.Descriptor instead.
 func (*ContainerizedIngestConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ContainerizedIngestConfig) GetExtractorRid() string {
@@ -1320,7 +1438,7 @@ type CsvIngestConfig struct {
 
 func (x *CsvIngestConfig) Reset() {
 	*x = CsvIngestConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[18]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1332,7 +1450,7 @@ func (x *CsvIngestConfig) String() string {
 func (*CsvIngestConfig) ProtoMessage() {}
 
 func (x *CsvIngestConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[18]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1345,7 +1463,7 @@ func (x *CsvIngestConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CsvIngestConfig.ProtoReflect.Descriptor instead.
 func (*CsvIngestConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *CsvIngestConfig) GetTimestamp() *TimestampConfig {
@@ -1373,7 +1491,7 @@ type ParquetIngestConfig struct {
 
 func (x *ParquetIngestConfig) Reset() {
 	*x = ParquetIngestConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[19]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1385,7 +1503,7 @@ func (x *ParquetIngestConfig) String() string {
 func (*ParquetIngestConfig) ProtoMessage() {}
 
 func (x *ParquetIngestConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[19]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1398,7 +1516,7 @@ func (x *ParquetIngestConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ParquetIngestConfig.ProtoReflect.Descriptor instead.
 func (*ParquetIngestConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ParquetIngestConfig) GetTimestamp() *TimestampConfig {
@@ -1424,7 +1542,7 @@ type DataflashIngestConfig struct {
 
 func (x *DataflashIngestConfig) Reset() {
 	*x = DataflashIngestConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1436,7 +1554,7 @@ func (x *DataflashIngestConfig) String() string {
 func (*DataflashIngestConfig) ProtoMessage() {}
 
 func (x *DataflashIngestConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1449,7 +1567,7 @@ func (x *DataflashIngestConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataflashIngestConfig.ProtoReflect.Descriptor instead.
 func (*DataflashIngestConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{22}
 }
 
 // MCAP telemetry ingest config.
@@ -1468,7 +1586,7 @@ type McapIngestConfig struct {
 
 func (x *McapIngestConfig) Reset() {
 	*x = McapIngestConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +1598,7 @@ func (x *McapIngestConfig) String() string {
 func (*McapIngestConfig) ProtoMessage() {}
 
 func (x *McapIngestConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +1611,7 @@ func (x *McapIngestConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McapIngestConfig.ProtoReflect.Descriptor instead.
 func (*McapIngestConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *McapIngestConfig) GetChannels() *McapChannelSelection {
@@ -1531,7 +1649,7 @@ type McapChannelSelection struct {
 
 func (x *McapChannelSelection) Reset() {
 	*x = McapChannelSelection{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1543,7 +1661,7 @@ func (x *McapChannelSelection) String() string {
 func (*McapChannelSelection) ProtoMessage() {}
 
 func (x *McapChannelSelection) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1556,7 +1674,7 @@ func (x *McapChannelSelection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McapChannelSelection.ProtoReflect.Descriptor instead.
 func (*McapChannelSelection) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *McapChannelSelection) GetSelection() isMcapChannelSelection_Selection {
@@ -1609,7 +1727,7 @@ type McapTopicNames struct {
 
 func (x *McapTopicNames) Reset() {
 	*x = McapTopicNames{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1621,7 +1739,7 @@ func (x *McapTopicNames) String() string {
 func (*McapTopicNames) ProtoMessage() {}
 
 func (x *McapTopicNames) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1634,7 +1752,7 @@ func (x *McapTopicNames) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McapTopicNames.ProtoReflect.Descriptor instead.
 func (*McapTopicNames) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *McapTopicNames) GetTopics() []string {
@@ -1658,7 +1776,7 @@ type TimestampConfig struct {
 
 func (x *TimestampConfig) Reset() {
 	*x = TimestampConfig{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[24]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1670,7 +1788,7 @@ func (x *TimestampConfig) String() string {
 func (*TimestampConfig) ProtoMessage() {}
 
 func (x *TimestampConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[24]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1683,7 +1801,7 @@ func (x *TimestampConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimestampConfig.ProtoReflect.Descriptor instead.
 func (*TimestampConfig) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{24}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *TimestampConfig) GetKind() isTimestampConfig_Kind {
@@ -1726,7 +1844,7 @@ type TimestampCandidate struct {
 
 func (x *TimestampCandidate) Reset() {
 	*x = TimestampCandidate{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[25]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1738,7 +1856,7 @@ func (x *TimestampCandidate) String() string {
 func (*TimestampCandidate) ProtoMessage() {}
 
 func (x *TimestampCandidate) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[25]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1751,7 +1869,7 @@ func (x *TimestampCandidate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimestampCandidate.ProtoReflect.Descriptor instead.
 func (*TimestampCandidate) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{25}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *TimestampCandidate) GetColumn() string {
@@ -1785,7 +1903,7 @@ type PathPattern struct {
 
 func (x *PathPattern) Reset() {
 	*x = PathPattern{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[26]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1797,7 +1915,7 @@ func (x *PathPattern) String() string {
 func (*PathPattern) ProtoMessage() {}
 
 func (x *PathPattern) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[26]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1810,7 +1928,7 @@ func (x *PathPattern) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PathPattern.ProtoReflect.Descriptor instead.
 func (*PathPattern) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{26}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PathPattern) GetFirst() *PatternSegment {
@@ -1838,7 +1956,7 @@ type JoinedSegment struct {
 
 func (x *JoinedSegment) Reset() {
 	*x = JoinedSegment{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[27]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1850,7 +1968,7 @@ func (x *JoinedSegment) String() string {
 func (*JoinedSegment) ProtoMessage() {}
 
 func (x *JoinedSegment) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[27]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1863,7 +1981,7 @@ func (x *JoinedSegment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinedSegment.ProtoReflect.Descriptor instead.
 func (*JoinedSegment) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{27}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *JoinedSegment) GetDelimiter() SegmentDelimiter {
@@ -1894,7 +2012,7 @@ type PatternSegment struct {
 
 func (x *PatternSegment) Reset() {
 	*x = PatternSegment{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[28]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1906,7 +2024,7 @@ func (x *PatternSegment) String() string {
 func (*PatternSegment) ProtoMessage() {}
 
 func (x *PatternSegment) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[28]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1919,7 +2037,7 @@ func (x *PatternSegment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PatternSegment.ProtoReflect.Descriptor instead.
 func (*PatternSegment) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{28}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PatternSegment) GetKind() isPatternSegment_Kind {
@@ -1986,7 +2104,7 @@ type ShallowWildcard struct {
 
 func (x *ShallowWildcard) Reset() {
 	*x = ShallowWildcard{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[29]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1998,7 +2116,7 @@ func (x *ShallowWildcard) String() string {
 func (*ShallowWildcard) ProtoMessage() {}
 
 func (x *ShallowWildcard) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[29]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2011,7 +2129,7 @@ func (x *ShallowWildcard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShallowWildcard.ProtoReflect.Descriptor instead.
 func (*ShallowWildcard) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{29}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{31}
 }
 
 type DeepWildcard struct {
@@ -2022,7 +2140,7 @@ type DeepWildcard struct {
 
 func (x *DeepWildcard) Reset() {
 	*x = DeepWildcard{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[30]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2034,7 +2152,7 @@ func (x *DeepWildcard) String() string {
 func (*DeepWildcard) ProtoMessage() {}
 
 func (x *DeepWildcard) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[30]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2047,7 +2165,7 @@ func (x *DeepWildcard) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeepWildcard.ProtoReflect.Descriptor instead.
 func (*DeepWildcard) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{30}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{32}
 }
 
 // Per trigger-case target. A case left unset does not trigger ingest for this rule. Today the only
@@ -2069,7 +2187,7 @@ type IngestTriggers struct {
 
 func (x *IngestTriggers) Reset() {
 	*x = IngestTriggers{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[31]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2081,7 +2199,7 @@ func (x *IngestTriggers) String() string {
 func (*IngestTriggers) ProtoMessage() {}
 
 func (x *IngestTriggers) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[31]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2094,7 +2212,7 @@ func (x *IngestTriggers) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngestTriggers.ProtoReflect.Descriptor instead.
 func (*IngestTriggers) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{31}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *IngestTriggers) GetNewMatch() *IngestTarget {
@@ -2118,7 +2236,7 @@ type IngestTarget struct {
 
 func (x *IngestTarget) Reset() {
 	*x = IngestTarget{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[32]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2130,7 +2248,7 @@ func (x *IngestTarget) String() string {
 func (*IngestTarget) ProtoMessage() {}
 
 func (x *IngestTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[32]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2143,7 +2261,7 @@ func (x *IngestTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngestTarget.ProtoReflect.Descriptor instead.
 func (*IngestTarget) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{32}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *IngestTarget) GetTarget() isIngestTarget_Target {
@@ -2196,7 +2314,7 @@ type NewDatasetTarget struct {
 
 func (x *NewDatasetTarget) Reset() {
 	*x = NewDatasetTarget{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[33]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2208,7 +2326,7 @@ func (x *NewDatasetTarget) String() string {
 func (*NewDatasetTarget) ProtoMessage() {}
 
 func (x *NewDatasetTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[33]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2221,7 +2339,7 @@ func (x *NewDatasetTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NewDatasetTarget.ProtoReflect.Descriptor instead.
 func (*NewDatasetTarget) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{33}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{35}
 }
 
 type ExistingDatasetTarget struct {
@@ -2233,7 +2351,7 @@ type ExistingDatasetTarget struct {
 
 func (x *ExistingDatasetTarget) Reset() {
 	*x = ExistingDatasetTarget{}
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[34]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2245,7 +2363,7 @@ func (x *ExistingDatasetTarget) String() string {
 func (*ExistingDatasetTarget) ProtoMessage() {}
 
 func (x *ExistingDatasetTarget) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[34]
+	mi := &file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2258,7 +2376,7 @@ func (x *ExistingDatasetTarget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExistingDatasetTarget.ProtoReflect.Descriptor instead.
 func (*ExistingDatasetTarget) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{34}
+	return file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ExistingDatasetTarget) GetDatasetRid() string {
@@ -2334,10 +2452,22 @@ const file_nominal_protos_file_store_v1_ingest_rules_proto_rawDesc = "" +
 	"\aupdated\x18\b \x01(\v2\".nominal.file_store.v1.AttributionR\aupdated\"R\n" +
 	"\vFileMatcher\x128\n" +
 	"\x04path\x18\x01 \x01(\v2\".nominal.file_store.v1.PathMatcherH\x00R\x04pathB\t\n" +
-	"\amatcher\"\x90\x01\n" +
+	"\amatcher\"\xc6\x01\n" +
 	"\vPathMatcher\x12<\n" +
 	"\apattern\x18\x01 \x01(\v2\".nominal.file_store.v1.PathPatternR\apattern\x12C\n" +
-	"\x06format\x18\x02 \x01(\v2#.nominal.file_store.v1.FormatConfigB\x06\xbaH\x03\xc8\x01\x01R\x06format\"\xdf\x03\n" +
+	"\x06format\x18\x02 \x01(\v2#.nominal.file_store.v1.FormatConfigB\x06\xbaH\x03\xc8\x01\x01R\x06format\x124\n" +
+	"\x04tags\x18\x03 \x01(\v2 .nominal.file_store.v1.MatchTagsR\x04tags\"\xa3\x02\n" +
+	"\tMatchTags\x12\x90\x01\n" +
+	"\x05fixed\x18\x01 \x03(\v2+.nominal.file_store.v1.MatchTags.FixedEntryBM\xbaH\x15\x9a\x01\x12\x10 \"\ar\x05\x10\x01\x18\x80\b*\x05r\x03\x18\x80\b\x9a\xb2\x1a1\x12\x16io.nominal.api.TagName\x1a\x17io.nominal.api.TagValueR\x05fixed\x12I\n" +
+	"\bcaptures\x18\x02 \x03(\v2#.nominal.file_store.v1.LevelCaptureB\b\xbaH\x05\x92\x01\x02\x10 R\bcaptures\x1a8\n" +
+	"\n" +
+	"FixedEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"m\n" +
+	"\fLevelCapture\x12#\n" +
+	"\rpattern_level\x18\x01 \x01(\rR\fpatternLevel\x128\n" +
+	"\x03tag\x18\x02 \x01(\tB&\xbaH\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a\x18\n" +
+	"\x16io.nominal.api.TagNameR\x03tag\"\xdf\x03\n" +
 	"\fFormatConfig\x12:\n" +
 	"\x03csv\x18\x01 \x01(\v2&.nominal.file_store.v1.CsvIngestConfigH\x00R\x03csv\x12F\n" +
 	"\aparquet\x18\x02 \x01(\v2*.nominal.file_store.v1.ParquetIngestConfigH\x00R\aparquet\x12L\n" +
@@ -2466,7 +2596,7 @@ func file_nominal_protos_file_store_v1_ingest_rules_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_file_store_v1_ingest_rules_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
 var file_nominal_protos_file_store_v1_ingest_rules_proto_goTypes = []any{
 	(BackfillMode)(0),                   // 0: nominal.file_store.v1.BackfillMode
 	(IngestRuleState)(0),                // 1: nominal.file_store.v1.IngestRuleState
@@ -2487,93 +2617,99 @@ var file_nominal_protos_file_store_v1_ingest_rules_proto_goTypes = []any{
 	(*IngestRule)(nil),                  // 16: nominal.file_store.v1.IngestRule
 	(*FileMatcher)(nil),                 // 17: nominal.file_store.v1.FileMatcher
 	(*PathMatcher)(nil),                 // 18: nominal.file_store.v1.PathMatcher
-	(*FormatConfig)(nil),                // 19: nominal.file_store.v1.FormatConfig
-	(*McapVideoRegistrationConfig)(nil), // 20: nominal.file_store.v1.McapVideoRegistrationConfig
-	(*ContainerizedIngestConfig)(nil),   // 21: nominal.file_store.v1.ContainerizedIngestConfig
-	(*CsvIngestConfig)(nil),             // 22: nominal.file_store.v1.CsvIngestConfig
-	(*ParquetIngestConfig)(nil),         // 23: nominal.file_store.v1.ParquetIngestConfig
-	(*DataflashIngestConfig)(nil),       // 24: nominal.file_store.v1.DataflashIngestConfig
-	(*McapIngestConfig)(nil),            // 25: nominal.file_store.v1.McapIngestConfig
-	(*McapChannelSelection)(nil),        // 26: nominal.file_store.v1.McapChannelSelection
-	(*McapTopicNames)(nil),              // 27: nominal.file_store.v1.McapTopicNames
-	(*TimestampConfig)(nil),             // 28: nominal.file_store.v1.TimestampConfig
-	(*TimestampCandidate)(nil),          // 29: nominal.file_store.v1.TimestampCandidate
-	(*PathPattern)(nil),                 // 30: nominal.file_store.v1.PathPattern
-	(*JoinedSegment)(nil),               // 31: nominal.file_store.v1.JoinedSegment
-	(*PatternSegment)(nil),              // 32: nominal.file_store.v1.PatternSegment
-	(*ShallowWildcard)(nil),             // 33: nominal.file_store.v1.ShallowWildcard
-	(*DeepWildcard)(nil),                // 34: nominal.file_store.v1.DeepWildcard
-	(*IngestTriggers)(nil),              // 35: nominal.file_store.v1.IngestTriggers
-	(*IngestTarget)(nil),                // 36: nominal.file_store.v1.IngestTarget
-	(*NewDatasetTarget)(nil),            // 37: nominal.file_store.v1.NewDatasetTarget
-	(*ExistingDatasetTarget)(nil),       // 38: nominal.file_store.v1.ExistingDatasetTarget
-	nil,                                 // 39: nominal.file_store.v1.ContainerizedIngestConfig.ArgumentsEntry
-	(*Attribution)(nil),                 // 40: nominal.file_store.v1.Attribution
-	(*time.AbsoluteTimestamp)(nil),      // 41: nominal.types.time.AbsoluteTimestamp
+	(*MatchTags)(nil),                   // 19: nominal.file_store.v1.MatchTags
+	(*LevelCapture)(nil),                // 20: nominal.file_store.v1.LevelCapture
+	(*FormatConfig)(nil),                // 21: nominal.file_store.v1.FormatConfig
+	(*McapVideoRegistrationConfig)(nil), // 22: nominal.file_store.v1.McapVideoRegistrationConfig
+	(*ContainerizedIngestConfig)(nil),   // 23: nominal.file_store.v1.ContainerizedIngestConfig
+	(*CsvIngestConfig)(nil),             // 24: nominal.file_store.v1.CsvIngestConfig
+	(*ParquetIngestConfig)(nil),         // 25: nominal.file_store.v1.ParquetIngestConfig
+	(*DataflashIngestConfig)(nil),       // 26: nominal.file_store.v1.DataflashIngestConfig
+	(*McapIngestConfig)(nil),            // 27: nominal.file_store.v1.McapIngestConfig
+	(*McapChannelSelection)(nil),        // 28: nominal.file_store.v1.McapChannelSelection
+	(*McapTopicNames)(nil),              // 29: nominal.file_store.v1.McapTopicNames
+	(*TimestampConfig)(nil),             // 30: nominal.file_store.v1.TimestampConfig
+	(*TimestampCandidate)(nil),          // 31: nominal.file_store.v1.TimestampCandidate
+	(*PathPattern)(nil),                 // 32: nominal.file_store.v1.PathPattern
+	(*JoinedSegment)(nil),               // 33: nominal.file_store.v1.JoinedSegment
+	(*PatternSegment)(nil),              // 34: nominal.file_store.v1.PatternSegment
+	(*ShallowWildcard)(nil),             // 35: nominal.file_store.v1.ShallowWildcard
+	(*DeepWildcard)(nil),                // 36: nominal.file_store.v1.DeepWildcard
+	(*IngestTriggers)(nil),              // 37: nominal.file_store.v1.IngestTriggers
+	(*IngestTarget)(nil),                // 38: nominal.file_store.v1.IngestTarget
+	(*NewDatasetTarget)(nil),            // 39: nominal.file_store.v1.NewDatasetTarget
+	(*ExistingDatasetTarget)(nil),       // 40: nominal.file_store.v1.ExistingDatasetTarget
+	nil,                                 // 41: nominal.file_store.v1.MatchTags.FixedEntry
+	nil,                                 // 42: nominal.file_store.v1.ContainerizedIngestConfig.ArgumentsEntry
+	(*Attribution)(nil),                 // 43: nominal.file_store.v1.Attribution
+	(*time.AbsoluteTimestamp)(nil),      // 44: nominal.types.time.AbsoluteTimestamp
 }
 var file_nominal_protos_file_store_v1_ingest_rules_proto_depIdxs = []int32{
 	17, // 0: nominal.file_store.v1.CreateIngestRuleRequest.matcher:type_name -> nominal.file_store.v1.FileMatcher
-	35, // 1: nominal.file_store.v1.CreateIngestRuleRequest.triggers:type_name -> nominal.file_store.v1.IngestTriggers
+	37, // 1: nominal.file_store.v1.CreateIngestRuleRequest.triggers:type_name -> nominal.file_store.v1.IngestTriggers
 	0,  // 2: nominal.file_store.v1.CreateIngestRuleRequest.backfill_mode:type_name -> nominal.file_store.v1.BackfillMode
 	16, // 3: nominal.file_store.v1.CreateIngestRuleResponse.rule:type_name -> nominal.file_store.v1.IngestRule
 	16, // 4: nominal.file_store.v1.ListIngestRulesResponse.rules:type_name -> nominal.file_store.v1.IngestRule
 	16, // 5: nominal.file_store.v1.GetIngestRuleResponse.rule:type_name -> nominal.file_store.v1.IngestRule
 	17, // 6: nominal.file_store.v1.UpdateIngestRuleRequest.matcher:type_name -> nominal.file_store.v1.FileMatcher
-	35, // 7: nominal.file_store.v1.UpdateIngestRuleRequest.triggers:type_name -> nominal.file_store.v1.IngestTriggers
+	37, // 7: nominal.file_store.v1.UpdateIngestRuleRequest.triggers:type_name -> nominal.file_store.v1.IngestTriggers
 	16, // 8: nominal.file_store.v1.UpdateIngestRuleResponse.rule:type_name -> nominal.file_store.v1.IngestRule
 	16, // 9: nominal.file_store.v1.ArchiveIngestRuleResponse.rule:type_name -> nominal.file_store.v1.IngestRule
 	0,  // 10: nominal.file_store.v1.UnarchiveIngestRuleRequest.backfill_mode:type_name -> nominal.file_store.v1.BackfillMode
 	16, // 11: nominal.file_store.v1.UnarchiveIngestRuleResponse.rule:type_name -> nominal.file_store.v1.IngestRule
 	17, // 12: nominal.file_store.v1.IngestRule.matcher:type_name -> nominal.file_store.v1.FileMatcher
-	35, // 13: nominal.file_store.v1.IngestRule.triggers:type_name -> nominal.file_store.v1.IngestTriggers
-	40, // 14: nominal.file_store.v1.IngestRule.created:type_name -> nominal.file_store.v1.Attribution
+	37, // 13: nominal.file_store.v1.IngestRule.triggers:type_name -> nominal.file_store.v1.IngestTriggers
+	43, // 14: nominal.file_store.v1.IngestRule.created:type_name -> nominal.file_store.v1.Attribution
 	1,  // 15: nominal.file_store.v1.IngestRule.state:type_name -> nominal.file_store.v1.IngestRuleState
-	40, // 16: nominal.file_store.v1.IngestRule.archived:type_name -> nominal.file_store.v1.Attribution
-	40, // 17: nominal.file_store.v1.IngestRule.updated:type_name -> nominal.file_store.v1.Attribution
+	43, // 16: nominal.file_store.v1.IngestRule.archived:type_name -> nominal.file_store.v1.Attribution
+	43, // 17: nominal.file_store.v1.IngestRule.updated:type_name -> nominal.file_store.v1.Attribution
 	18, // 18: nominal.file_store.v1.FileMatcher.path:type_name -> nominal.file_store.v1.PathMatcher
-	30, // 19: nominal.file_store.v1.PathMatcher.pattern:type_name -> nominal.file_store.v1.PathPattern
-	19, // 20: nominal.file_store.v1.PathMatcher.format:type_name -> nominal.file_store.v1.FormatConfig
-	22, // 21: nominal.file_store.v1.FormatConfig.csv:type_name -> nominal.file_store.v1.CsvIngestConfig
-	23, // 22: nominal.file_store.v1.FormatConfig.parquet:type_name -> nominal.file_store.v1.ParquetIngestConfig
-	24, // 23: nominal.file_store.v1.FormatConfig.dataflash:type_name -> nominal.file_store.v1.DataflashIngestConfig
-	21, // 24: nominal.file_store.v1.FormatConfig.containerized:type_name -> nominal.file_store.v1.ContainerizedIngestConfig
-	20, // 25: nominal.file_store.v1.FormatConfig.mcap_video:type_name -> nominal.file_store.v1.McapVideoRegistrationConfig
-	25, // 26: nominal.file_store.v1.FormatConfig.mcap:type_name -> nominal.file_store.v1.McapIngestConfig
-	39, // 27: nominal.file_store.v1.ContainerizedIngestConfig.arguments:type_name -> nominal.file_store.v1.ContainerizedIngestConfig.ArgumentsEntry
-	28, // 28: nominal.file_store.v1.ContainerizedIngestConfig.timestamp:type_name -> nominal.file_store.v1.TimestampConfig
-	28, // 29: nominal.file_store.v1.CsvIngestConfig.timestamp:type_name -> nominal.file_store.v1.TimestampConfig
-	28, // 30: nominal.file_store.v1.ParquetIngestConfig.timestamp:type_name -> nominal.file_store.v1.TimestampConfig
-	26, // 31: nominal.file_store.v1.McapIngestConfig.channels:type_name -> nominal.file_store.v1.McapChannelSelection
-	27, // 32: nominal.file_store.v1.McapChannelSelection.include_topics:type_name -> nominal.file_store.v1.McapTopicNames
-	27, // 33: nominal.file_store.v1.McapChannelSelection.exclude_topics:type_name -> nominal.file_store.v1.McapTopicNames
-	29, // 34: nominal.file_store.v1.TimestampConfig.single:type_name -> nominal.file_store.v1.TimestampCandidate
-	41, // 35: nominal.file_store.v1.TimestampCandidate.type:type_name -> nominal.types.time.AbsoluteTimestamp
-	32, // 36: nominal.file_store.v1.PathPattern.first:type_name -> nominal.file_store.v1.PatternSegment
-	31, // 37: nominal.file_store.v1.PathPattern.rest:type_name -> nominal.file_store.v1.JoinedSegment
-	2,  // 38: nominal.file_store.v1.JoinedSegment.delimiter:type_name -> nominal.file_store.v1.SegmentDelimiter
-	32, // 39: nominal.file_store.v1.JoinedSegment.segment:type_name -> nominal.file_store.v1.PatternSegment
-	33, // 40: nominal.file_store.v1.PatternSegment.shallow_wildcard:type_name -> nominal.file_store.v1.ShallowWildcard
-	34, // 41: nominal.file_store.v1.PatternSegment.deep_wildcard:type_name -> nominal.file_store.v1.DeepWildcard
-	36, // 42: nominal.file_store.v1.IngestTriggers.new_match:type_name -> nominal.file_store.v1.IngestTarget
-	37, // 43: nominal.file_store.v1.IngestTarget.new_dataset:type_name -> nominal.file_store.v1.NewDatasetTarget
-	38, // 44: nominal.file_store.v1.IngestTarget.existing_dataset:type_name -> nominal.file_store.v1.ExistingDatasetTarget
-	4,  // 45: nominal.file_store.v1.InternalIngestRulesService.CreateIngestRule:input_type -> nominal.file_store.v1.CreateIngestRuleRequest
-	6,  // 46: nominal.file_store.v1.InternalIngestRulesService.ListIngestRules:input_type -> nominal.file_store.v1.ListIngestRulesRequest
-	8,  // 47: nominal.file_store.v1.InternalIngestRulesService.GetIngestRule:input_type -> nominal.file_store.v1.GetIngestRuleRequest
-	10, // 48: nominal.file_store.v1.InternalIngestRulesService.UpdateIngestRule:input_type -> nominal.file_store.v1.UpdateIngestRuleRequest
-	12, // 49: nominal.file_store.v1.InternalIngestRulesService.ArchiveIngestRule:input_type -> nominal.file_store.v1.ArchiveIngestRuleRequest
-	14, // 50: nominal.file_store.v1.InternalIngestRulesService.UnarchiveIngestRule:input_type -> nominal.file_store.v1.UnarchiveIngestRuleRequest
-	5,  // 51: nominal.file_store.v1.InternalIngestRulesService.CreateIngestRule:output_type -> nominal.file_store.v1.CreateIngestRuleResponse
-	7,  // 52: nominal.file_store.v1.InternalIngestRulesService.ListIngestRules:output_type -> nominal.file_store.v1.ListIngestRulesResponse
-	9,  // 53: nominal.file_store.v1.InternalIngestRulesService.GetIngestRule:output_type -> nominal.file_store.v1.GetIngestRuleResponse
-	11, // 54: nominal.file_store.v1.InternalIngestRulesService.UpdateIngestRule:output_type -> nominal.file_store.v1.UpdateIngestRuleResponse
-	13, // 55: nominal.file_store.v1.InternalIngestRulesService.ArchiveIngestRule:output_type -> nominal.file_store.v1.ArchiveIngestRuleResponse
-	15, // 56: nominal.file_store.v1.InternalIngestRulesService.UnarchiveIngestRule:output_type -> nominal.file_store.v1.UnarchiveIngestRuleResponse
-	51, // [51:57] is the sub-list for method output_type
-	45, // [45:51] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	32, // 19: nominal.file_store.v1.PathMatcher.pattern:type_name -> nominal.file_store.v1.PathPattern
+	21, // 20: nominal.file_store.v1.PathMatcher.format:type_name -> nominal.file_store.v1.FormatConfig
+	19, // 21: nominal.file_store.v1.PathMatcher.tags:type_name -> nominal.file_store.v1.MatchTags
+	41, // 22: nominal.file_store.v1.MatchTags.fixed:type_name -> nominal.file_store.v1.MatchTags.FixedEntry
+	20, // 23: nominal.file_store.v1.MatchTags.captures:type_name -> nominal.file_store.v1.LevelCapture
+	24, // 24: nominal.file_store.v1.FormatConfig.csv:type_name -> nominal.file_store.v1.CsvIngestConfig
+	25, // 25: nominal.file_store.v1.FormatConfig.parquet:type_name -> nominal.file_store.v1.ParquetIngestConfig
+	26, // 26: nominal.file_store.v1.FormatConfig.dataflash:type_name -> nominal.file_store.v1.DataflashIngestConfig
+	23, // 27: nominal.file_store.v1.FormatConfig.containerized:type_name -> nominal.file_store.v1.ContainerizedIngestConfig
+	22, // 28: nominal.file_store.v1.FormatConfig.mcap_video:type_name -> nominal.file_store.v1.McapVideoRegistrationConfig
+	27, // 29: nominal.file_store.v1.FormatConfig.mcap:type_name -> nominal.file_store.v1.McapIngestConfig
+	42, // 30: nominal.file_store.v1.ContainerizedIngestConfig.arguments:type_name -> nominal.file_store.v1.ContainerizedIngestConfig.ArgumentsEntry
+	30, // 31: nominal.file_store.v1.ContainerizedIngestConfig.timestamp:type_name -> nominal.file_store.v1.TimestampConfig
+	30, // 32: nominal.file_store.v1.CsvIngestConfig.timestamp:type_name -> nominal.file_store.v1.TimestampConfig
+	30, // 33: nominal.file_store.v1.ParquetIngestConfig.timestamp:type_name -> nominal.file_store.v1.TimestampConfig
+	28, // 34: nominal.file_store.v1.McapIngestConfig.channels:type_name -> nominal.file_store.v1.McapChannelSelection
+	29, // 35: nominal.file_store.v1.McapChannelSelection.include_topics:type_name -> nominal.file_store.v1.McapTopicNames
+	29, // 36: nominal.file_store.v1.McapChannelSelection.exclude_topics:type_name -> nominal.file_store.v1.McapTopicNames
+	31, // 37: nominal.file_store.v1.TimestampConfig.single:type_name -> nominal.file_store.v1.TimestampCandidate
+	44, // 38: nominal.file_store.v1.TimestampCandidate.type:type_name -> nominal.types.time.AbsoluteTimestamp
+	34, // 39: nominal.file_store.v1.PathPattern.first:type_name -> nominal.file_store.v1.PatternSegment
+	33, // 40: nominal.file_store.v1.PathPattern.rest:type_name -> nominal.file_store.v1.JoinedSegment
+	2,  // 41: nominal.file_store.v1.JoinedSegment.delimiter:type_name -> nominal.file_store.v1.SegmentDelimiter
+	34, // 42: nominal.file_store.v1.JoinedSegment.segment:type_name -> nominal.file_store.v1.PatternSegment
+	35, // 43: nominal.file_store.v1.PatternSegment.shallow_wildcard:type_name -> nominal.file_store.v1.ShallowWildcard
+	36, // 44: nominal.file_store.v1.PatternSegment.deep_wildcard:type_name -> nominal.file_store.v1.DeepWildcard
+	38, // 45: nominal.file_store.v1.IngestTriggers.new_match:type_name -> nominal.file_store.v1.IngestTarget
+	39, // 46: nominal.file_store.v1.IngestTarget.new_dataset:type_name -> nominal.file_store.v1.NewDatasetTarget
+	40, // 47: nominal.file_store.v1.IngestTarget.existing_dataset:type_name -> nominal.file_store.v1.ExistingDatasetTarget
+	4,  // 48: nominal.file_store.v1.InternalIngestRulesService.CreateIngestRule:input_type -> nominal.file_store.v1.CreateIngestRuleRequest
+	6,  // 49: nominal.file_store.v1.InternalIngestRulesService.ListIngestRules:input_type -> nominal.file_store.v1.ListIngestRulesRequest
+	8,  // 50: nominal.file_store.v1.InternalIngestRulesService.GetIngestRule:input_type -> nominal.file_store.v1.GetIngestRuleRequest
+	10, // 51: nominal.file_store.v1.InternalIngestRulesService.UpdateIngestRule:input_type -> nominal.file_store.v1.UpdateIngestRuleRequest
+	12, // 52: nominal.file_store.v1.InternalIngestRulesService.ArchiveIngestRule:input_type -> nominal.file_store.v1.ArchiveIngestRuleRequest
+	14, // 53: nominal.file_store.v1.InternalIngestRulesService.UnarchiveIngestRule:input_type -> nominal.file_store.v1.UnarchiveIngestRuleRequest
+	5,  // 54: nominal.file_store.v1.InternalIngestRulesService.CreateIngestRule:output_type -> nominal.file_store.v1.CreateIngestRuleResponse
+	7,  // 55: nominal.file_store.v1.InternalIngestRulesService.ListIngestRules:output_type -> nominal.file_store.v1.ListIngestRulesResponse
+	9,  // 56: nominal.file_store.v1.InternalIngestRulesService.GetIngestRule:output_type -> nominal.file_store.v1.GetIngestRuleResponse
+	11, // 57: nominal.file_store.v1.InternalIngestRulesService.UpdateIngestRule:output_type -> nominal.file_store.v1.UpdateIngestRuleResponse
+	13, // 58: nominal.file_store.v1.InternalIngestRulesService.ArchiveIngestRule:output_type -> nominal.file_store.v1.ArchiveIngestRuleResponse
+	15, // 59: nominal.file_store.v1.InternalIngestRulesService.UnarchiveIngestRule:output_type -> nominal.file_store.v1.UnarchiveIngestRuleResponse
+	54, // [54:60] is the sub-list for method output_type
+	48, // [48:54] is the sub-list for method input_type
+	48, // [48:48] is the sub-list for extension type_name
+	48, // [48:48] is the sub-list for extension extendee
+	0,  // [0:48] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_file_store_v1_ingest_rules_proto_init() }
@@ -2587,7 +2723,7 @@ func file_nominal_protos_file_store_v1_ingest_rules_proto_init() {
 	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[13].OneofWrappers = []any{
 		(*FileMatcher_Path)(nil),
 	}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[15].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[17].OneofWrappers = []any{
 		(*FormatConfig_Csv)(nil),
 		(*FormatConfig_Parquet)(nil),
 		(*FormatConfig_Dataflash)(nil),
@@ -2595,22 +2731,22 @@ func file_nominal_protos_file_store_v1_ingest_rules_proto_init() {
 		(*FormatConfig_McapVideo)(nil),
 		(*FormatConfig_Mcap)(nil),
 	}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[17].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[18].OneofWrappers = []any{}
 	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[19].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[22].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[20].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[21].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[24].OneofWrappers = []any{
 		(*McapChannelSelection_IncludeTopics)(nil),
 		(*McapChannelSelection_ExcludeTopics)(nil),
 	}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[24].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[26].OneofWrappers = []any{
 		(*TimestampConfig_Single)(nil),
 	}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[28].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[30].OneofWrappers = []any{
 		(*PatternSegment_ShallowWildcard)(nil),
 		(*PatternSegment_DeepWildcard)(nil),
 		(*PatternSegment_Literal)(nil),
 	}
-	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[32].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_ingest_rules_proto_msgTypes[34].OneofWrappers = []any{
 		(*IngestTarget_NewDataset)(nil),
 		(*IngestTarget_ExistingDataset)(nil),
 	}
@@ -2620,7 +2756,7 @@ func file_nominal_protos_file_store_v1_ingest_rules_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_file_store_v1_ingest_rules_proto_rawDesc), len(file_nominal_protos_file_store_v1_ingest_rules_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   36,
+			NumMessages:   39,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

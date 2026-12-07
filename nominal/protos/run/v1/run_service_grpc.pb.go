@@ -44,6 +44,7 @@ const (
 	RunService_GetDataSourceRefNameAndTypeList_FullMethodName = "/nominal.run.v1.RunService/GetDataSourceRefNameAndTypeList"
 	RunService_UpdateRunAttachment_FullMethodName             = "/nominal.run.v1.RunService/UpdateRunAttachment"
 	RunService_UpdateLockStatus_FullMethodName                = "/nominal.run.v1.RunService/UpdateLockStatus"
+	RunService_BatchUpdateLockStatus_FullMethodName           = "/nominal.run.v1.RunService/BatchUpdateLockStatus"
 )
 
 // RunServiceClient is the client API for RunService service.
@@ -69,9 +70,20 @@ type RunServiceClient interface {
 	//
 	// Throws if any of the ref names conflict with existing data sources or each other.
 	AddDataSourcesToRun(ctx context.Context, in *AddDataSourcesToRunRequest, opts ...grpc.CallOption) (*AddDataSourcesToRunResponse, error)
-	// Batch edits metadata across multiple runs. Supports rename/merge for labels and properties.
+	// Renames or merges labels, renames property keys, or merges property values across the runs the caller can edit
+	// that match an optional query and carry a source label or property. Returns the runs changed and the runs skipped
+	// because of a conflict.
 	//
-	// If more than 1000 runs are targeted, this endpoint throws a 400.
+	// The edit covers matching runs in the workspaces the caller can view, archived runs included. Runs skipped
+	// because of a rename conflict are listed in conflicting_run_rids. Matching runs the caller cannot edit are
+	// skipped and are not listed in the response. When no run matches, the response is empty.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT: operation is not set; rename_property_key has no on_conflict; an OverwriteOnConflict priority
+	//     list is not exactly the source keys plus the target key, without duplicates; run_search_query is malformed,
+	//     for example a query leaves its oneof unset; a source label or property of operation contains a null character;
+	//     more than 1000 runs match, counting runs the caller cannot edit; or a run the caller can edit matches and the
+	//     target of operation contains a null character.
 	BatchEditRunMetadata(ctx context.Context, in *BatchEditRunMetadataRequest, opts ...grpc.CallOption) (*BatchEditRunMetadataResponse, error)
 	// Gets one run by RID, with its assets, data scopes, labels, properties, links, and attachments.
 	//
@@ -203,8 +215,21 @@ type RunServiceClient interface {
 	// - INVALID_ARGUMENT: the same attachment is in both attachments_to_add and attachments_to_remove.
 	// - NOT_FOUND: an attachment does not exist or the caller cannot access it.
 	UpdateRunAttachment(ctx context.Context, in *UpdateRunAttachmentRequest, opts ...grpc.CallOption) (*UpdateRunAttachmentResponse, error)
-	// Updates whether the data associated with a run is locked against retention-driven deletion.
+	// Updates whether the data associated with a run is locked against retention-driven deletion. Also requires
+	// datasource:delete_data on every dataset the run references.
 	UpdateLockStatus(ctx context.Context, in *UpdateLockStatusRequest, opts ...grpc.CallOption) (*UpdateLockStatusResponse, error)
+	// Locks or unlocks the data of multiple runs against retention-driven deletion, setting one lock status on every
+	// run.
+	//
+	// Runs are updated in one transaction, so if any run fails, none is updated. Also requires datasource:delete_data
+	// on every dataset the runs reference. Errors specific to some runs list all of them in the runRids parameter.
+	//
+	// Errors:
+	// - NOT_FOUND: a run does not exist or the caller lacks run:edit on it.
+	// - FAILED_PRECONDITION: a run has no end time (RUN_ERROR_RUNS_WITHOUT_END_TIME).
+	// - PERMISSION_DENIED: the caller lacks datasource:delete_data on a dataset a run references.
+	// - FAILED_PRECONDITION: dataset retention is not enabled for a run's organization.
+	BatchUpdateLockStatus(ctx context.Context, in *BatchUpdateLockStatusRequest, opts ...grpc.CallOption) (*BatchUpdateLockStatusResponse, error)
 }
 
 type runServiceClient struct {
@@ -447,6 +472,16 @@ func (c *runServiceClient) UpdateLockStatus(ctx context.Context, in *UpdateLockS
 	return out, nil
 }
 
+func (c *runServiceClient) BatchUpdateLockStatus(ctx context.Context, in *BatchUpdateLockStatusRequest, opts ...grpc.CallOption) (*BatchUpdateLockStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchUpdateLockStatusResponse)
+	err := c.cc.Invoke(ctx, RunService_BatchUpdateLockStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RunServiceServer is the server API for RunService service.
 // All implementations must embed UnimplementedRunServiceServer
 // for forward compatibility.
@@ -470,9 +505,20 @@ type RunServiceServer interface {
 	//
 	// Throws if any of the ref names conflict with existing data sources or each other.
 	AddDataSourcesToRun(context.Context, *AddDataSourcesToRunRequest) (*AddDataSourcesToRunResponse, error)
-	// Batch edits metadata across multiple runs. Supports rename/merge for labels and properties.
+	// Renames or merges labels, renames property keys, or merges property values across the runs the caller can edit
+	// that match an optional query and carry a source label or property. Returns the runs changed and the runs skipped
+	// because of a conflict.
 	//
-	// If more than 1000 runs are targeted, this endpoint throws a 400.
+	// The edit covers matching runs in the workspaces the caller can view, archived runs included. Runs skipped
+	// because of a rename conflict are listed in conflicting_run_rids. Matching runs the caller cannot edit are
+	// skipped and are not listed in the response. When no run matches, the response is empty.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT: operation is not set; rename_property_key has no on_conflict; an OverwriteOnConflict priority
+	//     list is not exactly the source keys plus the target key, without duplicates; run_search_query is malformed,
+	//     for example a query leaves its oneof unset; a source label or property of operation contains a null character;
+	//     more than 1000 runs match, counting runs the caller cannot edit; or a run the caller can edit matches and the
+	//     target of operation contains a null character.
 	BatchEditRunMetadata(context.Context, *BatchEditRunMetadataRequest) (*BatchEditRunMetadataResponse, error)
 	// Gets one run by RID, with its assets, data scopes, labels, properties, links, and attachments.
 	//
@@ -604,8 +650,21 @@ type RunServiceServer interface {
 	// - INVALID_ARGUMENT: the same attachment is in both attachments_to_add and attachments_to_remove.
 	// - NOT_FOUND: an attachment does not exist or the caller cannot access it.
 	UpdateRunAttachment(context.Context, *UpdateRunAttachmentRequest) (*UpdateRunAttachmentResponse, error)
-	// Updates whether the data associated with a run is locked against retention-driven deletion.
+	// Updates whether the data associated with a run is locked against retention-driven deletion. Also requires
+	// datasource:delete_data on every dataset the run references.
 	UpdateLockStatus(context.Context, *UpdateLockStatusRequest) (*UpdateLockStatusResponse, error)
+	// Locks or unlocks the data of multiple runs against retention-driven deletion, setting one lock status on every
+	// run.
+	//
+	// Runs are updated in one transaction, so if any run fails, none is updated. Also requires datasource:delete_data
+	// on every dataset the runs reference. Errors specific to some runs list all of them in the runRids parameter.
+	//
+	// Errors:
+	// - NOT_FOUND: a run does not exist or the caller lacks run:edit on it.
+	// - FAILED_PRECONDITION: a run has no end time (RUN_ERROR_RUNS_WITHOUT_END_TIME).
+	// - PERMISSION_DENIED: the caller lacks datasource:delete_data on a dataset a run references.
+	// - FAILED_PRECONDITION: dataset retention is not enabled for a run's organization.
+	BatchUpdateLockStatus(context.Context, *BatchUpdateLockStatusRequest) (*BatchUpdateLockStatusResponse, error)
 	mustEmbedUnimplementedRunServiceServer()
 }
 
@@ -684,6 +743,9 @@ func (UnimplementedRunServiceServer) UpdateRunAttachment(context.Context, *Updat
 }
 func (UnimplementedRunServiceServer) UpdateLockStatus(context.Context, *UpdateLockStatusRequest) (*UpdateLockStatusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateLockStatus not implemented")
+}
+func (UnimplementedRunServiceServer) BatchUpdateLockStatus(context.Context, *BatchUpdateLockStatusRequest) (*BatchUpdateLockStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchUpdateLockStatus not implemented")
 }
 func (UnimplementedRunServiceServer) mustEmbedUnimplementedRunServiceServer() {}
 func (UnimplementedRunServiceServer) testEmbeddedByValue()                    {}
@@ -1120,6 +1182,24 @@ func _RunService_UpdateLockStatus_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RunService_BatchUpdateLockStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchUpdateLockStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RunServiceServer).BatchUpdateLockStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RunService_BatchUpdateLockStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RunServiceServer).BatchUpdateLockStatus(ctx, req.(*BatchUpdateLockStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RunService_ServiceDesc is the grpc.ServiceDesc for RunService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1218,6 +1298,10 @@ var RunService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateLockStatus",
 			Handler:    _RunService_UpdateLockStatus_Handler,
+		},
+		{
+			MethodName: "BatchUpdateLockStatus",
+			Handler:    _RunService_BatchUpdateLockStatus_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
