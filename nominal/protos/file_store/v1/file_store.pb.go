@@ -83,6 +83,7 @@ const (
 	DriveSource_DRIVE_SOURCE_GOOGLE_DRIVE DriveSource = 3
 	DriveSource_DRIVE_SOURCE_GCS          DriveSource = 4
 	DriveSource_DRIVE_SOURCE_AZURE_BLOB   DriveSource = 5
+	DriveSource_DRIVE_SOURCE_SHAREPOINT   DriveSource = 6
 )
 
 // Enum value maps for DriveSource.
@@ -94,6 +95,7 @@ var (
 		3: "DRIVE_SOURCE_GOOGLE_DRIVE",
 		4: "DRIVE_SOURCE_GCS",
 		5: "DRIVE_SOURCE_AZURE_BLOB",
+		6: "DRIVE_SOURCE_SHAREPOINT",
 	}
 	DriveSource_value = map[string]int32{
 		"DRIVE_SOURCE_UNSPECIFIED":  0,
@@ -102,6 +104,7 @@ var (
 		"DRIVE_SOURCE_GOOGLE_DRIVE": 3,
 		"DRIVE_SOURCE_GCS":          4,
 		"DRIVE_SOURCE_AZURE_BLOB":   5,
+		"DRIVE_SOURCE_SHAREPOINT":   6,
 	}
 )
 
@@ -557,7 +560,8 @@ type Drive struct {
 	// A free-text description of the drive. Unset when the drive has none.
 	Description *string `protobuf:"bytes,8,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	// The resource whose permissions and lifetime this drive takes. Unset for a drive with its own.
-	SubordinateToRid *string `protobuf:"bytes,9,opt,name=subordinate_to_rid,json=subordinateToRid,proto3,oneof" json:"subordinate_to_rid,omitempty"`
+	SubordinateToRid *string           `protobuf:"bytes,9,opt,name=subordinate_to_rid,json=subordinateToRid,proto3,oneof" json:"subordinate_to_rid,omitempty"`
+	ScanDetails      *DriveScanDetails `protobuf:"bytes,10,opt,name=scan_details,json=scanDetails,proto3,oneof" json:"scan_details,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -655,6 +659,65 @@ func (x *Drive) GetSubordinateToRid() string {
 	return ""
 }
 
+func (x *Drive) GetScanDetails() *DriveScanDetails {
+	if x != nil {
+		return x.ScanDetails
+	}
+	return nil
+}
+
+type DriveScanDetails struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LastScanTime  *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=last_scan_time,json=lastScanTime,proto3" json:"last_scan_time,omitempty"`
+	NextScanTime  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=next_scan_time,json=nextScanTime,proto3" json:"next_scan_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DriveScanDetails) Reset() {
+	*x = DriveScanDetails{}
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DriveScanDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DriveScanDetails) ProtoMessage() {}
+
+func (x *DriveScanDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DriveScanDetails.ProtoReflect.Descriptor instead.
+func (*DriveScanDetails) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *DriveScanDetails) GetLastScanTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastScanTime
+	}
+	return nil
+}
+
+func (x *DriveScanDetails) GetNextScanTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.NextScanTime
+	}
+	return nil
+}
+
 // Read-only provider-backed drive extension.
 type VirtualDrive struct {
 	state             protoimpl.MessageState         `protogen:"open.v1"`
@@ -667,7 +730,7 @@ type VirtualDrive struct {
 
 func (x *VirtualDrive) Reset() {
 	*x = VirtualDrive{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[2]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -679,7 +742,7 @@ func (x *VirtualDrive) String() string {
 func (*VirtualDrive) ProtoMessage() {}
 
 func (x *VirtualDrive) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[2]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -692,7 +755,7 @@ func (x *VirtualDrive) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualDrive.ProtoReflect.Descriptor instead.
 func (*VirtualDrive) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{2}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *VirtualDrive) GetDriveRid() string {
@@ -728,7 +791,7 @@ type VirtualDriveDetails struct {
 
 func (x *VirtualDriveDetails) Reset() {
 	*x = VirtualDriveDetails{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[3]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -740,7 +803,7 @@ func (x *VirtualDriveDetails) String() string {
 func (*VirtualDriveDetails) ProtoMessage() {}
 
 func (x *VirtualDriveDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[3]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -753,7 +816,7 @@ func (x *VirtualDriveDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualDriveDetails.ProtoReflect.Descriptor instead.
 func (*VirtualDriveDetails) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{3}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *VirtualDriveDetails) GetDriveRid() string {
@@ -784,7 +847,7 @@ type VirtualDriveStatus struct {
 
 func (x *VirtualDriveStatus) Reset() {
 	*x = VirtualDriveStatus{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[4]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -796,7 +859,7 @@ func (x *VirtualDriveStatus) String() string {
 func (*VirtualDriveStatus) ProtoMessage() {}
 
 func (x *VirtualDriveStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[4]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -809,7 +872,7 @@ func (x *VirtualDriveStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualDriveStatus.ProtoReflect.Descriptor instead.
 func (*VirtualDriveStatus) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{4}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *VirtualDriveStatus) GetState() VirtualDriveState {
@@ -841,6 +904,7 @@ type VirtualDriveConnectionDetails struct {
 	//	*VirtualDriveConnectionDetails_GoogleDrive
 	//	*VirtualDriveConnectionDetails_Gcs
 	//	*VirtualDriveConnectionDetails_AzureBlob
+	//	*VirtualDriveConnectionDetails_Sharepoint
 	Details       isVirtualDriveConnectionDetails_Details `protobuf_oneof:"details"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -848,7 +912,7 @@ type VirtualDriveConnectionDetails struct {
 
 func (x *VirtualDriveConnectionDetails) Reset() {
 	*x = VirtualDriveConnectionDetails{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[5]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -860,7 +924,7 @@ func (x *VirtualDriveConnectionDetails) String() string {
 func (*VirtualDriveConnectionDetails) ProtoMessage() {}
 
 func (x *VirtualDriveConnectionDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[5]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -873,7 +937,7 @@ func (x *VirtualDriveConnectionDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualDriveConnectionDetails.ProtoReflect.Descriptor instead.
 func (*VirtualDriveConnectionDetails) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{5}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *VirtualDriveConnectionDetails) GetDetails() isVirtualDriveConnectionDetails_Details {
@@ -919,6 +983,15 @@ func (x *VirtualDriveConnectionDetails) GetAzureBlob() *AzureBlobVirtualDriveCon
 	return nil
 }
 
+func (x *VirtualDriveConnectionDetails) GetSharepoint() *SharePointVirtualDriveConnectionDetails {
+	if x != nil {
+		if x, ok := x.Details.(*VirtualDriveConnectionDetails_Sharepoint); ok {
+			return x.Sharepoint
+		}
+	}
+	return nil
+}
+
 type isVirtualDriveConnectionDetails_Details interface {
 	isVirtualDriveConnectionDetails_Details()
 }
@@ -939,6 +1012,10 @@ type VirtualDriveConnectionDetails_AzureBlob struct {
 	AzureBlob *AzureBlobVirtualDriveConnectionDetails `protobuf:"bytes,4,opt,name=azure_blob,json=azureBlob,proto3,oneof"`
 }
 
+type VirtualDriveConnectionDetails_Sharepoint struct {
+	Sharepoint *SharePointVirtualDriveConnectionDetails `protobuf:"bytes,5,opt,name=sharepoint,proto3,oneof"`
+}
+
 func (*VirtualDriveConnectionDetails_S3) isVirtualDriveConnectionDetails_Details() {}
 
 func (*VirtualDriveConnectionDetails_GoogleDrive) isVirtualDriveConnectionDetails_Details() {}
@@ -946,6 +1023,8 @@ func (*VirtualDriveConnectionDetails_GoogleDrive) isVirtualDriveConnectionDetail
 func (*VirtualDriveConnectionDetails_Gcs) isVirtualDriveConnectionDetails_Details() {}
 
 func (*VirtualDriveConnectionDetails_AzureBlob) isVirtualDriveConnectionDetails_Details() {}
+
+func (*VirtualDriveConnectionDetails_Sharepoint) isVirtualDriveConnectionDetails_Details() {}
 
 // Drive-relative normalized path, with no leading or trailing slash.
 type LogicalPath struct {
@@ -963,7 +1042,7 @@ type LogicalPath struct {
 
 func (x *LogicalPath) Reset() {
 	*x = LogicalPath{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[6]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -975,7 +1054,7 @@ func (x *LogicalPath) String() string {
 func (*LogicalPath) ProtoMessage() {}
 
 func (x *LogicalPath) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[6]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -988,7 +1067,7 @@ func (x *LogicalPath) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogicalPath.ProtoReflect.Descriptor instead.
 func (*LogicalPath) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *LogicalPath) GetPath() string {
@@ -1011,13 +1090,17 @@ type LogicalFile struct {
 	Observed             *Attribution         `protobuf:"bytes,6,opt,name=observed,proto3" json:"observed,omitempty"`
 	CurrentRevision      *FileRevisionRef     `protobuf:"bytes,7,opt,name=current_revision,json=currentRevision,proto3" json:"current_revision,omitempty"`
 	DownloadAvailability DownloadAvailability `protobuf:"varint,8,opt,name=download_availability,json=downloadAvailability,proto3,enum=nominal.file_store.v1.DownloadAvailability" json:"download_availability,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The current revision's rid. Always present on a managed drive, where it equals current_revision's
+	// managed rid. On a virtual drive, present once this exact upstream version has a recorded revision, either
+	// because it was resolved, for example by an ingest, or because a listing saw it.
+	CurrentRevisionRid *string `protobuf:"bytes,9,opt,name=current_revision_rid,json=currentRevisionRid,proto3,oneof" json:"current_revision_rid,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *LogicalFile) Reset() {
 	*x = LogicalFile{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[7]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1029,7 +1112,7 @@ func (x *LogicalFile) String() string {
 func (*LogicalFile) ProtoMessage() {}
 
 func (x *LogicalFile) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[7]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1042,7 +1125,7 @@ func (x *LogicalFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogicalFile.ProtoReflect.Descriptor instead.
 func (*LogicalFile) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *LogicalFile) GetIdentity() *LogicalFileIdentity {
@@ -1101,6 +1184,13 @@ func (x *LogicalFile) GetDownloadAvailability() DownloadAvailability {
 	return DownloadAvailability_DOWNLOAD_AVAILABILITY_UNSPECIFIED
 }
 
+func (x *LogicalFile) GetCurrentRevisionRid() string {
+	if x != nil && x.CurrentRevisionRid != nil {
+		return *x.CurrentRevisionRid
+	}
+	return ""
+}
+
 // Uniquely identifies a logical file in a drive, managed or virtual,
 // shared across modifications or (for supported providers) path moves.
 type LogicalFileIdentity struct {
@@ -1116,7 +1206,7 @@ type LogicalFileIdentity struct {
 
 func (x *LogicalFileIdentity) Reset() {
 	*x = LogicalFileIdentity{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[8]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1128,7 +1218,7 @@ func (x *LogicalFileIdentity) String() string {
 func (*LogicalFileIdentity) ProtoMessage() {}
 
 func (x *LogicalFileIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[8]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1141,7 +1231,7 @@ func (x *LogicalFileIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogicalFileIdentity.ProtoReflect.Descriptor instead.
 func (*LogicalFileIdentity) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LogicalFileIdentity) GetIdentity() isLogicalFileIdentity_Identity {
@@ -1194,7 +1284,7 @@ type ManagedFileIdentity struct {
 
 func (x *ManagedFileIdentity) Reset() {
 	*x = ManagedFileIdentity{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[9]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1206,7 +1296,7 @@ func (x *ManagedFileIdentity) String() string {
 func (*ManagedFileIdentity) ProtoMessage() {}
 
 func (x *ManagedFileIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[9]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1219,7 +1309,7 @@ func (x *ManagedFileIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManagedFileIdentity.ProtoReflect.Descriptor instead.
 func (*ManagedFileIdentity) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ManagedFileIdentity) GetFileRid() string {
@@ -1237,6 +1327,7 @@ type VirtualFileIdentity struct {
 	//	*VirtualFileIdentity_GoogleDrive
 	//	*VirtualFileIdentity_Gcs
 	//	*VirtualFileIdentity_AzureBlob
+	//	*VirtualFileIdentity_Sharepoint
 	Kind          isVirtualFileIdentity_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1244,7 +1335,7 @@ type VirtualFileIdentity struct {
 
 func (x *VirtualFileIdentity) Reset() {
 	*x = VirtualFileIdentity{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[10]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1256,7 +1347,7 @@ func (x *VirtualFileIdentity) String() string {
 func (*VirtualFileIdentity) ProtoMessage() {}
 
 func (x *VirtualFileIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[10]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +1360,7 @@ func (x *VirtualFileIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualFileIdentity.ProtoReflect.Descriptor instead.
 func (*VirtualFileIdentity) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *VirtualFileIdentity) GetKind() isVirtualFileIdentity_Kind {
@@ -1315,6 +1406,15 @@ func (x *VirtualFileIdentity) GetAzureBlob() *AzureBlobFileIdentity {
 	return nil
 }
 
+func (x *VirtualFileIdentity) GetSharepoint() *SharePointFileIdentity {
+	if x != nil {
+		if x, ok := x.Kind.(*VirtualFileIdentity_Sharepoint); ok {
+			return x.Sharepoint
+		}
+	}
+	return nil
+}
+
 type isVirtualFileIdentity_Kind interface {
 	isVirtualFileIdentity_Kind()
 }
@@ -1335,6 +1435,10 @@ type VirtualFileIdentity_AzureBlob struct {
 	AzureBlob *AzureBlobFileIdentity `protobuf:"bytes,4,opt,name=azure_blob,json=azureBlob,proto3,oneof"`
 }
 
+type VirtualFileIdentity_Sharepoint struct {
+	Sharepoint *SharePointFileIdentity `protobuf:"bytes,5,opt,name=sharepoint,proto3,oneof"`
+}
+
 func (*VirtualFileIdentity_S3) isVirtualFileIdentity_Kind() {}
 
 func (*VirtualFileIdentity_GoogleDrive) isVirtualFileIdentity_Kind() {}
@@ -1342,6 +1446,8 @@ func (*VirtualFileIdentity_GoogleDrive) isVirtualFileIdentity_Kind() {}
 func (*VirtualFileIdentity_Gcs) isVirtualFileIdentity_Kind() {}
 
 func (*VirtualFileIdentity_AzureBlob) isVirtualFileIdentity_Kind() {}
+
+func (*VirtualFileIdentity_Sharepoint) isVirtualFileIdentity_Kind() {}
 
 // The operation that produced a revision, and the revision it carried forward. Mirrors the arms of the
 // FileChange a caller submits.
@@ -1360,7 +1466,7 @@ type FileRevisionAction struct {
 
 func (x *FileRevisionAction) Reset() {
 	*x = FileRevisionAction{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[11]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1372,7 +1478,7 @@ func (x *FileRevisionAction) String() string {
 func (*FileRevisionAction) ProtoMessage() {}
 
 func (x *FileRevisionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[11]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1385,7 +1491,7 @@ func (x *FileRevisionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRevisionAction.ProtoReflect.Descriptor instead.
 func (*FileRevisionAction) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *FileRevisionAction) GetKind() isFileRevisionAction_Kind {
@@ -1468,7 +1574,7 @@ type FilePut struct {
 
 func (x *FilePut) Reset() {
 	*x = FilePut{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[12]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1480,7 +1586,7 @@ func (x *FilePut) String() string {
 func (*FilePut) ProtoMessage() {}
 
 func (x *FilePut) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[12]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1493,7 +1599,7 @@ func (x *FilePut) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilePut.ProtoReflect.Descriptor instead.
 func (*FilePut) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{13}
 }
 
 // Re-path, carrying the previous revision's content forward.
@@ -1507,7 +1613,7 @@ type FileMoved struct {
 
 func (x *FileMoved) Reset() {
 	*x = FileMoved{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[13]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1519,7 +1625,7 @@ func (x *FileMoved) String() string {
 func (*FileMoved) ProtoMessage() {}
 
 func (x *FileMoved) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[13]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1532,7 +1638,7 @@ func (x *FileMoved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileMoved.ProtoReflect.Descriptor instead.
 func (*FileMoved) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *FileMoved) GetSourceRevisionRid() string {
@@ -1554,7 +1660,7 @@ type FileRemoved struct {
 
 func (x *FileRemoved) Reset() {
 	*x = FileRemoved{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[14]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1566,7 +1672,7 @@ func (x *FileRemoved) String() string {
 func (*FileRemoved) ProtoMessage() {}
 
 func (x *FileRemoved) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[14]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1579,7 +1685,7 @@ func (x *FileRemoved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRemoved.ProtoReflect.Descriptor instead.
 func (*FileRemoved) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *FileRemoved) GetRemovedRevisionRid() string {
@@ -1600,7 +1706,7 @@ type FileRestored struct {
 
 func (x *FileRestored) Reset() {
 	*x = FileRestored{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[15]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1612,7 +1718,7 @@ func (x *FileRestored) String() string {
 func (*FileRestored) ProtoMessage() {}
 
 func (x *FileRestored) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[15]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1625,7 +1731,7 @@ func (x *FileRestored) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRestored.ProtoReflect.Descriptor instead.
 func (*FileRestored) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *FileRestored) GetRestoredFromRevisionRid() string {
@@ -1651,7 +1757,7 @@ type FileRevisionRef struct {
 
 func (x *FileRevisionRef) Reset() {
 	*x = FileRevisionRef{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[16]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1663,7 +1769,7 @@ func (x *FileRevisionRef) String() string {
 func (*FileRevisionRef) ProtoMessage() {}
 
 func (x *FileRevisionRef) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[16]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1676,7 +1782,7 @@ func (x *FileRevisionRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRevisionRef.ProtoReflect.Descriptor instead.
 func (*FileRevisionRef) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FileRevisionRef) GetReference() isFileRevisionRef_Reference {
@@ -1730,7 +1836,7 @@ type ManagedFileRevisionRef struct {
 
 func (x *ManagedFileRevisionRef) Reset() {
 	*x = ManagedFileRevisionRef{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[17]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1742,7 +1848,7 @@ func (x *ManagedFileRevisionRef) String() string {
 func (*ManagedFileRevisionRef) ProtoMessage() {}
 
 func (x *ManagedFileRevisionRef) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[17]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1755,7 +1861,7 @@ func (x *ManagedFileRevisionRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManagedFileRevisionRef.ProtoReflect.Descriptor instead.
 func (*ManagedFileRevisionRef) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ManagedFileRevisionRef) GetFileRevisionRid() string {
@@ -1773,6 +1879,7 @@ type VirtualFileRevisionRef struct {
 	//	*VirtualFileRevisionRef_GoogleDrive
 	//	*VirtualFileRevisionRef_Gcs
 	//	*VirtualFileRevisionRef_AzureBlob
+	//	*VirtualFileRevisionRef_Sharepoint
 	Kind          isVirtualFileRevisionRef_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1780,7 +1887,7 @@ type VirtualFileRevisionRef struct {
 
 func (x *VirtualFileRevisionRef) Reset() {
 	*x = VirtualFileRevisionRef{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[18]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1792,7 +1899,7 @@ func (x *VirtualFileRevisionRef) String() string {
 func (*VirtualFileRevisionRef) ProtoMessage() {}
 
 func (x *VirtualFileRevisionRef) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[18]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1805,7 +1912,7 @@ func (x *VirtualFileRevisionRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualFileRevisionRef.ProtoReflect.Descriptor instead.
 func (*VirtualFileRevisionRef) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *VirtualFileRevisionRef) GetKind() isVirtualFileRevisionRef_Kind {
@@ -1851,6 +1958,15 @@ func (x *VirtualFileRevisionRef) GetAzureBlob() *AzureBlobFileRevisionRef {
 	return nil
 }
 
+func (x *VirtualFileRevisionRef) GetSharepoint() *SharePointFileRevisionRef {
+	if x != nil {
+		if x, ok := x.Kind.(*VirtualFileRevisionRef_Sharepoint); ok {
+			return x.Sharepoint
+		}
+	}
+	return nil
+}
+
 type isVirtualFileRevisionRef_Kind interface {
 	isVirtualFileRevisionRef_Kind()
 }
@@ -1871,6 +1987,10 @@ type VirtualFileRevisionRef_AzureBlob struct {
 	AzureBlob *AzureBlobFileRevisionRef `protobuf:"bytes,4,opt,name=azure_blob,json=azureBlob,proto3,oneof"`
 }
 
+type VirtualFileRevisionRef_Sharepoint struct {
+	Sharepoint *SharePointFileRevisionRef `protobuf:"bytes,5,opt,name=sharepoint,proto3,oneof"`
+}
+
 func (*VirtualFileRevisionRef_S3) isVirtualFileRevisionRef_Kind() {}
 
 func (*VirtualFileRevisionRef_GoogleDrive) isVirtualFileRevisionRef_Kind() {}
@@ -1878,6 +1998,8 @@ func (*VirtualFileRevisionRef_GoogleDrive) isVirtualFileRevisionRef_Kind() {}
 func (*VirtualFileRevisionRef_Gcs) isVirtualFileRevisionRef_Kind() {}
 
 func (*VirtualFileRevisionRef_AzureBlob) isVirtualFileRevisionRef_Kind() {}
+
+func (*VirtualFileRevisionRef_Sharepoint) isVirtualFileRevisionRef_Kind() {}
 
 // Linear history entry for a managed File Store file. Each entry names the operation that produced it,
 // so the timeline distinguishes content changes from non-content events such as moves and removes.
@@ -1909,7 +2031,7 @@ type ManagedFileRevision struct {
 
 func (x *ManagedFileRevision) Reset() {
 	*x = ManagedFileRevision{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[19]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1921,7 +2043,7 @@ func (x *ManagedFileRevision) String() string {
 func (*ManagedFileRevision) ProtoMessage() {}
 
 func (x *ManagedFileRevision) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[19]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1934,7 +2056,7 @@ func (x *ManagedFileRevision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ManagedFileRevision.ProtoReflect.Descriptor instead.
 func (*ManagedFileRevision) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ManagedFileRevision) GetRef() *FileRevisionRef {
@@ -2026,7 +2148,7 @@ type VirtualFileRevision struct {
 
 func (x *VirtualFileRevision) Reset() {
 	*x = VirtualFileRevision{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2038,7 +2160,7 @@ func (x *VirtualFileRevision) String() string {
 func (*VirtualFileRevision) ProtoMessage() {}
 
 func (x *VirtualFileRevision) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2051,7 +2173,7 @@ func (x *VirtualFileRevision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualFileRevision.ProtoReflect.Descriptor instead.
 func (*VirtualFileRevision) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *VirtualFileRevision) GetFileRevisionRid() string {
@@ -2115,7 +2237,7 @@ type FileRevision struct {
 
 func (x *FileRevision) Reset() {
 	*x = FileRevision{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2127,7 +2249,7 @@ func (x *FileRevision) String() string {
 func (*FileRevision) ProtoMessage() {}
 
 func (x *FileRevision) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2140,7 +2262,7 @@ func (x *FileRevision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileRevision.ProtoReflect.Descriptor instead.
 func (*FileRevision) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *FileRevision) GetRef() *FileRevisionRef {
@@ -2208,7 +2330,7 @@ type Directory struct {
 
 func (x *Directory) Reset() {
 	*x = Directory{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2220,7 +2342,7 @@ func (x *Directory) String() string {
 func (*Directory) ProtoMessage() {}
 
 func (x *Directory) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2233,7 +2355,7 @@ func (x *Directory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Directory.ProtoReflect.Descriptor instead.
 func (*Directory) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Directory) GetPath() *LogicalPath {
@@ -2256,7 +2378,7 @@ type FileEntry struct {
 
 func (x *FileEntry) Reset() {
 	*x = FileEntry{}
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2268,7 +2390,7 @@ func (x *FileEntry) String() string {
 func (*FileEntry) ProtoMessage() {}
 
 func (x *FileEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_file_store_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2281,7 +2403,7 @@ func (x *FileEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileEntry.ProtoReflect.Descriptor instead.
 func (*FileEntry) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *FileEntry) GetEntry() isFileEntry_Entry {
@@ -2329,11 +2451,11 @@ var File_nominal_protos_file_store_v1_file_store_proto protoreflect.FileDescript
 
 const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"\n" +
-	"-nominal/protos/file_store/v1/file_store.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a-nominal/protos/file_store/v1/azure_blob.proto\x1a&nominal/protos/file_store/v1/gcs.proto\x1a/nominal/protos/file_store/v1/google_drive.proto\x1a%nominal/protos/file_store/v1/s3.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\"\x85\x01\n" +
+	"-nominal/protos/file_store/v1/file_store.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a-nominal/protos/file_store/v1/azure_blob.proto\x1a&nominal/protos/file_store/v1/gcs.proto\x1a/nominal/protos/file_store/v1/google_drive.proto\x1a%nominal/protos/file_store/v1/s3.proto\x1a-nominal/protos/file_store/v1/sharepoint.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\"\x85\x01\n" +
 	"\vAttribution\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12F\n" +
 	"\buser_rid\x18\x02 \x01(\tB+\x9a\xb2\x1a'\n" +
-	"%io.nominal.authentication.api.UserRidR\auserRid\"\xdb\x04\n" +
+	"%io.nominal.authentication.api.UserRidR\auserRid\"\xbd\x05\n" +
 	"\x05Drive\x124\n" +
 	"\x03rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
 	"\x1cio.nominal.api.rids.DriveRidR\x03rid\x12K\n" +
@@ -2346,10 +2468,16 @@ const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"\x12content_mutability\x18\a \x01(\x0e2&.nominal.file_store.v1.DriveMutabilityR\x11contentMutability\x12%\n" +
 	"\vdescription\x18\b \x01(\tH\x01R\vdescription\x88\x01\x01\x12[\n" +
 	"\x12subordinate_to_rid\x18\t \x01(\tB(\x9a\xb2\x1a$\n" +
-	"\"com.palantir.ri.ResourceIdentifierH\x02R\x10subordinateToRid\x88\x01\x01B\x05\n" +
+	"\"com.palantir.ri.ResourceIdentifierH\x02R\x10subordinateToRid\x88\x01\x01\x12O\n" +
+	"\fscan_details\x18\n" +
+	" \x01(\v2'.nominal.file_store.v1.DriveScanDetailsH\x03R\vscanDetails\x88\x01\x01B\x05\n" +
 	"\x03_idB\x0e\n" +
 	"\f_descriptionB\x15\n" +
-	"\x13_subordinate_to_rid\"\xf7\x01\n" +
+	"\x13_subordinate_to_ridB\x0f\n" +
+	"\r_scan_details\"\x96\x01\n" +
+	"\x10DriveScanDetails\x12@\n" +
+	"\x0elast_scan_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\flastScanTime\x12@\n" +
+	"\x0enext_scan_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\fnextScanTime\"\xf7\x01\n" +
 	"\fVirtualDrive\x12?\n" +
 	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
 	"\x1cio.nominal.api.rids.DriveRidR\bdriveRid\x12c\n" +
@@ -2363,16 +2491,19 @@ const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"\x05state\x18\x01 \x01(\x0e2(.nominal.file_store.v1.VirtualDriveStateR\x05state\x12\\\n" +
 	"\x1alast_successful_check_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampH\x00R\x17lastSuccessfulCheckTime\x88\x01\x01\x12\x18\n" +
 	"\amessage\x18\x03 \x01(\tR\amessageB\x1d\n" +
-	"\x1b_last_successful_check_time\"\x8e\x03\n" +
+	"\x1b_last_successful_check_time\"\xf0\x03\n" +
 	"\x1dVirtualDriveConnectionDetails\x12H\n" +
 	"\x02s3\x18\x01 \x01(\v26.nominal.file_store.v1.S3VirtualDriveConnectionDetailsH\x00R\x02s3\x12d\n" +
 	"\fgoogle_drive\x18\x02 \x01(\v2?.nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetailsH\x00R\vgoogleDrive\x12K\n" +
 	"\x03gcs\x18\x03 \x01(\v27.nominal.file_store.v1.GcsVirtualDriveConnectionDetailsH\x00R\x03gcs\x12^\n" +
 	"\n" +
-	"azure_blob\x18\x04 \x01(\v2=.nominal.file_store.v1.AzureBlobVirtualDriveConnectionDetailsH\x00R\tazureBlobB\x10\n" +
+	"azure_blob\x18\x04 \x01(\v2=.nominal.file_store.v1.AzureBlobVirtualDriveConnectionDetailsH\x00R\tazureBlob\x12`\n" +
+	"\n" +
+	"sharepoint\x18\x05 \x01(\v2>.nominal.file_store.v1.SharePointVirtualDriveConnectionDetailsH\x00R\n" +
+	"sharepointB\x10\n" +
 	"\adetails\x12\x05\xbaH\x02\b\x01\"!\n" +
 	"\vLogicalPath\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\"\x97\x04\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"\x97\x05\n" +
 	"\vLogicalFile\x12F\n" +
 	"\bidentity\x18\x01 \x01(\v2*.nominal.file_store.v1.LogicalFileIdentityR\bidentity\x126\n" +
 	"\x04path\x18\x02 \x01(\v2\".nominal.file_store.v1.LogicalPathR\x04path\x126\n" +
@@ -2382,7 +2513,10 @@ const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"size_bytes\x18\x05 \x01(\x04R\tsizeBytes\x12>\n" +
 	"\bobserved\x18\x06 \x01(\v2\".nominal.file_store.v1.AttributionR\bobserved\x12Q\n" +
 	"\x10current_revision\x18\a \x01(\v2&.nominal.file_store.v1.FileRevisionRefR\x0fcurrentRevision\x12`\n" +
-	"\x15download_availability\x18\b \x01(\x0e2+.nominal.file_store.v1.DownloadAvailabilityR\x14downloadAvailability\"\xb1\x01\n" +
+	"\x15download_availability\x18\b \x01(\x0e2+.nominal.file_store.v1.DownloadAvailabilityR\x14downloadAvailability\x12e\n" +
+	"\x14current_revision_rid\x18\t \x01(\tB.\x9a\xb2\x1a*\n" +
+	"(io.nominal.api.rids.DriveFileRevisionRidH\x00R\x12currentRevisionRid\x88\x01\x01B\x17\n" +
+	"\x15_current_revision_rid\"\xb1\x01\n" +
 	"\x13LogicalFileIdentity\x12F\n" +
 	"\amanaged\x18\x01 \x01(\v2*.nominal.file_store.v1.ManagedFileIdentityH\x00R\amanaged\x12F\n" +
 	"\avirtual\x18\x02 \x01(\v2*.nominal.file_store.v1.VirtualFileIdentityH\x00R\avirtualB\n" +
@@ -2390,13 +2524,16 @@ const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"\bidentity\"X\n" +
 	"\x13ManagedFileIdentity\x12A\n" +
 	"\bfile_rid\x18\x01 \x01(\tB&\x9a\xb2\x1a\"\n" +
-	" io.nominal.api.rids.DriveFileRidR\afileRid\"\xb6\x02\n" +
+	" io.nominal.api.rids.DriveFileRidR\afileRid\"\x87\x03\n" +
 	"\x13VirtualFileIdentity\x127\n" +
 	"\x02s3\x18\x01 \x01(\v2%.nominal.file_store.v1.S3FileIdentityH\x00R\x02s3\x12S\n" +
 	"\fgoogle_drive\x18\x02 \x01(\v2..nominal.file_store.v1.GoogleDriveFileIdentityH\x00R\vgoogleDrive\x12:\n" +
 	"\x03gcs\x18\x03 \x01(\v2&.nominal.file_store.v1.GcsFileIdentityH\x00R\x03gcs\x12M\n" +
 	"\n" +
-	"azure_blob\x18\x04 \x01(\v2,.nominal.file_store.v1.AzureBlobFileIdentityH\x00R\tazureBlobB\x06\n" +
+	"azure_blob\x18\x04 \x01(\v2,.nominal.file_store.v1.AzureBlobFileIdentityH\x00R\tazureBlob\x12O\n" +
+	"\n" +
+	"sharepoint\x18\x05 \x01(\v2-.nominal.file_store.v1.SharePointFileIdentityH\x00R\n" +
+	"sharepointB\x06\n" +
 	"\x04kind\"\x8d\x02\n" +
 	"\x12FileRevisionAction\x122\n" +
 	"\x03put\x18\x01 \x01(\v2\x1e.nominal.file_store.v1.FilePutH\x00R\x03put\x128\n" +
@@ -2423,13 +2560,16 @@ const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"\treference\"t\n" +
 	"\x16ManagedFileRevisionRef\x12Z\n" +
 	"\x11file_revision_rid\x18\x01 \x01(\tB.\x9a\xb2\x1a*\n" +
-	"(io.nominal.api.rids.DriveFileRevisionRidR\x0ffileRevisionRid\"\xc5\x02\n" +
+	"(io.nominal.api.rids.DriveFileRevisionRidR\x0ffileRevisionRid\"\x99\x03\n" +
 	"\x16VirtualFileRevisionRef\x12:\n" +
 	"\x02s3\x18\x01 \x01(\v2(.nominal.file_store.v1.S3FileRevisionRefH\x00R\x02s3\x12V\n" +
 	"\fgoogle_drive\x18\x02 \x01(\v21.nominal.file_store.v1.GoogleDriveFileRevisionRefH\x00R\vgoogleDrive\x12=\n" +
 	"\x03gcs\x18\x03 \x01(\v2).nominal.file_store.v1.GcsFileRevisionRefH\x00R\x03gcs\x12P\n" +
 	"\n" +
-	"azure_blob\x18\x04 \x01(\v2/.nominal.file_store.v1.AzureBlobFileRevisionRefH\x00R\tazureBlobB\x06\n" +
+	"azure_blob\x18\x04 \x01(\v2/.nominal.file_store.v1.AzureBlobFileRevisionRefH\x00R\tazureBlob\x12R\n" +
+	"\n" +
+	"sharepoint\x18\x05 \x01(\v20.nominal.file_store.v1.SharePointFileRevisionRefH\x00R\n" +
+	"sharepointB\x06\n" +
 	"\x04kind\"\xac\x05\n" +
 	"\x13ManagedFileRevision\x128\n" +
 	"\x03ref\x18\t \x01(\v2&.nominal.file_store.v1.FileRevisionRefR\x03ref\x12F\n" +
@@ -2476,14 +2616,15 @@ const file_nominal_protos_file_store_v1_file_store_proto_rawDesc = "" +
 	"DriveState\x12\x1b\n" +
 	"\x17DRIVE_STATE_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12DRIVE_STATE_ACTIVE\x10\x01\x12\x18\n" +
-	"\x14DRIVE_STATE_ARCHIVED\x10\x02*\xac\x01\n" +
+	"\x14DRIVE_STATE_ARCHIVED\x10\x02*\xc9\x01\n" +
 	"\vDriveSource\x12\x1c\n" +
 	"\x18DRIVE_SOURCE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14DRIVE_SOURCE_NOMINAL\x10\x01\x12\x13\n" +
 	"\x0fDRIVE_SOURCE_S3\x10\x02\x12\x1d\n" +
 	"\x19DRIVE_SOURCE_GOOGLE_DRIVE\x10\x03\x12\x14\n" +
 	"\x10DRIVE_SOURCE_GCS\x10\x04\x12\x1b\n" +
-	"\x17DRIVE_SOURCE_AZURE_BLOB\x10\x05*r\n" +
+	"\x17DRIVE_SOURCE_AZURE_BLOB\x10\x05\x12\x1b\n" +
+	"\x17DRIVE_SOURCE_SHAREPOINT\x10\x06*r\n" +
 	"\x0fDriveMutability\x12 \n" +
 	"\x1cDRIVE_MUTABILITY_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19DRIVE_MUTABILITY_WRITABLE\x10\x01\x12\x1e\n" +
@@ -2542,7 +2683,7 @@ func file_nominal_protos_file_store_v1_file_store_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_file_store_v1_file_store_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_nominal_protos_file_store_v1_file_store_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_nominal_protos_file_store_v1_file_store_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_nominal_protos_file_store_v1_file_store_proto_goTypes = []any{
 	(DriveState)(0),                                  // 0: nominal.file_store.v1.DriveState
 	(DriveSource)(0),                                 // 1: nominal.file_store.v1.DriveSource
@@ -2554,106 +2695,116 @@ var file_nominal_protos_file_store_v1_file_store_proto_goTypes = []any{
 	(VirtualDriveUpstreamError)(0),                   // 7: nominal.file_store.v1.VirtualDriveUpstreamError
 	(*Attribution)(nil),                              // 8: nominal.file_store.v1.Attribution
 	(*Drive)(nil),                                    // 9: nominal.file_store.v1.Drive
-	(*VirtualDrive)(nil),                             // 10: nominal.file_store.v1.VirtualDrive
-	(*VirtualDriveDetails)(nil),                      // 11: nominal.file_store.v1.VirtualDriveDetails
-	(*VirtualDriveStatus)(nil),                       // 12: nominal.file_store.v1.VirtualDriveStatus
-	(*VirtualDriveConnectionDetails)(nil),            // 13: nominal.file_store.v1.VirtualDriveConnectionDetails
-	(*LogicalPath)(nil),                              // 14: nominal.file_store.v1.LogicalPath
-	(*LogicalFile)(nil),                              // 15: nominal.file_store.v1.LogicalFile
-	(*LogicalFileIdentity)(nil),                      // 16: nominal.file_store.v1.LogicalFileIdentity
-	(*ManagedFileIdentity)(nil),                      // 17: nominal.file_store.v1.ManagedFileIdentity
-	(*VirtualFileIdentity)(nil),                      // 18: nominal.file_store.v1.VirtualFileIdentity
-	(*FileRevisionAction)(nil),                       // 19: nominal.file_store.v1.FileRevisionAction
-	(*FilePut)(nil),                                  // 20: nominal.file_store.v1.FilePut
-	(*FileMoved)(nil),                                // 21: nominal.file_store.v1.FileMoved
-	(*FileRemoved)(nil),                              // 22: nominal.file_store.v1.FileRemoved
-	(*FileRestored)(nil),                             // 23: nominal.file_store.v1.FileRestored
-	(*FileRevisionRef)(nil),                          // 24: nominal.file_store.v1.FileRevisionRef
-	(*ManagedFileRevisionRef)(nil),                   // 25: nominal.file_store.v1.ManagedFileRevisionRef
-	(*VirtualFileRevisionRef)(nil),                   // 26: nominal.file_store.v1.VirtualFileRevisionRef
-	(*ManagedFileRevision)(nil),                      // 27: nominal.file_store.v1.ManagedFileRevision
-	(*VirtualFileRevision)(nil),                      // 28: nominal.file_store.v1.VirtualFileRevision
-	(*FileRevision)(nil),                             // 29: nominal.file_store.v1.FileRevision
-	(*Directory)(nil),                                // 30: nominal.file_store.v1.Directory
-	(*FileEntry)(nil),                                // 31: nominal.file_store.v1.FileEntry
-	(*timestamppb.Timestamp)(nil),                    // 32: google.protobuf.Timestamp
-	(*S3VirtualDriveConnectionDetails)(nil),          // 33: nominal.file_store.v1.S3VirtualDriveConnectionDetails
-	(*GoogleDriveVirtualDriveConnectionDetails)(nil), // 34: nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetails
-	(*GcsVirtualDriveConnectionDetails)(nil),         // 35: nominal.file_store.v1.GcsVirtualDriveConnectionDetails
-	(*AzureBlobVirtualDriveConnectionDetails)(nil),   // 36: nominal.file_store.v1.AzureBlobVirtualDriveConnectionDetails
-	(*S3FileIdentity)(nil),                           // 37: nominal.file_store.v1.S3FileIdentity
-	(*GoogleDriveFileIdentity)(nil),                  // 38: nominal.file_store.v1.GoogleDriveFileIdentity
-	(*GcsFileIdentity)(nil),                          // 39: nominal.file_store.v1.GcsFileIdentity
-	(*AzureBlobFileIdentity)(nil),                    // 40: nominal.file_store.v1.AzureBlobFileIdentity
-	(*S3FileRevisionRef)(nil),                        // 41: nominal.file_store.v1.S3FileRevisionRef
-	(*GoogleDriveFileRevisionRef)(nil),               // 42: nominal.file_store.v1.GoogleDriveFileRevisionRef
-	(*GcsFileRevisionRef)(nil),                       // 43: nominal.file_store.v1.GcsFileRevisionRef
-	(*AzureBlobFileRevisionRef)(nil),                 // 44: nominal.file_store.v1.AzureBlobFileRevisionRef
+	(*DriveScanDetails)(nil),                         // 10: nominal.file_store.v1.DriveScanDetails
+	(*VirtualDrive)(nil),                             // 11: nominal.file_store.v1.VirtualDrive
+	(*VirtualDriveDetails)(nil),                      // 12: nominal.file_store.v1.VirtualDriveDetails
+	(*VirtualDriveStatus)(nil),                       // 13: nominal.file_store.v1.VirtualDriveStatus
+	(*VirtualDriveConnectionDetails)(nil),            // 14: nominal.file_store.v1.VirtualDriveConnectionDetails
+	(*LogicalPath)(nil),                              // 15: nominal.file_store.v1.LogicalPath
+	(*LogicalFile)(nil),                              // 16: nominal.file_store.v1.LogicalFile
+	(*LogicalFileIdentity)(nil),                      // 17: nominal.file_store.v1.LogicalFileIdentity
+	(*ManagedFileIdentity)(nil),                      // 18: nominal.file_store.v1.ManagedFileIdentity
+	(*VirtualFileIdentity)(nil),                      // 19: nominal.file_store.v1.VirtualFileIdentity
+	(*FileRevisionAction)(nil),                       // 20: nominal.file_store.v1.FileRevisionAction
+	(*FilePut)(nil),                                  // 21: nominal.file_store.v1.FilePut
+	(*FileMoved)(nil),                                // 22: nominal.file_store.v1.FileMoved
+	(*FileRemoved)(nil),                              // 23: nominal.file_store.v1.FileRemoved
+	(*FileRestored)(nil),                             // 24: nominal.file_store.v1.FileRestored
+	(*FileRevisionRef)(nil),                          // 25: nominal.file_store.v1.FileRevisionRef
+	(*ManagedFileRevisionRef)(nil),                   // 26: nominal.file_store.v1.ManagedFileRevisionRef
+	(*VirtualFileRevisionRef)(nil),                   // 27: nominal.file_store.v1.VirtualFileRevisionRef
+	(*ManagedFileRevision)(nil),                      // 28: nominal.file_store.v1.ManagedFileRevision
+	(*VirtualFileRevision)(nil),                      // 29: nominal.file_store.v1.VirtualFileRevision
+	(*FileRevision)(nil),                             // 30: nominal.file_store.v1.FileRevision
+	(*Directory)(nil),                                // 31: nominal.file_store.v1.Directory
+	(*FileEntry)(nil),                                // 32: nominal.file_store.v1.FileEntry
+	(*timestamppb.Timestamp)(nil),                    // 33: google.protobuf.Timestamp
+	(*S3VirtualDriveConnectionDetails)(nil),          // 34: nominal.file_store.v1.S3VirtualDriveConnectionDetails
+	(*GoogleDriveVirtualDriveConnectionDetails)(nil), // 35: nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetails
+	(*GcsVirtualDriveConnectionDetails)(nil),         // 36: nominal.file_store.v1.GcsVirtualDriveConnectionDetails
+	(*AzureBlobVirtualDriveConnectionDetails)(nil),   // 37: nominal.file_store.v1.AzureBlobVirtualDriveConnectionDetails
+	(*SharePointVirtualDriveConnectionDetails)(nil),  // 38: nominal.file_store.v1.SharePointVirtualDriveConnectionDetails
+	(*S3FileIdentity)(nil),                           // 39: nominal.file_store.v1.S3FileIdentity
+	(*GoogleDriveFileIdentity)(nil),                  // 40: nominal.file_store.v1.GoogleDriveFileIdentity
+	(*GcsFileIdentity)(nil),                          // 41: nominal.file_store.v1.GcsFileIdentity
+	(*AzureBlobFileIdentity)(nil),                    // 42: nominal.file_store.v1.AzureBlobFileIdentity
+	(*SharePointFileIdentity)(nil),                   // 43: nominal.file_store.v1.SharePointFileIdentity
+	(*S3FileRevisionRef)(nil),                        // 44: nominal.file_store.v1.S3FileRevisionRef
+	(*GoogleDriveFileRevisionRef)(nil),               // 45: nominal.file_store.v1.GoogleDriveFileRevisionRef
+	(*GcsFileRevisionRef)(nil),                       // 46: nominal.file_store.v1.GcsFileRevisionRef
+	(*AzureBlobFileRevisionRef)(nil),                 // 47: nominal.file_store.v1.AzureBlobFileRevisionRef
+	(*SharePointFileRevisionRef)(nil),                // 48: nominal.file_store.v1.SharePointFileRevisionRef
 }
 var file_nominal_protos_file_store_v1_file_store_proto_depIdxs = []int32{
-	32, // 0: nominal.file_store.v1.Attribution.time:type_name -> google.protobuf.Timestamp
+	33, // 0: nominal.file_store.v1.Attribution.time:type_name -> google.protobuf.Timestamp
 	0,  // 1: nominal.file_store.v1.Drive.state:type_name -> nominal.file_store.v1.DriveState
 	8,  // 2: nominal.file_store.v1.Drive.created:type_name -> nominal.file_store.v1.Attribution
 	1,  // 3: nominal.file_store.v1.Drive.source:type_name -> nominal.file_store.v1.DriveSource
 	2,  // 4: nominal.file_store.v1.Drive.content_mutability:type_name -> nominal.file_store.v1.DriveMutability
-	13, // 5: nominal.file_store.v1.VirtualDrive.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
-	12, // 6: nominal.file_store.v1.VirtualDrive.status:type_name -> nominal.file_store.v1.VirtualDriveStatus
-	13, // 7: nominal.file_store.v1.VirtualDriveDetails.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
-	3,  // 8: nominal.file_store.v1.VirtualDriveStatus.state:type_name -> nominal.file_store.v1.VirtualDriveState
-	32, // 9: nominal.file_store.v1.VirtualDriveStatus.last_successful_check_time:type_name -> google.protobuf.Timestamp
-	33, // 10: nominal.file_store.v1.VirtualDriveConnectionDetails.s3:type_name -> nominal.file_store.v1.S3VirtualDriveConnectionDetails
-	34, // 11: nominal.file_store.v1.VirtualDriveConnectionDetails.google_drive:type_name -> nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetails
-	35, // 12: nominal.file_store.v1.VirtualDriveConnectionDetails.gcs:type_name -> nominal.file_store.v1.GcsVirtualDriveConnectionDetails
-	36, // 13: nominal.file_store.v1.VirtualDriveConnectionDetails.azure_blob:type_name -> nominal.file_store.v1.AzureBlobVirtualDriveConnectionDetails
-	16, // 14: nominal.file_store.v1.LogicalFile.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
-	14, // 15: nominal.file_store.v1.LogicalFile.path:type_name -> nominal.file_store.v1.LogicalPath
-	4,  // 16: nominal.file_store.v1.LogicalFile.state:type_name -> nominal.file_store.v1.FileState
-	8,  // 17: nominal.file_store.v1.LogicalFile.created:type_name -> nominal.file_store.v1.Attribution
-	8,  // 18: nominal.file_store.v1.LogicalFile.observed:type_name -> nominal.file_store.v1.Attribution
-	24, // 19: nominal.file_store.v1.LogicalFile.current_revision:type_name -> nominal.file_store.v1.FileRevisionRef
-	5,  // 20: nominal.file_store.v1.LogicalFile.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
-	17, // 21: nominal.file_store.v1.LogicalFileIdentity.managed:type_name -> nominal.file_store.v1.ManagedFileIdentity
-	18, // 22: nominal.file_store.v1.LogicalFileIdentity.virtual:type_name -> nominal.file_store.v1.VirtualFileIdentity
-	37, // 23: nominal.file_store.v1.VirtualFileIdentity.s3:type_name -> nominal.file_store.v1.S3FileIdentity
-	38, // 24: nominal.file_store.v1.VirtualFileIdentity.google_drive:type_name -> nominal.file_store.v1.GoogleDriveFileIdentity
-	39, // 25: nominal.file_store.v1.VirtualFileIdentity.gcs:type_name -> nominal.file_store.v1.GcsFileIdentity
-	40, // 26: nominal.file_store.v1.VirtualFileIdentity.azure_blob:type_name -> nominal.file_store.v1.AzureBlobFileIdentity
-	20, // 27: nominal.file_store.v1.FileRevisionAction.put:type_name -> nominal.file_store.v1.FilePut
-	21, // 28: nominal.file_store.v1.FileRevisionAction.moved:type_name -> nominal.file_store.v1.FileMoved
-	22, // 29: nominal.file_store.v1.FileRevisionAction.removed:type_name -> nominal.file_store.v1.FileRemoved
-	23, // 30: nominal.file_store.v1.FileRevisionAction.restored:type_name -> nominal.file_store.v1.FileRestored
-	25, // 31: nominal.file_store.v1.FileRevisionRef.managed:type_name -> nominal.file_store.v1.ManagedFileRevisionRef
-	26, // 32: nominal.file_store.v1.FileRevisionRef.virtual:type_name -> nominal.file_store.v1.VirtualFileRevisionRef
-	41, // 33: nominal.file_store.v1.VirtualFileRevisionRef.s3:type_name -> nominal.file_store.v1.S3FileRevisionRef
-	42, // 34: nominal.file_store.v1.VirtualFileRevisionRef.google_drive:type_name -> nominal.file_store.v1.GoogleDriveFileRevisionRef
-	43, // 35: nominal.file_store.v1.VirtualFileRevisionRef.gcs:type_name -> nominal.file_store.v1.GcsFileRevisionRef
-	44, // 36: nominal.file_store.v1.VirtualFileRevisionRef.azure_blob:type_name -> nominal.file_store.v1.AzureBlobFileRevisionRef
-	24, // 37: nominal.file_store.v1.ManagedFileRevision.ref:type_name -> nominal.file_store.v1.FileRevisionRef
-	16, // 38: nominal.file_store.v1.ManagedFileRevision.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
-	14, // 39: nominal.file_store.v1.ManagedFileRevision.path:type_name -> nominal.file_store.v1.LogicalPath
-	8,  // 40: nominal.file_store.v1.ManagedFileRevision.created:type_name -> nominal.file_store.v1.Attribution
-	4,  // 41: nominal.file_store.v1.ManagedFileRevision.state:type_name -> nominal.file_store.v1.FileState
-	5,  // 42: nominal.file_store.v1.ManagedFileRevision.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
-	19, // 43: nominal.file_store.v1.ManagedFileRevision.action:type_name -> nominal.file_store.v1.FileRevisionAction
-	18, // 44: nominal.file_store.v1.VirtualFileRevision.file_identity:type_name -> nominal.file_store.v1.VirtualFileIdentity
-	14, // 45: nominal.file_store.v1.VirtualFileRevision.path:type_name -> nominal.file_store.v1.LogicalPath
-	8,  // 46: nominal.file_store.v1.VirtualFileRevision.observed:type_name -> nominal.file_store.v1.Attribution
-	5,  // 47: nominal.file_store.v1.VirtualFileRevision.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
-	24, // 48: nominal.file_store.v1.FileRevision.ref:type_name -> nominal.file_store.v1.FileRevisionRef
-	16, // 49: nominal.file_store.v1.FileRevision.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
-	14, // 50: nominal.file_store.v1.FileRevision.path:type_name -> nominal.file_store.v1.LogicalPath
-	8,  // 51: nominal.file_store.v1.FileRevision.observed:type_name -> nominal.file_store.v1.Attribution
-	4,  // 52: nominal.file_store.v1.FileRevision.state:type_name -> nominal.file_store.v1.FileState
-	5,  // 53: nominal.file_store.v1.FileRevision.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
-	19, // 54: nominal.file_store.v1.FileRevision.action:type_name -> nominal.file_store.v1.FileRevisionAction
-	14, // 55: nominal.file_store.v1.Directory.path:type_name -> nominal.file_store.v1.LogicalPath
-	15, // 56: nominal.file_store.v1.FileEntry.file:type_name -> nominal.file_store.v1.LogicalFile
-	30, // 57: nominal.file_store.v1.FileEntry.directory:type_name -> nominal.file_store.v1.Directory
-	58, // [58:58] is the sub-list for method output_type
-	58, // [58:58] is the sub-list for method input_type
-	58, // [58:58] is the sub-list for extension type_name
-	58, // [58:58] is the sub-list for extension extendee
-	0,  // [0:58] is the sub-list for field type_name
+	10, // 5: nominal.file_store.v1.Drive.scan_details:type_name -> nominal.file_store.v1.DriveScanDetails
+	33, // 6: nominal.file_store.v1.DriveScanDetails.last_scan_time:type_name -> google.protobuf.Timestamp
+	33, // 7: nominal.file_store.v1.DriveScanDetails.next_scan_time:type_name -> google.protobuf.Timestamp
+	14, // 8: nominal.file_store.v1.VirtualDrive.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
+	13, // 9: nominal.file_store.v1.VirtualDrive.status:type_name -> nominal.file_store.v1.VirtualDriveStatus
+	14, // 10: nominal.file_store.v1.VirtualDriveDetails.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
+	3,  // 11: nominal.file_store.v1.VirtualDriveStatus.state:type_name -> nominal.file_store.v1.VirtualDriveState
+	33, // 12: nominal.file_store.v1.VirtualDriveStatus.last_successful_check_time:type_name -> google.protobuf.Timestamp
+	34, // 13: nominal.file_store.v1.VirtualDriveConnectionDetails.s3:type_name -> nominal.file_store.v1.S3VirtualDriveConnectionDetails
+	35, // 14: nominal.file_store.v1.VirtualDriveConnectionDetails.google_drive:type_name -> nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetails
+	36, // 15: nominal.file_store.v1.VirtualDriveConnectionDetails.gcs:type_name -> nominal.file_store.v1.GcsVirtualDriveConnectionDetails
+	37, // 16: nominal.file_store.v1.VirtualDriveConnectionDetails.azure_blob:type_name -> nominal.file_store.v1.AzureBlobVirtualDriveConnectionDetails
+	38, // 17: nominal.file_store.v1.VirtualDriveConnectionDetails.sharepoint:type_name -> nominal.file_store.v1.SharePointVirtualDriveConnectionDetails
+	17, // 18: nominal.file_store.v1.LogicalFile.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
+	15, // 19: nominal.file_store.v1.LogicalFile.path:type_name -> nominal.file_store.v1.LogicalPath
+	4,  // 20: nominal.file_store.v1.LogicalFile.state:type_name -> nominal.file_store.v1.FileState
+	8,  // 21: nominal.file_store.v1.LogicalFile.created:type_name -> nominal.file_store.v1.Attribution
+	8,  // 22: nominal.file_store.v1.LogicalFile.observed:type_name -> nominal.file_store.v1.Attribution
+	25, // 23: nominal.file_store.v1.LogicalFile.current_revision:type_name -> nominal.file_store.v1.FileRevisionRef
+	5,  // 24: nominal.file_store.v1.LogicalFile.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
+	18, // 25: nominal.file_store.v1.LogicalFileIdentity.managed:type_name -> nominal.file_store.v1.ManagedFileIdentity
+	19, // 26: nominal.file_store.v1.LogicalFileIdentity.virtual:type_name -> nominal.file_store.v1.VirtualFileIdentity
+	39, // 27: nominal.file_store.v1.VirtualFileIdentity.s3:type_name -> nominal.file_store.v1.S3FileIdentity
+	40, // 28: nominal.file_store.v1.VirtualFileIdentity.google_drive:type_name -> nominal.file_store.v1.GoogleDriveFileIdentity
+	41, // 29: nominal.file_store.v1.VirtualFileIdentity.gcs:type_name -> nominal.file_store.v1.GcsFileIdentity
+	42, // 30: nominal.file_store.v1.VirtualFileIdentity.azure_blob:type_name -> nominal.file_store.v1.AzureBlobFileIdentity
+	43, // 31: nominal.file_store.v1.VirtualFileIdentity.sharepoint:type_name -> nominal.file_store.v1.SharePointFileIdentity
+	21, // 32: nominal.file_store.v1.FileRevisionAction.put:type_name -> nominal.file_store.v1.FilePut
+	22, // 33: nominal.file_store.v1.FileRevisionAction.moved:type_name -> nominal.file_store.v1.FileMoved
+	23, // 34: nominal.file_store.v1.FileRevisionAction.removed:type_name -> nominal.file_store.v1.FileRemoved
+	24, // 35: nominal.file_store.v1.FileRevisionAction.restored:type_name -> nominal.file_store.v1.FileRestored
+	26, // 36: nominal.file_store.v1.FileRevisionRef.managed:type_name -> nominal.file_store.v1.ManagedFileRevisionRef
+	27, // 37: nominal.file_store.v1.FileRevisionRef.virtual:type_name -> nominal.file_store.v1.VirtualFileRevisionRef
+	44, // 38: nominal.file_store.v1.VirtualFileRevisionRef.s3:type_name -> nominal.file_store.v1.S3FileRevisionRef
+	45, // 39: nominal.file_store.v1.VirtualFileRevisionRef.google_drive:type_name -> nominal.file_store.v1.GoogleDriveFileRevisionRef
+	46, // 40: nominal.file_store.v1.VirtualFileRevisionRef.gcs:type_name -> nominal.file_store.v1.GcsFileRevisionRef
+	47, // 41: nominal.file_store.v1.VirtualFileRevisionRef.azure_blob:type_name -> nominal.file_store.v1.AzureBlobFileRevisionRef
+	48, // 42: nominal.file_store.v1.VirtualFileRevisionRef.sharepoint:type_name -> nominal.file_store.v1.SharePointFileRevisionRef
+	25, // 43: nominal.file_store.v1.ManagedFileRevision.ref:type_name -> nominal.file_store.v1.FileRevisionRef
+	17, // 44: nominal.file_store.v1.ManagedFileRevision.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
+	15, // 45: nominal.file_store.v1.ManagedFileRevision.path:type_name -> nominal.file_store.v1.LogicalPath
+	8,  // 46: nominal.file_store.v1.ManagedFileRevision.created:type_name -> nominal.file_store.v1.Attribution
+	4,  // 47: nominal.file_store.v1.ManagedFileRevision.state:type_name -> nominal.file_store.v1.FileState
+	5,  // 48: nominal.file_store.v1.ManagedFileRevision.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
+	20, // 49: nominal.file_store.v1.ManagedFileRevision.action:type_name -> nominal.file_store.v1.FileRevisionAction
+	19, // 50: nominal.file_store.v1.VirtualFileRevision.file_identity:type_name -> nominal.file_store.v1.VirtualFileIdentity
+	15, // 51: nominal.file_store.v1.VirtualFileRevision.path:type_name -> nominal.file_store.v1.LogicalPath
+	8,  // 52: nominal.file_store.v1.VirtualFileRevision.observed:type_name -> nominal.file_store.v1.Attribution
+	5,  // 53: nominal.file_store.v1.VirtualFileRevision.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
+	25, // 54: nominal.file_store.v1.FileRevision.ref:type_name -> nominal.file_store.v1.FileRevisionRef
+	17, // 55: nominal.file_store.v1.FileRevision.identity:type_name -> nominal.file_store.v1.LogicalFileIdentity
+	15, // 56: nominal.file_store.v1.FileRevision.path:type_name -> nominal.file_store.v1.LogicalPath
+	8,  // 57: nominal.file_store.v1.FileRevision.observed:type_name -> nominal.file_store.v1.Attribution
+	4,  // 58: nominal.file_store.v1.FileRevision.state:type_name -> nominal.file_store.v1.FileState
+	5,  // 59: nominal.file_store.v1.FileRevision.download_availability:type_name -> nominal.file_store.v1.DownloadAvailability
+	20, // 60: nominal.file_store.v1.FileRevision.action:type_name -> nominal.file_store.v1.FileRevisionAction
+	15, // 61: nominal.file_store.v1.Directory.path:type_name -> nominal.file_store.v1.LogicalPath
+	16, // 62: nominal.file_store.v1.FileEntry.file:type_name -> nominal.file_store.v1.LogicalFile
+	31, // 63: nominal.file_store.v1.FileEntry.directory:type_name -> nominal.file_store.v1.Directory
+	64, // [64:64] is the sub-list for method output_type
+	64, // [64:64] is the sub-list for method input_type
+	64, // [64:64] is the sub-list for extension type_name
+	64, // [64:64] is the sub-list for extension extendee
+	0,  // [0:64] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_file_store_v1_file_store_proto_init() }
@@ -2665,44 +2816,49 @@ func file_nominal_protos_file_store_v1_file_store_proto_init() {
 	file_nominal_protos_file_store_v1_gcs_proto_init()
 	file_nominal_protos_file_store_v1_google_drive_proto_init()
 	file_nominal_protos_file_store_v1_s3_proto_init()
+	file_nominal_protos_file_store_v1_sharepoint_proto_init()
 	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[1].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[4].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[5].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[5].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[6].OneofWrappers = []any{
 		(*VirtualDriveConnectionDetails_S3)(nil),
 		(*VirtualDriveConnectionDetails_GoogleDrive)(nil),
 		(*VirtualDriveConnectionDetails_Gcs)(nil),
 		(*VirtualDriveConnectionDetails_AzureBlob)(nil),
+		(*VirtualDriveConnectionDetails_Sharepoint)(nil),
 	}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[8].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[8].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[9].OneofWrappers = []any{
 		(*LogicalFileIdentity_Managed)(nil),
 		(*LogicalFileIdentity_Virtual)(nil),
 	}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[10].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[11].OneofWrappers = []any{
 		(*VirtualFileIdentity_S3)(nil),
 		(*VirtualFileIdentity_GoogleDrive)(nil),
 		(*VirtualFileIdentity_Gcs)(nil),
 		(*VirtualFileIdentity_AzureBlob)(nil),
+		(*VirtualFileIdentity_Sharepoint)(nil),
 	}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[11].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[12].OneofWrappers = []any{
 		(*FileRevisionAction_Put)(nil),
 		(*FileRevisionAction_Moved)(nil),
 		(*FileRevisionAction_Removed)(nil),
 		(*FileRevisionAction_Restored)(nil),
 	}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[13].OneofWrappers = []any{}
 	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[14].OneofWrappers = []any{}
 	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[15].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[16].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[16].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[17].OneofWrappers = []any{
 		(*FileRevisionRef_Managed)(nil),
 		(*FileRevisionRef_Virtual)(nil),
 	}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[18].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[19].OneofWrappers = []any{
 		(*VirtualFileRevisionRef_S3)(nil),
 		(*VirtualFileRevisionRef_GoogleDrive)(nil),
 		(*VirtualFileRevisionRef_Gcs)(nil),
 		(*VirtualFileRevisionRef_AzureBlob)(nil),
+		(*VirtualFileRevisionRef_Sharepoint)(nil),
 	}
-	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[23].OneofWrappers = []any{
+	file_nominal_protos_file_store_v1_file_store_proto_msgTypes[24].OneofWrappers = []any{
 		(*FileEntry_File)(nil),
 		(*FileEntry_Directory)(nil),
 	}
@@ -2712,7 +2868,7 @@ func file_nominal_protos_file_store_v1_file_store_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_file_store_v1_file_store_proto_rawDesc), len(file_nominal_protos_file_store_v1_file_store_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   24,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

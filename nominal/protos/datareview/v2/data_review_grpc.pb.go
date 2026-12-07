@@ -61,8 +61,10 @@ type DataReviewServiceClient interface {
 	// the page is empty.
 	//
 	// Errors:
-	// - INVALID_ARGUMENT: page_size is over 1000, or next_page_token is not a token from a previous response.
-	// - NOT_FOUND: a named run, asset, or checklist does not exist or the caller cannot view it.
+	//   - INVALID_ARGUMENT: page_size is over 1000, next_page_token is not a token from a previous response, or
+	//     latest_per_checklist is set without checklist_refs, with more than 1000 checklists, or with so many of the
+	//     newest data reviews on runs the caller cannot view that finding a viewable one would read over 20000.
+	//   - NOT_FOUND: a named run, asset, or checklist does not exist or the caller cannot view it.
 	FindDataReviews(ctx context.Context, in *FindDataReviewsRequest, opts ...grpc.CallOption) (*FindDataReviewsResponse, error)
 	// Gets one data review (a checklist applied to a run's data), with the evaluation of each of its automatic
 	// checks. Archived data reviews are returned.
@@ -450,8 +452,10 @@ type DataReviewServiceServer interface {
 	// the page is empty.
 	//
 	// Errors:
-	// - INVALID_ARGUMENT: page_size is over 1000, or next_page_token is not a token from a previous response.
-	// - NOT_FOUND: a named run, asset, or checklist does not exist or the caller cannot view it.
+	//   - INVALID_ARGUMENT: page_size is over 1000, next_page_token is not a token from a previous response, or
+	//     latest_per_checklist is set without checklist_refs, with more than 1000 checklists, or with so many of the
+	//     newest data reviews on runs the caller cannot view that finding a viewable one would read over 20000.
+	//   - NOT_FOUND: a named run, asset, or checklist does not exist or the caller cannot view it.
 	FindDataReviews(context.Context, *FindDataReviewsRequest) (*FindDataReviewsResponse, error)
 	// Gets one data review (a checklist applied to a run's data), with the evaluation of each of its automatic
 	// checks. Archived data reviews are returned.

@@ -10237,9 +10237,9 @@ const file_nominal_protos_procedures_v1_procedures_proto_rawDesc = "" +
 	"\x14GetProcedureResponse\x12>\n" +
 	"\tprocedure\x18\x01 \x01(\v2 .nominal.procedures.v1.ProcedureR\tprocedure\x12V\n" +
 	"\rdisplay_graph\x18\x02 \x01(\v2,.nominal.procedures.v1.ProcedureDisplayGraphH\x00R\fdisplayGraph\x88\x01\x01B\x10\n" +
-	"\x0e_display_graph\"q\n" +
-	" BatchGetProcedureMetadataRequest\x12M\n" +
-	"\x0eprocedure_rids\x18\x01 \x03(\tB&\x9a\xb2\x1a\"\n" +
+	"\x0e_display_graph\"z\n" +
+	" BatchGetProcedureMetadataRequest\x12V\n" +
+	"\x0eprocedure_rids\x18\x01 \x03(\tB/\xbaH\x06\x92\x01\x03\x10\xe8\a\x9a\xb2\x1a\"\n" +
 	" io.nominal.api.rids.ProcedureRidR\rprocedureRids\"~\n" +
 	"!BatchGetProcedureMetadataResponse\x12Y\n" +
 	"\x13procedure_metadatas\x18\x01 \x03(\v2(.nominal.procedures.v1.ProcedureMetadataR\x12procedureMetadatas\"\xca\x03\n" +

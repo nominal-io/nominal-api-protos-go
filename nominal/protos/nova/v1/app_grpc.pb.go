@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	NovaService_CreateApp_FullMethodName       = "/nominal.nova.v1.NovaService/CreateApp"
 	NovaService_GetApp_FullMethodName          = "/nominal.nova.v1.NovaService/GetApp"
+	NovaService_BatchGetApps_FullMethodName    = "/nominal.nova.v1.NovaService/BatchGetApps"
 	NovaService_UpdateApp_FullMethodName       = "/nominal.nova.v1.NovaService/UpdateApp"
 	NovaService_DeleteApp_FullMethodName       = "/nominal.nova.v1.NovaService/DeleteApp"
 	NovaService_SearchApps_FullMethodName      = "/nominal.nova.v1.NovaService/SearchApps"
@@ -50,6 +51,14 @@ type NovaServiceClient interface {
 	CreateApp(ctx context.Context, in *CreateAppRequest, opts ...grpc.CallOption) (*CreateAppResponse, error)
 	// Returns one application. Absent and unauthorized apps are indistinguishable.
 	GetApp(ctx context.Context, in *GetAppRequest, opts ...grpc.CallOption) (*GetAppResponse, error)
+	// Returns several applications, in no particular order; match results by rid.
+	//
+	// Archived apps are included. Apps that do not exist, belong to another Nova instance, or whose workspace the caller
+	// cannot view are omitted and not reported as errors. A repeated RID returns one app.
+	//
+	// Errors:
+	// - INVALID_ARGUMENT: an app RID is not a well-formed resource identifier.
+	BatchGetApps(ctx context.Context, in *BatchGetAppsRequest, opts ...grpc.CallOption) (*BatchGetAppsResponse, error)
 	// Updates an application's mutable metadata: every mutable field when
 	// update_mask is absent, only the listed fields when it is present.
 	UpdateApp(ctx context.Context, in *UpdateAppRequest, opts ...grpc.CallOption) (*UpdateAppResponse, error)
@@ -83,6 +92,16 @@ func (c *novaServiceClient) GetApp(ctx context.Context, in *GetAppRequest, opts 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetAppResponse)
 	err := c.cc.Invoke(ctx, NovaService_GetApp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *novaServiceClient) BatchGetApps(ctx context.Context, in *BatchGetAppsRequest, opts ...grpc.CallOption) (*BatchGetAppsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchGetAppsResponse)
+	err := c.cc.Invoke(ctx, NovaService_BatchGetApps_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -152,6 +171,14 @@ type NovaServiceServer interface {
 	CreateApp(context.Context, *CreateAppRequest) (*CreateAppResponse, error)
 	// Returns one application. Absent and unauthorized apps are indistinguishable.
 	GetApp(context.Context, *GetAppRequest) (*GetAppResponse, error)
+	// Returns several applications, in no particular order; match results by rid.
+	//
+	// Archived apps are included. Apps that do not exist, belong to another Nova instance, or whose workspace the caller
+	// cannot view are omitted and not reported as errors. A repeated RID returns one app.
+	//
+	// Errors:
+	// - INVALID_ARGUMENT: an app RID is not a well-formed resource identifier.
+	BatchGetApps(context.Context, *BatchGetAppsRequest) (*BatchGetAppsResponse, error)
 	// Updates an application's mutable metadata: every mutable field when
 	// update_mask is absent, only the listed fields when it is present.
 	UpdateApp(context.Context, *UpdateAppRequest) (*UpdateAppResponse, error)
@@ -176,6 +203,9 @@ func (UnimplementedNovaServiceServer) CreateApp(context.Context, *CreateAppReque
 }
 func (UnimplementedNovaServiceServer) GetApp(context.Context, *GetAppRequest) (*GetAppResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetApp not implemented")
+}
+func (UnimplementedNovaServiceServer) BatchGetApps(context.Context, *BatchGetAppsRequest) (*BatchGetAppsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchGetApps not implemented")
 }
 func (UnimplementedNovaServiceServer) UpdateApp(context.Context, *UpdateAppRequest) (*UpdateAppResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateApp not implemented")
@@ -242,6 +272,24 @@ func _NovaService_GetApp_Handler(srv interface{}, ctx context.Context, dec func(
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(NovaServiceServer).GetApp(ctx, req.(*GetAppRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NovaService_BatchGetApps_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchGetAppsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NovaServiceServer).BatchGetApps(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NovaService_BatchGetApps_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NovaServiceServer).BatchGetApps(ctx, req.(*BatchGetAppsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -332,6 +380,10 @@ var NovaService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetApp",
 			Handler:    _NovaService_GetApp_Handler,
+		},
+		{
+			MethodName: "BatchGetApps",
+			Handler:    _NovaService_BatchGetApps_Handler,
 		},
 		{
 			MethodName: "UpdateApp",

@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	IngestService_Ingest_FullMethodName = "/nominal.ingest.v2.IngestService/Ingest"
+	IngestService_Ingest_FullMethodName    = "/nominal.ingest.v2.IngestService/Ingest"
+	IngestService_IngestRun_FullMethodName = "/nominal.ingest.v2.IngestService/IngestRun"
 )
 
 // IngestServiceClient is the client API for IngestService service.
@@ -46,6 +47,28 @@ type IngestServiceClient interface {
 	//   - FAILED_PRECONDITION: an MCAP or dataflash item needs an extractor that this deployment does not
 	//     provide.
 	Ingest(ctx context.Context, in *IngestRequest, opts ...grpc.CallOption) (*IngestResponse, error)
+	// Ingests each new dataset's file, then creates or updates the run over the new and existing data sources.
+	// Returns once every ingest is submitted; ingests complete asynchronously.
+	//
+	// Existing data sources must be readable and in one workspace, which must match workspace_rid when both are
+	// set. Data sources are processed in no particular order. Every check that does not need the files runs
+	// before any dataset is created: data source types and access, run bounds, permission to create runs in the
+	// workspace and to edit run_rid's run, and, when new datasets are added to an existing run, that the run is
+	// unlocked and in the workspace the new datasets go to. The call is not transactional: if a new dataset's
+	// ingest fails to start, or the run changes concurrently, datasets created before the failure remain and are
+	// not attached to a run.
+	//
+	// Errors:
+	//   - NOT_FOUND (DataSource:DataSourcesNotFound): an existing data source does not exist or cannot be read.
+	//   - NOT_FOUND (Scout:RunNotFound): run_rid names a run the caller cannot edit.
+	//   - PERMISSION_DENIED: the caller cannot create runs in the workspace.
+	//   - INVALID_ARGUMENT (Security:ForbiddenCrossWorkspaceOperation): the existing data sources, the run_rid run and
+	//     workspace_rid (or the default workspace when unset) span workspaces.
+	//   - INVALID_ARGUMENT: an existing data source is neither a dataset nor a connection.
+	//   - INVALID_ARGUMENT (Scout:InvalidRunBounds): end_time is not after start_time, or start_time is not before
+	//     the end of run_rid's run when end_time is unset.
+	//   - ALREADY_EXISTS (Scout:RunsLocked): new datasets would be added to a locked run.
+	IngestRun(ctx context.Context, in *IngestRunRequest, opts ...grpc.CallOption) (*IngestRunResponse, error)
 }
 
 type ingestServiceClient struct {
@@ -60,6 +83,16 @@ func (c *ingestServiceClient) Ingest(ctx context.Context, in *IngestRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(IngestResponse)
 	err := c.cc.Invoke(ctx, IngestService_Ingest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ingestServiceClient) IngestRun(ctx context.Context, in *IngestRunRequest, opts ...grpc.CallOption) (*IngestRunResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(IngestRunResponse)
+	err := c.cc.Invoke(ctx, IngestService_IngestRun_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -90,6 +123,28 @@ type IngestServiceServer interface {
 	//   - FAILED_PRECONDITION: an MCAP or dataflash item needs an extractor that this deployment does not
 	//     provide.
 	Ingest(context.Context, *IngestRequest) (*IngestResponse, error)
+	// Ingests each new dataset's file, then creates or updates the run over the new and existing data sources.
+	// Returns once every ingest is submitted; ingests complete asynchronously.
+	//
+	// Existing data sources must be readable and in one workspace, which must match workspace_rid when both are
+	// set. Data sources are processed in no particular order. Every check that does not need the files runs
+	// before any dataset is created: data source types and access, run bounds, permission to create runs in the
+	// workspace and to edit run_rid's run, and, when new datasets are added to an existing run, that the run is
+	// unlocked and in the workspace the new datasets go to. The call is not transactional: if a new dataset's
+	// ingest fails to start, or the run changes concurrently, datasets created before the failure remain and are
+	// not attached to a run.
+	//
+	// Errors:
+	//   - NOT_FOUND (DataSource:DataSourcesNotFound): an existing data source does not exist or cannot be read.
+	//   - NOT_FOUND (Scout:RunNotFound): run_rid names a run the caller cannot edit.
+	//   - PERMISSION_DENIED: the caller cannot create runs in the workspace.
+	//   - INVALID_ARGUMENT (Security:ForbiddenCrossWorkspaceOperation): the existing data sources, the run_rid run and
+	//     workspace_rid (or the default workspace when unset) span workspaces.
+	//   - INVALID_ARGUMENT: an existing data source is neither a dataset nor a connection.
+	//   - INVALID_ARGUMENT (Scout:InvalidRunBounds): end_time is not after start_time, or start_time is not before
+	//     the end of run_rid's run when end_time is unset.
+	//   - ALREADY_EXISTS (Scout:RunsLocked): new datasets would be added to a locked run.
+	IngestRun(context.Context, *IngestRunRequest) (*IngestRunResponse, error)
 	mustEmbedUnimplementedIngestServiceServer()
 }
 
@@ -102,6 +157,9 @@ type UnimplementedIngestServiceServer struct{}
 
 func (UnimplementedIngestServiceServer) Ingest(context.Context, *IngestRequest) (*IngestResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Ingest not implemented")
+}
+func (UnimplementedIngestServiceServer) IngestRun(context.Context, *IngestRunRequest) (*IngestRunResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method IngestRun not implemented")
 }
 func (UnimplementedIngestServiceServer) mustEmbedUnimplementedIngestServiceServer() {}
 func (UnimplementedIngestServiceServer) testEmbeddedByValue()                       {}
@@ -142,6 +200,24 @@ func _IngestService_Ingest_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _IngestService_IngestRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(IngestRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(IngestServiceServer).IngestRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: IngestService_IngestRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(IngestServiceServer).IngestRun(ctx, req.(*IngestRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // IngestService_ServiceDesc is the grpc.ServiceDesc for IngestService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +228,10 @@ var IngestService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Ingest",
 			Handler:    _IngestService_Ingest_Handler,
+		},
+		{
+			MethodName: "IngestRun",
+			Handler:    _IngestService_IngestRun_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

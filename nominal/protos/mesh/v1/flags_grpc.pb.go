@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	MeshFlagService_CreateMeshFlag_FullMethodName = "/nominal.mesh.v1.MeshFlagService/CreateMeshFlag"
+	MeshFlagService_ListMeshFlags_FullMethodName  = "/nominal.mesh.v1.MeshFlagService/ListMeshFlags"
 )
 
 // MeshFlagServiceClient is the client API for MeshFlagService service.
@@ -38,6 +39,9 @@ type MeshFlagServiceClient interface {
 	// - NOT_FOUND: the workspace does not exist or the caller cannot edit its connectivity.
 	// - ALREADY_EXISTS: the workspace already has a flag with this name.
 	CreateMeshFlag(ctx context.Context, in *CreateMeshFlagRequest, opts ...grpc.CallOption) (*CreateMeshFlagResponse, error)
+	// Lists the flags in a workspace, ordered by name.
+	// Throws Security:WorkspaceNotFound if the workspace does not exist or the caller cannot view it.
+	ListMeshFlags(ctx context.Context, in *ListMeshFlagsRequest, opts ...grpc.CallOption) (*ListMeshFlagsResponse, error)
 }
 
 type meshFlagServiceClient struct {
@@ -52,6 +56,16 @@ func (c *meshFlagServiceClient) CreateMeshFlag(ctx context.Context, in *CreateMe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateMeshFlagResponse)
 	err := c.cc.Invoke(ctx, MeshFlagService_CreateMeshFlag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *meshFlagServiceClient) ListMeshFlags(ctx context.Context, in *ListMeshFlagsRequest, opts ...grpc.CallOption) (*ListMeshFlagsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMeshFlagsResponse)
+	err := c.cc.Invoke(ctx, MeshFlagService_ListMeshFlags_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -74,6 +88,9 @@ type MeshFlagServiceServer interface {
 	// - NOT_FOUND: the workspace does not exist or the caller cannot edit its connectivity.
 	// - ALREADY_EXISTS: the workspace already has a flag with this name.
 	CreateMeshFlag(context.Context, *CreateMeshFlagRequest) (*CreateMeshFlagResponse, error)
+	// Lists the flags in a workspace, ordered by name.
+	// Throws Security:WorkspaceNotFound if the workspace does not exist or the caller cannot view it.
+	ListMeshFlags(context.Context, *ListMeshFlagsRequest) (*ListMeshFlagsResponse, error)
 	mustEmbedUnimplementedMeshFlagServiceServer()
 }
 
@@ -86,6 +103,9 @@ type UnimplementedMeshFlagServiceServer struct{}
 
 func (UnimplementedMeshFlagServiceServer) CreateMeshFlag(context.Context, *CreateMeshFlagRequest) (*CreateMeshFlagResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateMeshFlag not implemented")
+}
+func (UnimplementedMeshFlagServiceServer) ListMeshFlags(context.Context, *ListMeshFlagsRequest) (*ListMeshFlagsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMeshFlags not implemented")
 }
 func (UnimplementedMeshFlagServiceServer) mustEmbedUnimplementedMeshFlagServiceServer() {}
 func (UnimplementedMeshFlagServiceServer) testEmbeddedByValue()                         {}
@@ -126,6 +146,24 @@ func _MeshFlagService_CreateMeshFlag_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MeshFlagService_ListMeshFlags_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMeshFlagsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MeshFlagServiceServer).ListMeshFlags(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MeshFlagService_ListMeshFlags_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MeshFlagServiceServer).ListMeshFlags(ctx, req.(*ListMeshFlagsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MeshFlagService_ServiceDesc is the grpc.ServiceDesc for MeshFlagService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -136,6 +174,10 @@ var MeshFlagService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateMeshFlag",
 			Handler:    _MeshFlagService_CreateMeshFlag_Handler,
+		},
+		{
+			MethodName: "ListMeshFlags",
+			Handler:    _MeshFlagService_ListMeshFlags_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

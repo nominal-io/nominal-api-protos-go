@@ -67,10 +67,14 @@ type DatasetRetentionServiceClient interface {
 	// - PERMISSION_DENIED: the caller cannot delete data from the dataset.
 	DeleteDatasetRetentionExemption(ctx context.Context, in *DeleteDatasetRetentionExemptionRequest, opts ...grpc.CallOption) (*DeleteDatasetRetentionExemptionResponse, error)
 	// Lists a dataset's retention exemptions (time ranges retention does not delete) that overlap a given
-	// time range. Returns a page of exemptions, ordered by source_id.
+	// time range. Returns a page of exemptions, ordered by start time ascending unless another sort is given.
 	//
 	// An exemption that touches the given range at either end overlaps it. The caller needs permission to
 	// read the dataset's metadata.
+	//
+	// Errors:
+	// - PERMISSION_DENIED: the caller cannot read the dataset's metadata.
+	// - INVALID_ARGUMENT: next_page_token is malformed or was not issued for the requested sort.
 	ListDatasetRetentionExemptions(ctx context.Context, in *ListDatasetRetentionExemptionsRequest, opts ...grpc.CallOption) (*ListDatasetRetentionExemptionsResponse, error)
 	// Gets a dataset's retention watermark: the time up to which retention has finished deleting expired
 	// data. Unset when the dataset has no retention policy or no retention pass has finished.
@@ -198,10 +202,14 @@ type DatasetRetentionServiceServer interface {
 	// - PERMISSION_DENIED: the caller cannot delete data from the dataset.
 	DeleteDatasetRetentionExemption(context.Context, *DeleteDatasetRetentionExemptionRequest) (*DeleteDatasetRetentionExemptionResponse, error)
 	// Lists a dataset's retention exemptions (time ranges retention does not delete) that overlap a given
-	// time range. Returns a page of exemptions, ordered by source_id.
+	// time range. Returns a page of exemptions, ordered by start time ascending unless another sort is given.
 	//
 	// An exemption that touches the given range at either end overlaps it. The caller needs permission to
 	// read the dataset's metadata.
+	//
+	// Errors:
+	// - PERMISSION_DENIED: the caller cannot read the dataset's metadata.
+	// - INVALID_ARGUMENT: next_page_token is malformed or was not issued for the requested sort.
 	ListDatasetRetentionExemptions(context.Context, *ListDatasetRetentionExemptionsRequest) (*ListDatasetRetentionExemptionsResponse, error)
 	// Gets a dataset's retention watermark: the time up to which retention has finished deleting expired
 	// data. Unset when the dataset has no retention policy or no retention pass has finished.

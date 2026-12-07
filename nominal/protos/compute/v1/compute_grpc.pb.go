@@ -21,6 +21,9 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ComputeService_Compute_FullMethodName                 = "/nominal.compute.v1.ComputeService/Compute"
 	ComputeService_BatchComputeWithUnits_FullMethodName   = "/nominal.compute.v1.ComputeService/BatchComputeWithUnits"
+	ComputeService_ParameterizedCompute_FullMethodName    = "/nominal.compute.v1.ComputeService/ParameterizedCompute"
+	ComputeService_ResolveOutputUnits_FullMethodName      = "/nominal.compute.v1.ComputeService/ResolveOutputUnits"
+	ComputeService_BatchResolveOutputUnits_FullMethodName = "/nominal.compute.v1.ComputeService/BatchResolveOutputUnits"
 	ComputeService_BatchCancelRequests_FullMethodName     = "/nominal.compute.v1.ComputeService/BatchCancelRequests"
 	ComputeService_BatchGetRequestProgress_FullMethodName = "/nominal.compute.v1.ComputeService/BatchGetRequestProgress"
 	ComputeService_ListQuotaUsageIntervals_FullMethodName = "/nominal.compute.v1.ComputeService/ListQuotaUsageIntervals"
@@ -54,6 +57,16 @@ type ComputeServiceClient interface {
 	//   - INVALID_ARGUMENT: source_rid of any input is blocked (Compute:SourceBlocked), or the batch has more than 300
 	//     inputs (Compute:TooManySubrequests).
 	BatchComputeWithUnits(ctx context.Context, in *BatchComputeWithUnitsRequest, opts ...grpc.CallOption) (*BatchComputeWithUnitsResponse, error)
+	// Run one computation once per overlay of `input.overlays`. Reading a channel requires read access to its data
+	// source, checked across all overlays before any runs, so one unreadable channel fails the whole request. Fails
+	// with `Compute:SourceBlocked` when `source_rid` is blocked on this deployment.
+	ParameterizedCompute(ctx context.Context, in *ParameterizedComputeRequest, opts ...grpc.CallOption) (*ParameterizedComputeResponse, error)
+	// Resolve the units of a computation's output without computing it. Reading a channel requires read access to its
+	// data source.
+	ResolveOutputUnits(ctx context.Context, in *ResolveOutputUnitsRequest, opts ...grpc.CallOption) (*ResolveOutputUnitsResponse, error)
+	// Resolve the units of several computations. The whole batch fails only for request-wide errors, such as an invalid
+	// session.
+	BatchResolveOutputUnits(ctx context.Context, in *BatchResolveOutputUnitsRequest, opts ...grpc.CallOption) (*BatchResolveOutputUnitsResponse, error)
 	// Cancels the caller's own running computations by request ID, without waiting for them to stop. IDs that match no
 	// running computation of the caller have no effect. Only computations on the default query cluster can be
 	// cancelled, so stateless queries cannot.
@@ -102,6 +115,36 @@ func (c *computeServiceClient) BatchComputeWithUnits(ctx context.Context, in *Ba
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BatchComputeWithUnitsResponse)
 	err := c.cc.Invoke(ctx, ComputeService_BatchComputeWithUnits_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *computeServiceClient) ParameterizedCompute(ctx context.Context, in *ParameterizedComputeRequest, opts ...grpc.CallOption) (*ParameterizedComputeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ParameterizedComputeResponse)
+	err := c.cc.Invoke(ctx, ComputeService_ParameterizedCompute_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *computeServiceClient) ResolveOutputUnits(ctx context.Context, in *ResolveOutputUnitsRequest, opts ...grpc.CallOption) (*ResolveOutputUnitsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveOutputUnitsResponse)
+	err := c.cc.Invoke(ctx, ComputeService_ResolveOutputUnits_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *computeServiceClient) BatchResolveOutputUnits(ctx context.Context, in *BatchResolveOutputUnitsRequest, opts ...grpc.CallOption) (*BatchResolveOutputUnitsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BatchResolveOutputUnitsResponse)
+	err := c.cc.Invoke(ctx, ComputeService_BatchResolveOutputUnits_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -166,6 +209,16 @@ type ComputeServiceServer interface {
 	//   - INVALID_ARGUMENT: source_rid of any input is blocked (Compute:SourceBlocked), or the batch has more than 300
 	//     inputs (Compute:TooManySubrequests).
 	BatchComputeWithUnits(context.Context, *BatchComputeWithUnitsRequest) (*BatchComputeWithUnitsResponse, error)
+	// Run one computation once per overlay of `input.overlays`. Reading a channel requires read access to its data
+	// source, checked across all overlays before any runs, so one unreadable channel fails the whole request. Fails
+	// with `Compute:SourceBlocked` when `source_rid` is blocked on this deployment.
+	ParameterizedCompute(context.Context, *ParameterizedComputeRequest) (*ParameterizedComputeResponse, error)
+	// Resolve the units of a computation's output without computing it. Reading a channel requires read access to its
+	// data source.
+	ResolveOutputUnits(context.Context, *ResolveOutputUnitsRequest) (*ResolveOutputUnitsResponse, error)
+	// Resolve the units of several computations. The whole batch fails only for request-wide errors, such as an invalid
+	// session.
+	BatchResolveOutputUnits(context.Context, *BatchResolveOutputUnitsRequest) (*BatchResolveOutputUnitsResponse, error)
 	// Cancels the caller's own running computations by request ID, without waiting for them to stop. IDs that match no
 	// running computation of the caller have no effect. Only computations on the default query cluster can be
 	// cancelled, so stateless queries cannot.
@@ -205,6 +258,15 @@ func (UnimplementedComputeServiceServer) Compute(context.Context, *ComputeReques
 }
 func (UnimplementedComputeServiceServer) BatchComputeWithUnits(context.Context, *BatchComputeWithUnitsRequest) (*BatchComputeWithUnitsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchComputeWithUnits not implemented")
+}
+func (UnimplementedComputeServiceServer) ParameterizedCompute(context.Context, *ParameterizedComputeRequest) (*ParameterizedComputeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ParameterizedCompute not implemented")
+}
+func (UnimplementedComputeServiceServer) ResolveOutputUnits(context.Context, *ResolveOutputUnitsRequest) (*ResolveOutputUnitsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveOutputUnits not implemented")
+}
+func (UnimplementedComputeServiceServer) BatchResolveOutputUnits(context.Context, *BatchResolveOutputUnitsRequest) (*BatchResolveOutputUnitsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BatchResolveOutputUnits not implemented")
 }
 func (UnimplementedComputeServiceServer) BatchCancelRequests(context.Context, *BatchCancelRequestsRequest) (*BatchCancelRequestsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchCancelRequests not implemented")
@@ -268,6 +330,60 @@ func _ComputeService_BatchComputeWithUnits_Handler(srv interface{}, ctx context.
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(ComputeServiceServer).BatchComputeWithUnits(ctx, req.(*BatchComputeWithUnitsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ComputeService_ParameterizedCompute_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ParameterizedComputeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComputeServiceServer).ParameterizedCompute(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComputeService_ParameterizedCompute_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComputeServiceServer).ParameterizedCompute(ctx, req.(*ParameterizedComputeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ComputeService_ResolveOutputUnits_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveOutputUnitsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComputeServiceServer).ResolveOutputUnits(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComputeService_ResolveOutputUnits_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComputeServiceServer).ResolveOutputUnits(ctx, req.(*ResolveOutputUnitsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ComputeService_BatchResolveOutputUnits_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BatchResolveOutputUnitsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ComputeServiceServer).BatchResolveOutputUnits(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ComputeService_BatchResolveOutputUnits_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ComputeServiceServer).BatchResolveOutputUnits(ctx, req.(*BatchResolveOutputUnitsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -340,6 +456,18 @@ var ComputeService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BatchComputeWithUnits",
 			Handler:    _ComputeService_BatchComputeWithUnits_Handler,
+		},
+		{
+			MethodName: "ParameterizedCompute",
+			Handler:    _ComputeService_ParameterizedCompute_Handler,
+		},
+		{
+			MethodName: "ResolveOutputUnits",
+			Handler:    _ComputeService_ResolveOutputUnits_Handler,
+		},
+		{
+			MethodName: "BatchResolveOutputUnits",
+			Handler:    _ComputeService_BatchResolveOutputUnits_Handler,
 		},
 		{
 			MethodName: "BatchCancelRequests",

@@ -169,6 +169,94 @@ func (x *CreateMeshArtifactResponse) GetMeshArtifact() *MeshArtifact {
 	return nil
 }
 
+type GetMeshArtifactRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ArtifactRid   string                 `protobuf:"bytes,1,opt,name=artifact_rid,json=artifactRid,proto3" json:"artifact_rid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMeshArtifactRequest) Reset() {
+	*x = GetMeshArtifactRequest{}
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMeshArtifactRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMeshArtifactRequest) ProtoMessage() {}
+
+func (x *GetMeshArtifactRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMeshArtifactRequest.ProtoReflect.Descriptor instead.
+func (*GetMeshArtifactRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetMeshArtifactRequest) GetArtifactRid() string {
+	if x != nil {
+		return x.ArtifactRid
+	}
+	return ""
+}
+
+type GetMeshArtifactResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MeshArtifact  *MeshArtifact          `protobuf:"bytes,1,opt,name=mesh_artifact,json=meshArtifact,proto3" json:"mesh_artifact,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMeshArtifactResponse) Reset() {
+	*x = GetMeshArtifactResponse{}
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMeshArtifactResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMeshArtifactResponse) ProtoMessage() {}
+
+func (x *GetMeshArtifactResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMeshArtifactResponse.ProtoReflect.Descriptor instead.
+func (*GetMeshArtifactResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetMeshArtifactResponse) GetMeshArtifact() *MeshArtifact {
+	if x != nil {
+		return x.MeshArtifact
+	}
+	return nil
+}
+
 type UpdateMeshArtifactRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	ArtifactRid string                 `protobuf:"bytes,1,opt,name=artifact_rid,json=artifactRid,proto3" json:"artifact_rid,omitempty"`
@@ -180,7 +268,7 @@ type UpdateMeshArtifactRequest struct {
 
 func (x *UpdateMeshArtifactRequest) Reset() {
 	*x = UpdateMeshArtifactRequest{}
-	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[3]
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -192,7 +280,7 @@ func (x *UpdateMeshArtifactRequest) String() string {
 func (*UpdateMeshArtifactRequest) ProtoMessage() {}
 
 func (x *UpdateMeshArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[3]
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -205,7 +293,7 @@ func (x *UpdateMeshArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMeshArtifactRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMeshArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP(), []int{3}
+	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateMeshArtifactRequest) GetArtifactRid() string {
@@ -231,7 +319,7 @@ type UpdateMeshArtifactResponse struct {
 
 func (x *UpdateMeshArtifactResponse) Reset() {
 	*x = UpdateMeshArtifactResponse{}
-	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[4]
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -243,7 +331,7 @@ func (x *UpdateMeshArtifactResponse) String() string {
 func (*UpdateMeshArtifactResponse) ProtoMessage() {}
 
 func (x *UpdateMeshArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[4]
+	mi := &file_nominal_protos_mesh_v1_artifacts_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -256,7 +344,7 @@ func (x *UpdateMeshArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMeshArtifactResponse.ProtoReflect.Descriptor instead.
 func (*UpdateMeshArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP(), []int{4}
+	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *UpdateMeshArtifactResponse) GetMeshArtifact() *MeshArtifact {
@@ -280,15 +368,21 @@ const file_nominal_protos_mesh_v1_artifacts_proto_rawDesc = "" +
 	"\rmesh_artifact\x18\x01 \x01(\v2\x1d.nominal.mesh.v1.MeshArtifactB\x87\x01\xbaH\x83\x01\xba\x01}\n" +
 	"$create_mesh_artifact.flag_rids_empty\x129flag_rids cannot be set on create; use UpdateMeshArtifact\x1a\x1athis.flag_rids.size() == 0\xc8\x01\x01R\fmeshArtifact\"`\n" +
 	"\x1aCreateMeshArtifactResponse\x12B\n" +
+	"\rmesh_artifact\x18\x01 \x01(\v2\x1d.nominal.mesh.v1.MeshArtifactR\fmeshArtifact\"k\n" +
+	"\x16GetMeshArtifactRequest\x12Q\n" +
+	"\fartifact_rid\x18\x01 \x01(\tB.\xbaH\x03\xc8\x01\x01\x9a\xb2\x1a$\n" +
+	"\"com.palantir.ri.ResourceIdentifierR\vartifactRid\"]\n" +
+	"\x17GetMeshArtifactResponse\x12B\n" +
 	"\rmesh_artifact\x18\x01 \x01(\v2\x1d.nominal.mesh.v1.MeshArtifactR\fmeshArtifact\"\xb4\x01\n" +
 	"\x19UpdateMeshArtifactRequest\x12Q\n" +
 	"\fartifact_rid\x18\x01 \x01(\tB.\xbaH\x03\xc8\x01\x01\x9a\xb2\x1a$\n" +
 	"\"com.palantir.ri.ResourceIdentifierR\vartifactRid\x12D\n" +
 	"\tflag_rids\x18\x02 \x01(\v2\x1f.nominal.mesh.v1.MeshFlagRidSetB\x06\xbaH\x03\xc8\x01\x01R\bflagRids\"`\n" +
 	"\x1aUpdateMeshArtifactResponse\x12B\n" +
-	"\rmesh_artifact\x18\x01 \x01(\v2\x1d.nominal.mesh.v1.MeshArtifactR\fmeshArtifact2\xc2\x02\n" +
+	"\rmesh_artifact\x18\x01 \x01(\v2\x1d.nominal.mesh.v1.MeshArtifactR\fmeshArtifact2\xd4\x03\n" +
 	"\x13MeshArtifactService\x12\x8c\x01\n" +
-	"\x12CreateMeshArtifact\x12*.nominal.mesh.v1.CreateMeshArtifactRequest\x1a+.nominal.mesh.v1.CreateMeshArtifactResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/mesh/v1/artifacts\x12\x9b\x01\n" +
+	"\x12CreateMeshArtifact\x12*.nominal.mesh.v1.CreateMeshArtifactRequest\x1a+.nominal.mesh.v1.CreateMeshArtifactResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/mesh/v1/artifacts\x12\x8f\x01\n" +
+	"\x0fGetMeshArtifact\x12'.nominal.mesh.v1.GetMeshArtifactRequest\x1a(.nominal.mesh.v1.GetMeshArtifactResponse\")\x82\xd3\xe4\x93\x02#\x12!/mesh/v1/artifacts/{artifact_rid}\x12\x9b\x01\n" +
 	"\x12UpdateMeshArtifact\x12*.nominal.mesh.v1.UpdateMeshArtifactRequest\x1a+.nominal.mesh.v1.UpdateMeshArtifactResponse\",\x82\xd3\xe4\x93\x02&:\x01*\x1a!/mesh/v1/artifacts/{artifact_rid}B\xce\x01\n" +
 	"\x13com.nominal.mesh.v1B\x0eArtifactsProtoP\x01ZIgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/mesh/v1;meshv1\xa2\x02\x03NMX\xaa\x02\x0fNominal.Mesh.V1\xca\x02\x0fNominal\\Mesh\\V1\xe2\x02\x1bNominal\\Mesh\\V1\\GPBMetadata\xea\x02\x11Nominal::Mesh::V1b\x06proto3"
 
@@ -304,29 +398,34 @@ func file_nominal_protos_mesh_v1_artifacts_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_mesh_v1_artifacts_proto_rawDescData
 }
 
-var file_nominal_protos_mesh_v1_artifacts_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_nominal_protos_mesh_v1_artifacts_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_nominal_protos_mesh_v1_artifacts_proto_goTypes = []any{
 	(*MeshArtifact)(nil),               // 0: nominal.mesh.v1.MeshArtifact
 	(*CreateMeshArtifactRequest)(nil),  // 1: nominal.mesh.v1.CreateMeshArtifactRequest
 	(*CreateMeshArtifactResponse)(nil), // 2: nominal.mesh.v1.CreateMeshArtifactResponse
-	(*UpdateMeshArtifactRequest)(nil),  // 3: nominal.mesh.v1.UpdateMeshArtifactRequest
-	(*UpdateMeshArtifactResponse)(nil), // 4: nominal.mesh.v1.UpdateMeshArtifactResponse
-	(*MeshFlagRidSet)(nil),             // 5: nominal.mesh.v1.MeshFlagRidSet
+	(*GetMeshArtifactRequest)(nil),     // 3: nominal.mesh.v1.GetMeshArtifactRequest
+	(*GetMeshArtifactResponse)(nil),    // 4: nominal.mesh.v1.GetMeshArtifactResponse
+	(*UpdateMeshArtifactRequest)(nil),  // 5: nominal.mesh.v1.UpdateMeshArtifactRequest
+	(*UpdateMeshArtifactResponse)(nil), // 6: nominal.mesh.v1.UpdateMeshArtifactResponse
+	(*MeshFlagRidSet)(nil),             // 7: nominal.mesh.v1.MeshFlagRidSet
 }
 var file_nominal_protos_mesh_v1_artifacts_proto_depIdxs = []int32{
 	0, // 0: nominal.mesh.v1.CreateMeshArtifactRequest.mesh_artifact:type_name -> nominal.mesh.v1.MeshArtifact
 	0, // 1: nominal.mesh.v1.CreateMeshArtifactResponse.mesh_artifact:type_name -> nominal.mesh.v1.MeshArtifact
-	5, // 2: nominal.mesh.v1.UpdateMeshArtifactRequest.flag_rids:type_name -> nominal.mesh.v1.MeshFlagRidSet
-	0, // 3: nominal.mesh.v1.UpdateMeshArtifactResponse.mesh_artifact:type_name -> nominal.mesh.v1.MeshArtifact
-	1, // 4: nominal.mesh.v1.MeshArtifactService.CreateMeshArtifact:input_type -> nominal.mesh.v1.CreateMeshArtifactRequest
-	3, // 5: nominal.mesh.v1.MeshArtifactService.UpdateMeshArtifact:input_type -> nominal.mesh.v1.UpdateMeshArtifactRequest
-	2, // 6: nominal.mesh.v1.MeshArtifactService.CreateMeshArtifact:output_type -> nominal.mesh.v1.CreateMeshArtifactResponse
-	4, // 7: nominal.mesh.v1.MeshArtifactService.UpdateMeshArtifact:output_type -> nominal.mesh.v1.UpdateMeshArtifactResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	0, // 2: nominal.mesh.v1.GetMeshArtifactResponse.mesh_artifact:type_name -> nominal.mesh.v1.MeshArtifact
+	7, // 3: nominal.mesh.v1.UpdateMeshArtifactRequest.flag_rids:type_name -> nominal.mesh.v1.MeshFlagRidSet
+	0, // 4: nominal.mesh.v1.UpdateMeshArtifactResponse.mesh_artifact:type_name -> nominal.mesh.v1.MeshArtifact
+	1, // 5: nominal.mesh.v1.MeshArtifactService.CreateMeshArtifact:input_type -> nominal.mesh.v1.CreateMeshArtifactRequest
+	3, // 6: nominal.mesh.v1.MeshArtifactService.GetMeshArtifact:input_type -> nominal.mesh.v1.GetMeshArtifactRequest
+	5, // 7: nominal.mesh.v1.MeshArtifactService.UpdateMeshArtifact:input_type -> nominal.mesh.v1.UpdateMeshArtifactRequest
+	2, // 8: nominal.mesh.v1.MeshArtifactService.CreateMeshArtifact:output_type -> nominal.mesh.v1.CreateMeshArtifactResponse
+	4, // 9: nominal.mesh.v1.MeshArtifactService.GetMeshArtifact:output_type -> nominal.mesh.v1.GetMeshArtifactResponse
+	6, // 10: nominal.mesh.v1.MeshArtifactService.UpdateMeshArtifact:output_type -> nominal.mesh.v1.UpdateMeshArtifactResponse
+	8, // [8:11] is the sub-list for method output_type
+	5, // [5:8] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_mesh_v1_artifacts_proto_init() }
@@ -341,7 +440,7 @@ func file_nominal_protos_mesh_v1_artifacts_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_mesh_v1_artifacts_proto_rawDesc), len(file_nominal_protos_mesh_v1_artifacts_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

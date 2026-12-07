@@ -44,7 +44,8 @@ type PipelineServiceClient interface {
 	ArchivePipeline(ctx context.Context, in *ArchivePipelineRequest, opts ...grpc.CallOption) (*ArchivePipelineResponse, error)
 	// Brings an archived pipeline back into listings.
 	UnarchivePipeline(ctx context.Context, in *UnarchivePipelineRequest, opts ...grpc.CallOption) (*UnarchivePipelineResponse, error)
-	// Lists the assets and pipelines that depend on each pipeline.
+	// Lists the assets and pipelines that depend on each pipeline, in no particular order. Omits pipelines that do not
+	// exist or that the caller cannot view.
 	BatchGetPipelineDependents(ctx context.Context, in *BatchGetPipelineDependentsRequest, opts ...grpc.CallOption) (*BatchGetPipelineDependentsResponse, error)
 	// Adds a dataset, or another pipeline, as the last input of a pipeline (a composition in the app).
 	// Returns the updated pipeline.
@@ -181,7 +182,8 @@ type PipelineServiceServer interface {
 	ArchivePipeline(context.Context, *ArchivePipelineRequest) (*ArchivePipelineResponse, error)
 	// Brings an archived pipeline back into listings.
 	UnarchivePipeline(context.Context, *UnarchivePipelineRequest) (*UnarchivePipelineResponse, error)
-	// Lists the assets and pipelines that depend on each pipeline.
+	// Lists the assets and pipelines that depend on each pipeline, in no particular order. Omits pipelines that do not
+	// exist or that the caller cannot view.
 	BatchGetPipelineDependents(context.Context, *BatchGetPipelineDependentsRequest) (*BatchGetPipelineDependentsResponse, error)
 	// Adds a dataset, or another pipeline, as the last input of a pipeline (a composition in the app).
 	// Returns the updated pipeline.

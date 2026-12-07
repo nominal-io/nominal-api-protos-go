@@ -19,10 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	TemplateService_GetTemplate_FullMethodName                   = "/nominal.templates.v1.TemplateService/GetTemplate"
-	TemplateService_BatchGetTemplates_FullMethodName             = "/nominal.templates.v1.TemplateService/BatchGetTemplates"
-	TemplateService_SearchTemplates_FullMethodName               = "/nominal.templates.v1.TemplateService/SearchTemplates"
-	TemplateService_GetTemplateDataSourceRefNames_FullMethodName = "/nominal.templates.v1.TemplateService/GetTemplateDataSourceRefNames"
+	TemplateService_GetTemplate_FullMethodName                      = "/nominal.templates.v1.TemplateService/GetTemplate"
+	TemplateService_BatchGetTemplates_FullMethodName                = "/nominal.templates.v1.TemplateService/BatchGetTemplates"
+	TemplateService_SearchTemplates_FullMethodName                  = "/nominal.templates.v1.TemplateService/SearchTemplates"
+	TemplateService_GetTemplateDataSourceRefNames_FullMethodName    = "/nominal.templates.v1.TemplateService/GetTemplateDataSourceRefNames"
+	TemplateService_UpdateTemplate_FullMethodName                   = "/nominal.templates.v1.TemplateService/UpdateTemplate"
+	TemplateService_ArchiveTemplates_FullMethodName                 = "/nominal.templates.v1.TemplateService/ArchiveTemplates"
+	TemplateService_UnarchiveTemplates_FullMethodName               = "/nominal.templates.v1.TemplateService/UnarchiveTemplates"
+	TemplateService_DuplicateTemplate_FullMethodName                = "/nominal.templates.v1.TemplateService/DuplicateTemplate"
+	TemplateService_MergeTemplateToMain_FullMethodName              = "/nominal.templates.v1.TemplateService/MergeTemplateToMain"
+	TemplateService_RenameTemplateDataSourceRefNames_FullMethodName = "/nominal.templates.v1.TemplateService/RenameTemplateDataSourceRefNames"
 )
 
 // TemplateServiceClient is the client API for TemplateService service.
@@ -48,14 +54,12 @@ type TemplateServiceClient interface {
 	GetTemplate(ctx context.Context, in *GetTemplateRequest, opts ...grpc.CallOption) (*GetTemplateResponse, error)
 	// Returns the metadata of several workbook templates in one call, without their content.
 	//
-	// Archived templates are returned. The caller needs permission to view each template's workspace, and each
-	// workspace's edition must include workbooks. The call fails as a whole rather than returning a partial result.
+	// Returns the requested templates, in no particular order. Archived templates are returned. Omits templates that
+	// do not exist or whose workspace the caller cannot view.
 	//
 	// Errors:
-	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): a template does not exist, or the caller cannot view its
-	//     workspace. The error names every such template.
-	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a template's workspace edition does not include
-	//     workbooks.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a returned template's workspace edition does not
+	//     include workbooks.
 	BatchGetTemplates(ctx context.Context, in *BatchGetTemplatesRequest, opts ...grpc.CallOption) (*BatchGetTemplatesResponse, error)
 	// Searches workbook templates by query and returns a page of their metadata.
 	//
@@ -82,6 +86,92 @@ type TemplateServiceClient interface {
 	//   - FAILED_PRECONDITION (TEMPLATE_ERROR_CANNOT_READ_TEMPLATE_REF_NAMES): a channel variable predates the
 	//     ref-name-aware compute format.
 	GetTemplateDataSourceRefNames(ctx context.Context, in *GetTemplateDataSourceRefNamesRequest, opts ...grpc.CallOption) (*GetTemplateDataSourceRefNamesResponse, error)
+	// Updates a workbook template's metadata, such as its title, description, labels, properties, publish state or
+	// preview image, and returns the updated template.
+	//
+	// Only the fields named in `update_mask` change; content and layout change through commits. The caller needs
+	// permission to edit templates in the template's workspace, and the workspace's edition must include workbooks.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_INVALID_REQUEST): `update_mask` lists `preview_image` but `template` leaves it
+	//     unset.
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the template does not exist, or the caller cannot edit templates
+	//     in its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the workspace's edition does not include
+	//     workbooks.
+	UpdateTemplate(ctx context.Context, in *UpdateTemplateRequest, opts ...grpc.CallOption) (*UpdateTemplateResponse, error)
+	// Archives workbook templates. Use UnarchiveTemplates to restore them.
+	//
+	// Archived templates stay readable through GetTemplate and BatchGetTemplates, still appear in SearchTemplates
+	// unless the query filters on `is_archived`, and reject new commits. Templates that are already archived are left
+	// unchanged. The caller needs permission to edit templates in each template's workspace, and each workspace's
+	// edition must include workbooks. On any error nothing is archived.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): a template does not exist, or the caller cannot edit templates
+	//     in its workspace. The error names every such template.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a template's workspace edition does not include
+	//     workbooks.
+	ArchiveTemplates(ctx context.Context, in *ArchiveTemplatesRequest, opts ...grpc.CallOption) (*ArchiveTemplatesResponse, error)
+	// Unarchives workbook templates so they accept commits again.
+	//
+	// Templates that are not archived are left unchanged. The caller needs permission to edit templates in each
+	// template's workspace, and each workspace's edition must include workbooks. On any error nothing is unarchived.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): a template does not exist, or the caller cannot edit templates
+	//     in its workspace. The error names every such template.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a template's workspace edition does not include
+	//     workbooks.
+	UnarchiveTemplates(ctx context.Context, in *UnarchiveTemplatesRequest, opts ...grpc.CallOption) (*UnarchiveTemplatesResponse, error)
+	// Creates a new workbook template that copies another template's content and layout at the head of its main
+	// branch, and returns the copy.
+	//
+	// The copy's metadata comes from the source except where `override_mask` says otherwise; see `template`. The
+	// caller needs permission to view the source template's workspace and to edit templates in the copy's workspace,
+	// and both workspaces' editions must include workbooks.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the source template does not exist, or the caller cannot view
+	//     its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the source or target workspace's edition does not
+	//     include workbooks.
+	//   - INVALID_ARGUMENT (Security:WorkspaceNotSpecified): `workspace_rid` is empty and the caller has no default
+	//     workspace.
+	//   - NOT_FOUND (TEMPLATE_ERROR_WORKSPACE_NOT_FOUND): the caller cannot edit templates in the target workspace.
+	DuplicateTemplate(ctx context.Context, in *DuplicateTemplateRequest, opts ...grpc.CallOption) (*DuplicateTemplateResponse, error)
+	// Merges a branch of a workbook template into its main branch and returns the new main commit.
+	//
+	// The head of the branch is committed to main as a merge commit, then the branch is deleted. When
+	// `latest_commit_on_main` is set, the merge succeeds only if it is still the head of main. The caller needs
+	// permission to edit templates in the template's workspace, and the workspace's edition must include workbooks.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_INVALID_REQUEST): `branch` is main.
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the template does not exist, or the caller cannot edit
+	//     templates in its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the workspace's edition does not include
+	//     workbooks.
+	//   - NOT_FOUND (Scout:BranchNotFound): the template has no such branch.
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_COMMIT_TO_ARCHIVED_TEMPLATE): the template is archived.
+	//   - ALREADY_EXISTS (Scout:CommitConflict): `latest_commit_on_main` is not the head of main.
+	MergeTemplateToMain(ctx context.Context, in *MergeTemplateToMainRequest, opts ...grpc.CallOption) (*MergeTemplateToMainResponse, error)
+	// Renames data source ref names in a workbook template's channel variables and returns the updated version.
+	//
+	// Every channel variable at the head of the branch is rewritten and the result is saved as the branch's working
+	// state, not as a commit. An unset `branch` means main. The caller needs permission to edit templates in the
+	// template's workspace, and the workspace's edition must include workbooks.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the template does not exist, or the caller cannot edit
+	//     templates in its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the workspace's edition does not include
+	//     workbooks.
+	//   - NOT_FOUND (Scout:BranchNotFound): the template has no such branch.
+	//   - FAILED_PRECONDITION (TEMPLATE_ERROR_CANNOT_READ_TEMPLATE_REF_NAMES): a channel variable predates the
+	//     ref-name-aware compute format.
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_COMMIT_TO_ARCHIVED_TEMPLATE): the template is archived.
+	RenameTemplateDataSourceRefNames(ctx context.Context, in *RenameTemplateDataSourceRefNamesRequest, opts ...grpc.CallOption) (*RenameTemplateDataSourceRefNamesResponse, error)
 }
 
 type templateServiceClient struct {
@@ -132,6 +222,66 @@ func (c *templateServiceClient) GetTemplateDataSourceRefNames(ctx context.Contex
 	return out, nil
 }
 
+func (c *templateServiceClient) UpdateTemplate(ctx context.Context, in *UpdateTemplateRequest, opts ...grpc.CallOption) (*UpdateTemplateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateTemplateResponse)
+	err := c.cc.Invoke(ctx, TemplateService_UpdateTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *templateServiceClient) ArchiveTemplates(ctx context.Context, in *ArchiveTemplatesRequest, opts ...grpc.CallOption) (*ArchiveTemplatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ArchiveTemplatesResponse)
+	err := c.cc.Invoke(ctx, TemplateService_ArchiveTemplates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *templateServiceClient) UnarchiveTemplates(ctx context.Context, in *UnarchiveTemplatesRequest, opts ...grpc.CallOption) (*UnarchiveTemplatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UnarchiveTemplatesResponse)
+	err := c.cc.Invoke(ctx, TemplateService_UnarchiveTemplates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *templateServiceClient) DuplicateTemplate(ctx context.Context, in *DuplicateTemplateRequest, opts ...grpc.CallOption) (*DuplicateTemplateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DuplicateTemplateResponse)
+	err := c.cc.Invoke(ctx, TemplateService_DuplicateTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *templateServiceClient) MergeTemplateToMain(ctx context.Context, in *MergeTemplateToMainRequest, opts ...grpc.CallOption) (*MergeTemplateToMainResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MergeTemplateToMainResponse)
+	err := c.cc.Invoke(ctx, TemplateService_MergeTemplateToMain_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *templateServiceClient) RenameTemplateDataSourceRefNames(ctx context.Context, in *RenameTemplateDataSourceRefNamesRequest, opts ...grpc.CallOption) (*RenameTemplateDataSourceRefNamesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RenameTemplateDataSourceRefNamesResponse)
+	err := c.cc.Invoke(ctx, TemplateService_RenameTemplateDataSourceRefNames_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // TemplateServiceServer is the server API for TemplateService service.
 // All implementations must embed UnimplementedTemplateServiceServer
 // for forward compatibility.
@@ -155,14 +305,12 @@ type TemplateServiceServer interface {
 	GetTemplate(context.Context, *GetTemplateRequest) (*GetTemplateResponse, error)
 	// Returns the metadata of several workbook templates in one call, without their content.
 	//
-	// Archived templates are returned. The caller needs permission to view each template's workspace, and each
-	// workspace's edition must include workbooks. The call fails as a whole rather than returning a partial result.
+	// Returns the requested templates, in no particular order. Archived templates are returned. Omits templates that
+	// do not exist or whose workspace the caller cannot view.
 	//
 	// Errors:
-	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): a template does not exist, or the caller cannot view its
-	//     workspace. The error names every such template.
-	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a template's workspace edition does not include
-	//     workbooks.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a returned template's workspace edition does not
+	//     include workbooks.
 	BatchGetTemplates(context.Context, *BatchGetTemplatesRequest) (*BatchGetTemplatesResponse, error)
 	// Searches workbook templates by query and returns a page of their metadata.
 	//
@@ -189,6 +337,92 @@ type TemplateServiceServer interface {
 	//   - FAILED_PRECONDITION (TEMPLATE_ERROR_CANNOT_READ_TEMPLATE_REF_NAMES): a channel variable predates the
 	//     ref-name-aware compute format.
 	GetTemplateDataSourceRefNames(context.Context, *GetTemplateDataSourceRefNamesRequest) (*GetTemplateDataSourceRefNamesResponse, error)
+	// Updates a workbook template's metadata, such as its title, description, labels, properties, publish state or
+	// preview image, and returns the updated template.
+	//
+	// Only the fields named in `update_mask` change; content and layout change through commits. The caller needs
+	// permission to edit templates in the template's workspace, and the workspace's edition must include workbooks.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_INVALID_REQUEST): `update_mask` lists `preview_image` but `template` leaves it
+	//     unset.
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the template does not exist, or the caller cannot edit templates
+	//     in its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the workspace's edition does not include
+	//     workbooks.
+	UpdateTemplate(context.Context, *UpdateTemplateRequest) (*UpdateTemplateResponse, error)
+	// Archives workbook templates. Use UnarchiveTemplates to restore them.
+	//
+	// Archived templates stay readable through GetTemplate and BatchGetTemplates, still appear in SearchTemplates
+	// unless the query filters on `is_archived`, and reject new commits. Templates that are already archived are left
+	// unchanged. The caller needs permission to edit templates in each template's workspace, and each workspace's
+	// edition must include workbooks. On any error nothing is archived.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): a template does not exist, or the caller cannot edit templates
+	//     in its workspace. The error names every such template.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a template's workspace edition does not include
+	//     workbooks.
+	ArchiveTemplates(context.Context, *ArchiveTemplatesRequest) (*ArchiveTemplatesResponse, error)
+	// Unarchives workbook templates so they accept commits again.
+	//
+	// Templates that are not archived are left unchanged. The caller needs permission to edit templates in each
+	// template's workspace, and each workspace's edition must include workbooks. On any error nothing is unarchived.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): a template does not exist, or the caller cannot edit templates
+	//     in its workspace. The error names every such template.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): a template's workspace edition does not include
+	//     workbooks.
+	UnarchiveTemplates(context.Context, *UnarchiveTemplatesRequest) (*UnarchiveTemplatesResponse, error)
+	// Creates a new workbook template that copies another template's content and layout at the head of its main
+	// branch, and returns the copy.
+	//
+	// The copy's metadata comes from the source except where `override_mask` says otherwise; see `template`. The
+	// caller needs permission to view the source template's workspace and to edit templates in the copy's workspace,
+	// and both workspaces' editions must include workbooks.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the source template does not exist, or the caller cannot view
+	//     its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the source or target workspace's edition does not
+	//     include workbooks.
+	//   - INVALID_ARGUMENT (Security:WorkspaceNotSpecified): `workspace_rid` is empty and the caller has no default
+	//     workspace.
+	//   - NOT_FOUND (TEMPLATE_ERROR_WORKSPACE_NOT_FOUND): the caller cannot edit templates in the target workspace.
+	DuplicateTemplate(context.Context, *DuplicateTemplateRequest) (*DuplicateTemplateResponse, error)
+	// Merges a branch of a workbook template into its main branch and returns the new main commit.
+	//
+	// The head of the branch is committed to main as a merge commit, then the branch is deleted. When
+	// `latest_commit_on_main` is set, the merge succeeds only if it is still the head of main. The caller needs
+	// permission to edit templates in the template's workspace, and the workspace's edition must include workbooks.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_INVALID_REQUEST): `branch` is main.
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the template does not exist, or the caller cannot edit
+	//     templates in its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the workspace's edition does not include
+	//     workbooks.
+	//   - NOT_FOUND (Scout:BranchNotFound): the template has no such branch.
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_COMMIT_TO_ARCHIVED_TEMPLATE): the template is archived.
+	//   - ALREADY_EXISTS (Scout:CommitConflict): `latest_commit_on_main` is not the head of main.
+	MergeTemplateToMain(context.Context, *MergeTemplateToMainRequest) (*MergeTemplateToMainResponse, error)
+	// Renames data source ref names in a workbook template's channel variables and returns the updated version.
+	//
+	// Every channel variable at the head of the branch is rewritten and the result is saved as the branch's working
+	// state, not as a commit. An unset `branch` means main. The caller needs permission to edit templates in the
+	// template's workspace, and the workspace's edition must include workbooks.
+	//
+	// Errors:
+	//   - NOT_FOUND (TEMPLATE_ERROR_TEMPLATES_NOT_FOUND): the template does not exist, or the caller cannot edit
+	//     templates in its workspace.
+	//   - PERMISSION_DENIED (ENTITLEMENTS_ERROR_CAPABILITY_NOT_GRANTED): the workspace's edition does not include
+	//     workbooks.
+	//   - NOT_FOUND (Scout:BranchNotFound): the template has no such branch.
+	//   - FAILED_PRECONDITION (TEMPLATE_ERROR_CANNOT_READ_TEMPLATE_REF_NAMES): a channel variable predates the
+	//     ref-name-aware compute format.
+	//   - INVALID_ARGUMENT (TEMPLATE_ERROR_COMMIT_TO_ARCHIVED_TEMPLATE): the template is archived.
+	RenameTemplateDataSourceRefNames(context.Context, *RenameTemplateDataSourceRefNamesRequest) (*RenameTemplateDataSourceRefNamesResponse, error)
 	mustEmbedUnimplementedTemplateServiceServer()
 }
 
@@ -210,6 +444,24 @@ func (UnimplementedTemplateServiceServer) SearchTemplates(context.Context, *Sear
 }
 func (UnimplementedTemplateServiceServer) GetTemplateDataSourceRefNames(context.Context, *GetTemplateDataSourceRefNamesRequest) (*GetTemplateDataSourceRefNamesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTemplateDataSourceRefNames not implemented")
+}
+func (UnimplementedTemplateServiceServer) UpdateTemplate(context.Context, *UpdateTemplateRequest) (*UpdateTemplateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateTemplate not implemented")
+}
+func (UnimplementedTemplateServiceServer) ArchiveTemplates(context.Context, *ArchiveTemplatesRequest) (*ArchiveTemplatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ArchiveTemplates not implemented")
+}
+func (UnimplementedTemplateServiceServer) UnarchiveTemplates(context.Context, *UnarchiveTemplatesRequest) (*UnarchiveTemplatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UnarchiveTemplates not implemented")
+}
+func (UnimplementedTemplateServiceServer) DuplicateTemplate(context.Context, *DuplicateTemplateRequest) (*DuplicateTemplateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DuplicateTemplate not implemented")
+}
+func (UnimplementedTemplateServiceServer) MergeTemplateToMain(context.Context, *MergeTemplateToMainRequest) (*MergeTemplateToMainResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MergeTemplateToMain not implemented")
+}
+func (UnimplementedTemplateServiceServer) RenameTemplateDataSourceRefNames(context.Context, *RenameTemplateDataSourceRefNamesRequest) (*RenameTemplateDataSourceRefNamesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RenameTemplateDataSourceRefNames not implemented")
 }
 func (UnimplementedTemplateServiceServer) mustEmbedUnimplementedTemplateServiceServer() {}
 func (UnimplementedTemplateServiceServer) testEmbeddedByValue()                         {}
@@ -304,6 +556,114 @@ func _TemplateService_GetTemplateDataSourceRefNames_Handler(srv interface{}, ctx
 	return interceptor(ctx, in, info, handler)
 }
 
+func _TemplateService_UpdateTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TemplateServiceServer).UpdateTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TemplateService_UpdateTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TemplateServiceServer).UpdateTemplate(ctx, req.(*UpdateTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TemplateService_ArchiveTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArchiveTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TemplateServiceServer).ArchiveTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TemplateService_ArchiveTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TemplateServiceServer).ArchiveTemplates(ctx, req.(*ArchiveTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TemplateService_UnarchiveTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UnarchiveTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TemplateServiceServer).UnarchiveTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TemplateService_UnarchiveTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TemplateServiceServer).UnarchiveTemplates(ctx, req.(*UnarchiveTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TemplateService_DuplicateTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DuplicateTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TemplateServiceServer).DuplicateTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TemplateService_DuplicateTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TemplateServiceServer).DuplicateTemplate(ctx, req.(*DuplicateTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TemplateService_MergeTemplateToMain_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MergeTemplateToMainRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TemplateServiceServer).MergeTemplateToMain(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TemplateService_MergeTemplateToMain_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TemplateServiceServer).MergeTemplateToMain(ctx, req.(*MergeTemplateToMainRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _TemplateService_RenameTemplateDataSourceRefNames_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenameTemplateDataSourceRefNamesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(TemplateServiceServer).RenameTemplateDataSourceRefNames(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: TemplateService_RenameTemplateDataSourceRefNames_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(TemplateServiceServer).RenameTemplateDataSourceRefNames(ctx, req.(*RenameTemplateDataSourceRefNamesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // TemplateService_ServiceDesc is the grpc.ServiceDesc for TemplateService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -326,6 +686,30 @@ var TemplateService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTemplateDataSourceRefNames",
 			Handler:    _TemplateService_GetTemplateDataSourceRefNames_Handler,
+		},
+		{
+			MethodName: "UpdateTemplate",
+			Handler:    _TemplateService_UpdateTemplate_Handler,
+		},
+		{
+			MethodName: "ArchiveTemplates",
+			Handler:    _TemplateService_ArchiveTemplates_Handler,
+		},
+		{
+			MethodName: "UnarchiveTemplates",
+			Handler:    _TemplateService_UnarchiveTemplates_Handler,
+		},
+		{
+			MethodName: "DuplicateTemplate",
+			Handler:    _TemplateService_DuplicateTemplate_Handler,
+		},
+		{
+			MethodName: "MergeTemplateToMain",
+			Handler:    _TemplateService_MergeTemplateToMain_Handler,
+		},
+		{
+			MethodName: "RenameTemplateDataSourceRefNames",
+			Handler:    _TemplateService_RenameTemplateDataSourceRefNames_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

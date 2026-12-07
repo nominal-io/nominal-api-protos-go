@@ -11,6 +11,7 @@ import (
 	v1 "github.com/nominal-io/nominal-api-protos-go/nominal/protos/compute/v1"
 	v2 "github.com/nominal-io/nominal-api-protos-go/nominal/protos/datareview/v2"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/validate/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -940,7 +941,7 @@ var File_nominal_protos_jobs_v2_jobs_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_jobs_v2_jobs_proto_rawDesc = "" +
 	"\n" +
-	"!nominal/protos/jobs/v2/jobs.proto\x12\x0fnominal.jobs.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a1nominal/protos/compute/v1/execution_results.proto\x1a.nominal/protos/datareview/v2/data_review.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\"\xfe\x02\n" +
+	"!nominal/protos/jobs/v2/jobs.proto\x12\x0fnominal.jobs.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a1nominal/protos/compute/v1/execution_results.proto\x1a.nominal/protos/datareview/v2/data_review.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a$nominal/protos/validate/v1/rid.proto\"\xfe\x02\n" +
 	"\x03Job\x12:\n" +
 	"\x03rid\x18\x01 \x01(\tB(\x9a\xb2\x1a$\n" +
 	"\"io.nominal.scout.checks.api.JobRidR\x03rid\x12;\n" +
@@ -977,19 +978,19 @@ const file_nominal_protos_jobs_v2_jobs_proto_rawDesc = "" +
 	"\rExportJobFile\x12\x1b\n" +
 	"\tfile_name\x18\x01 \x01(\tR\bfileName\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18\x02 \x01(\x03R\tsizeBytes\"\xdc\x01\n" +
-	"\rGetJobRequest\x12\xca\x01\n" +
-	"\ajob_rid\x18\x01 \x01(\tB\xb0\x01\xbaH\x84\x01r\x81\x01\x10\x01\x18\x80\b2z^ri\\.job-service\\.([a-z0-9][a-z0-9-]*)?\\.job\\.[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\x9a\xb2\x1a$\n" +
+	"size_bytes\x18\x02 \x01(\x03R\tsizeBytes\"t\n" +
+	"\rGetJobRequest\x12c\n" +
+	"\ajob_rid\x18\x01 \x01(\tBJ\xbaH\x1fr\x1d\x8a\xe2\t\vjob-service\x92\xe2\t\x03job\x98\xe2\t\x01\x18\x80\b\x9a\xb2\x1a$\n" +
 	"\"io.nominal.scout.checks.api.JobRidR\x06jobRid\"8\n" +
 	"\x0eGetJobResponse\x12&\n" +
-	"\x03job\x18\x01 \x01(\v2\x14.nominal.jobs.v2.JobR\x03job\"\xf0\x01\n" +
-	"\x13BatchGetJobsRequest\x12\xd8\x01\n" +
-	"\bjob_rids\x18\x01 \x03(\tB\xbc\x01\xbaH\x90\x01\x92\x01\x8c\x01\x10\xe8\a\x18\x01\"\x84\x01r\x81\x01\x10\x01\x18\x80\b2z^ri\\.job-service\\.([a-z0-9][a-z0-9-]*)?\\.job\\.[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\x9a\xb2\x1a$\n" +
+	"\x03job\x18\x01 \x01(\v2\x14.nominal.jobs.v2.JobR\x03job\"\x86\x01\n" +
+	"\x13BatchGetJobsRequest\x12o\n" +
+	"\bjob_rids\x18\x01 \x03(\tBT\xbaH)\x92\x01&\x10\xe8\a\x18\x01\"\x1fr\x1d\x8a\xe2\t\vjob-service\x92\xe2\t\x03job\x98\xe2\t\x01\x18\x80\b\x9a\xb2\x1a$\n" +
 	"\"io.nominal.scout.checks.api.JobRidR\ajobRids\"@\n" +
 	"\x14BatchGetJobsResponse\x12(\n" +
-	"\x04jobs\x18\x01 \x03(\v2\x14.nominal.jobs.v2.JobR\x04jobs\"\xdf\x01\n" +
-	"\x10CancelJobRequest\x12\xca\x01\n" +
-	"\ajob_rid\x18\x01 \x01(\tB\xb0\x01\xbaH\x84\x01r\x81\x01\x10\x01\x18\x80\b2z^ri\\.job-service\\.([a-z0-9][a-z0-9-]*)?\\.job\\.[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\x9a\xb2\x1a$\n" +
+	"\x04jobs\x18\x01 \x03(\v2\x14.nominal.jobs.v2.JobR\x04jobs\"w\n" +
+	"\x10CancelJobRequest\x12c\n" +
+	"\ajob_rid\x18\x01 \x01(\tBJ\xbaH\x1fr\x1d\x8a\xe2\t\vjob-service\x92\xe2\t\x03job\x98\xe2\t\x01\x18\x80\b\x9a\xb2\x1a$\n" +
 	"\"io.nominal.scout.checks.api.JobRidR\x06jobRid\";\n" +
 	"\x11CancelJobResponse\x12&\n" +
 	"\x03job\x18\x01 \x01(\v2\x14.nominal.jobs.v2.JobR\x03job*\xf7\x01\n" +

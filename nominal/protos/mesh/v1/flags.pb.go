@@ -220,6 +220,123 @@ func (x *CreateMeshFlagResponse) GetMeshFlag() *MeshFlag {
 	return nil
 }
 
+type ListMeshFlagsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The workspace to list flags for.
+	WorkspaceRid string `protobuf:"bytes,1,opt,name=workspace_rid,json=workspaceRid,proto3" json:"workspace_rid,omitempty"`
+	// Maximum number of flags to return per page.
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Token for pagination. If empty, returns the first page.
+	PageToken     *string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3,oneof" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMeshFlagsRequest) Reset() {
+	*x = ListMeshFlagsRequest{}
+	mi := &file_nominal_protos_mesh_v1_flags_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMeshFlagsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMeshFlagsRequest) ProtoMessage() {}
+
+func (x *ListMeshFlagsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_mesh_v1_flags_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMeshFlagsRequest.ProtoReflect.Descriptor instead.
+func (*ListMeshFlagsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_mesh_v1_flags_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListMeshFlagsRequest) GetWorkspaceRid() string {
+	if x != nil {
+		return x.WorkspaceRid
+	}
+	return ""
+}
+
+func (x *ListMeshFlagsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListMeshFlagsRequest) GetPageToken() string {
+	if x != nil && x.PageToken != nil {
+		return *x.PageToken
+	}
+	return ""
+}
+
+type ListMeshFlagsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Flags in the workspace, ordered by name.
+	MeshFlags []*MeshFlag `protobuf:"bytes,1,rep,name=mesh_flags,json=meshFlags,proto3" json:"mesh_flags,omitempty"`
+	// Token for retrieving the next page of results. Empty if no more pages.
+	NextPageToken *string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3,oneof" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMeshFlagsResponse) Reset() {
+	*x = ListMeshFlagsResponse{}
+	mi := &file_nominal_protos_mesh_v1_flags_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMeshFlagsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMeshFlagsResponse) ProtoMessage() {}
+
+func (x *ListMeshFlagsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_mesh_v1_flags_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMeshFlagsResponse.ProtoReflect.Descriptor instead.
+func (*ListMeshFlagsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_mesh_v1_flags_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListMeshFlagsResponse) GetMeshFlags() []*MeshFlag {
+	if x != nil {
+		return x.MeshFlags
+	}
+	return nil
+}
+
+func (x *ListMeshFlagsResponse) GetNextPageToken() string {
+	if x != nil && x.NextPageToken != nil {
+		return *x.NextPageToken
+	}
+	return ""
+}
+
 var File_nominal_protos_mesh_v1_flags_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_mesh_v1_flags_proto_rawDesc = "" +
@@ -238,9 +355,23 @@ const file_nominal_protos_mesh_v1_flags_proto_rawDesc = "" +
 	"\x15CreateMeshFlagRequest\x12>\n" +
 	"\tmesh_flag\x18\x01 \x01(\v2\x19.nominal.mesh.v1.MeshFlagB\x06\xbaH\x03\xc8\x01\x01R\bmeshFlag\"P\n" +
 	"\x16CreateMeshFlagResponse\x126\n" +
-	"\tmesh_flag\x18\x01 \x01(\v2\x19.nominal.mesh.v1.MeshFlagR\bmeshFlag2\x8f\x01\n" +
+	"\tmesh_flag\x18\x01 \x01(\v2\x19.nominal.mesh.v1.MeshFlagR\bmeshFlag\"\xc5\x01\n" +
+	"\x14ListMeshFlagsRequest\x12Q\n" +
+	"\rworkspace_rid\x18\x01 \x01(\tB,\xbaH\x03\xc8\x01\x01\x9a\xb2\x1a\"\n" +
+	" io.nominal.api.rids.WorkspaceRidR\fworkspaceRid\x12'\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\n" +
+	"\xbaH\a\x1a\x05\x18\xe8\a(\x01R\bpageSize\x12\"\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tH\x00R\tpageToken\x88\x01\x01B\r\n" +
+	"\v_page_token\"\x92\x01\n" +
+	"\x15ListMeshFlagsResponse\x128\n" +
+	"\n" +
+	"mesh_flags\x18\x01 \x03(\v2\x19.nominal.mesh.v1.MeshFlagR\tmeshFlags\x12+\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tH\x00R\rnextPageToken\x88\x01\x01B\x12\n" +
+	"\x10_next_page_token2\x87\x02\n" +
 	"\x0fMeshFlagService\x12|\n" +
-	"\x0eCreateMeshFlag\x12&.nominal.mesh.v1.CreateMeshFlagRequest\x1a'.nominal.mesh.v1.CreateMeshFlagResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/mesh/v1/flagsB\xca\x01\n" +
+	"\x0eCreateMeshFlag\x12&.nominal.mesh.v1.CreateMeshFlagRequest\x1a'.nominal.mesh.v1.CreateMeshFlagResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/mesh/v1/flags\x12v\n" +
+	"\rListMeshFlags\x12%.nominal.mesh.v1.ListMeshFlagsRequest\x1a&.nominal.mesh.v1.ListMeshFlagsResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/mesh/v1/flagsB\xca\x01\n" +
 	"\x13com.nominal.mesh.v1B\n" +
 	"FlagsProtoP\x01ZIgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/mesh/v1;meshv1\xa2\x02\x03NMX\xaa\x02\x0fNominal.Mesh.V1\xca\x02\x0fNominal\\Mesh\\V1\xe2\x02\x1bNominal\\Mesh\\V1\\GPBMetadata\xea\x02\x11Nominal::Mesh::V1b\x06proto3"
 
@@ -256,23 +387,28 @@ func file_nominal_protos_mesh_v1_flags_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_mesh_v1_flags_proto_rawDescData
 }
 
-var file_nominal_protos_mesh_v1_flags_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_nominal_protos_mesh_v1_flags_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_nominal_protos_mesh_v1_flags_proto_goTypes = []any{
 	(*MeshFlag)(nil),               // 0: nominal.mesh.v1.MeshFlag
 	(*MeshFlagRidSet)(nil),         // 1: nominal.mesh.v1.MeshFlagRidSet
 	(*CreateMeshFlagRequest)(nil),  // 2: nominal.mesh.v1.CreateMeshFlagRequest
 	(*CreateMeshFlagResponse)(nil), // 3: nominal.mesh.v1.CreateMeshFlagResponse
+	(*ListMeshFlagsRequest)(nil),   // 4: nominal.mesh.v1.ListMeshFlagsRequest
+	(*ListMeshFlagsResponse)(nil),  // 5: nominal.mesh.v1.ListMeshFlagsResponse
 }
 var file_nominal_protos_mesh_v1_flags_proto_depIdxs = []int32{
 	0, // 0: nominal.mesh.v1.CreateMeshFlagRequest.mesh_flag:type_name -> nominal.mesh.v1.MeshFlag
 	0, // 1: nominal.mesh.v1.CreateMeshFlagResponse.mesh_flag:type_name -> nominal.mesh.v1.MeshFlag
-	2, // 2: nominal.mesh.v1.MeshFlagService.CreateMeshFlag:input_type -> nominal.mesh.v1.CreateMeshFlagRequest
-	3, // 3: nominal.mesh.v1.MeshFlagService.CreateMeshFlag:output_type -> nominal.mesh.v1.CreateMeshFlagResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0, // 2: nominal.mesh.v1.ListMeshFlagsResponse.mesh_flags:type_name -> nominal.mesh.v1.MeshFlag
+	2, // 3: nominal.mesh.v1.MeshFlagService.CreateMeshFlag:input_type -> nominal.mesh.v1.CreateMeshFlagRequest
+	4, // 4: nominal.mesh.v1.MeshFlagService.ListMeshFlags:input_type -> nominal.mesh.v1.ListMeshFlagsRequest
+	3, // 5: nominal.mesh.v1.MeshFlagService.CreateMeshFlag:output_type -> nominal.mesh.v1.CreateMeshFlagResponse
+	5, // 6: nominal.mesh.v1.MeshFlagService.ListMeshFlags:output_type -> nominal.mesh.v1.ListMeshFlagsResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_mesh_v1_flags_proto_init() }
@@ -280,13 +416,15 @@ func file_nominal_protos_mesh_v1_flags_proto_init() {
 	if File_nominal_protos_mesh_v1_flags_proto != nil {
 		return
 	}
+	file_nominal_protos_mesh_v1_flags_proto_msgTypes[4].OneofWrappers = []any{}
+	file_nominal_protos_mesh_v1_flags_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_mesh_v1_flags_proto_rawDesc), len(file_nominal_protos_mesh_v1_flags_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

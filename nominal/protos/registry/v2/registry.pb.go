@@ -353,7 +353,11 @@ type FileExtractionParameter struct {
 	// Description of the parameter which users will be prompted with.
 	Description *string `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	// Whether the parameter is required for the extractor to run.
-	Required      *bool `protobuf:"varint,4,opt,name=required,proto3,oneof" json:"required,omitempty"`
+	Required *bool `protobuf:"varint,4,opt,name=required,proto3,oneof" json:"required,omitempty"`
+	// Accepted string wire type; ingest rejects a mismatched argument before the extractor starts. Absent means unrestricted text.
+	Type *ParameterType `protobuf:"bytes,5,opt,name=type,proto3,oneof" json:"type,omitempty"`
+	// Suggested wire value (at most 255 characters); not injected for omitted ingest arguments.
+	DefaultValue  *string `protobuf:"bytes,6,opt,name=default_value,json=defaultValue,proto3,oneof" json:"default_value,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -416,6 +420,375 @@ func (x *FileExtractionParameter) GetRequired() bool {
 	return false
 }
 
+func (x *FileExtractionParameter) GetType() *ParameterType {
+	if x != nil {
+		return x.Type
+	}
+	return nil
+}
+
+func (x *FileExtractionParameter) GetDefaultValue() string {
+	if x != nil && x.DefaultValue != nil {
+		return *x.DefaultValue
+	}
+	return ""
+}
+
+type ParameterType struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Kind:
+	//
+	//	*ParameterType_String_
+	//	*ParameterType_Boolean
+	//	*ParameterType_Integer
+	//	*ParameterType_Double
+	//	*ParameterType_Enum
+	Kind          isParameterType_Kind `protobuf_oneof:"kind"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ParameterType) Reset() {
+	*x = ParameterType{}
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ParameterType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ParameterType) ProtoMessage() {}
+
+func (x *ParameterType) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ParameterType.ProtoReflect.Descriptor instead.
+func (*ParameterType) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ParameterType) GetKind() isParameterType_Kind {
+	if x != nil {
+		return x.Kind
+	}
+	return nil
+}
+
+func (x *ParameterType) GetString_() *StringParameterType {
+	if x != nil {
+		if x, ok := x.Kind.(*ParameterType_String_); ok {
+			return x.String_
+		}
+	}
+	return nil
+}
+
+func (x *ParameterType) GetBoolean() *BooleanParameterType {
+	if x != nil {
+		if x, ok := x.Kind.(*ParameterType_Boolean); ok {
+			return x.Boolean
+		}
+	}
+	return nil
+}
+
+func (x *ParameterType) GetInteger() *IntegerParameterType {
+	if x != nil {
+		if x, ok := x.Kind.(*ParameterType_Integer); ok {
+			return x.Integer
+		}
+	}
+	return nil
+}
+
+func (x *ParameterType) GetDouble() *DoubleParameterType {
+	if x != nil {
+		if x, ok := x.Kind.(*ParameterType_Double); ok {
+			return x.Double
+		}
+	}
+	return nil
+}
+
+func (x *ParameterType) GetEnum() *EnumParameterType {
+	if x != nil {
+		if x, ok := x.Kind.(*ParameterType_Enum); ok {
+			return x.Enum
+		}
+	}
+	return nil
+}
+
+type isParameterType_Kind interface {
+	isParameterType_Kind()
+}
+
+type ParameterType_String_ struct {
+	String_ *StringParameterType `protobuf:"bytes,1,opt,name=string,proto3,oneof"`
+}
+
+type ParameterType_Boolean struct {
+	Boolean *BooleanParameterType `protobuf:"bytes,2,opt,name=boolean,proto3,oneof"`
+}
+
+type ParameterType_Integer struct {
+	Integer *IntegerParameterType `protobuf:"bytes,3,opt,name=integer,proto3,oneof"`
+}
+
+type ParameterType_Double struct {
+	Double *DoubleParameterType `protobuf:"bytes,4,opt,name=double,proto3,oneof"`
+}
+
+type ParameterType_Enum struct {
+	Enum *EnumParameterType `protobuf:"bytes,5,opt,name=enum,proto3,oneof"`
+}
+
+func (*ParameterType_String_) isParameterType_Kind() {}
+
+func (*ParameterType_Boolean) isParameterType_Kind() {}
+
+func (*ParameterType_Integer) isParameterType_Kind() {}
+
+func (*ParameterType_Double) isParameterType_Kind() {}
+
+func (*ParameterType_Enum) isParameterType_Kind() {}
+
+type StringParameterType struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StringParameterType) Reset() {
+	*x = StringParameterType{}
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StringParameterType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StringParameterType) ProtoMessage() {}
+
+func (x *StringParameterType) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StringParameterType.ProtoReflect.Descriptor instead.
+func (*StringParameterType) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{5}
+}
+
+// Defaults must be lowercase "true" or "false". Submitted arguments also accept
+// the extractor SDK spellings: true/false, 1/0, yes/no, and on/off, case-insensitively.
+type BooleanParameterType struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BooleanParameterType) Reset() {
+	*x = BooleanParameterType{}
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BooleanParameterType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BooleanParameterType) ProtoMessage() {}
+
+func (x *BooleanParameterType) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BooleanParameterType.ProtoReflect.Descriptor instead.
+func (*BooleanParameterType) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{6}
+}
+
+// Base-10 integer with optional leading minus, inclusive safelong bounds, and arbitrary-precision wire values.
+type IntegerParameterType struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Minimum       *int64                 `protobuf:"varint,1,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
+	Maximum       *int64                 `protobuf:"varint,2,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *IntegerParameterType) Reset() {
+	*x = IntegerParameterType{}
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IntegerParameterType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IntegerParameterType) ProtoMessage() {}
+
+func (x *IntegerParameterType) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IntegerParameterType.ProtoReflect.Descriptor instead.
+func (*IntegerParameterType) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *IntegerParameterType) GetMinimum() int64 {
+	if x != nil && x.Minimum != nil {
+		return *x.Minimum
+	}
+	return 0
+}
+
+func (x *IntegerParameterType) GetMaximum() int64 {
+	if x != nil && x.Maximum != nil {
+		return *x.Maximum
+	}
+	return 0
+}
+
+// Finite decimal value with inclusive bounds; not NaN or Infinity.
+type DoubleParameterType struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Minimum       *float64               `protobuf:"fixed64,1,opt,name=minimum,proto3,oneof" json:"minimum,omitempty"`
+	Maximum       *float64               `protobuf:"fixed64,2,opt,name=maximum,proto3,oneof" json:"maximum,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DoubleParameterType) Reset() {
+	*x = DoubleParameterType{}
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DoubleParameterType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DoubleParameterType) ProtoMessage() {}
+
+func (x *DoubleParameterType) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DoubleParameterType.ProtoReflect.Descriptor instead.
+func (*DoubleParameterType) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *DoubleParameterType) GetMinimum() float64 {
+	if x != nil && x.Minimum != nil {
+		return *x.Minimum
+	}
+	return 0
+}
+
+func (x *DoubleParameterType) GetMaximum() float64 {
+	if x != nil && x.Maximum != nil {
+		return *x.Maximum
+	}
+	return 0
+}
+
+// A list of 1 to 64 distinct, case-sensitive values, each at most 255 characters.
+type EnumParameterType struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Values        []string               `protobuf:"bytes,1,rep,name=values,proto3" json:"values,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnumParameterType) Reset() {
+	*x = EnumParameterType{}
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnumParameterType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnumParameterType) ProtoMessage() {}
+
+func (x *EnumParameterType) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnumParameterType.ProtoReflect.Descriptor instead.
+func (*EnumParameterType) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *EnumParameterType) GetValues() []string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
 // Describes how to derive a row timestamp from the extracted output.
 type TimestampMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -429,7 +802,7 @@ type TimestampMetadata struct {
 
 func (x *TimestampMetadata) Reset() {
 	*x = TimestampMetadata{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[4]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -441,7 +814,7 @@ func (x *TimestampMetadata) String() string {
 func (*TimestampMetadata) ProtoMessage() {}
 
 func (x *TimestampMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[4]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -454,7 +827,7 @@ func (x *TimestampMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TimestampMetadata.ProtoReflect.Descriptor instead.
 func (*TimestampMetadata) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{4}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *TimestampMetadata) GetSeriesName() string {
@@ -489,7 +862,7 @@ type ContainerResources struct {
 
 func (x *ContainerResources) Reset() {
 	*x = ContainerResources{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[5]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -501,7 +874,7 @@ func (x *ContainerResources) String() string {
 func (*ContainerResources) ProtoMessage() {}
 
 func (x *ContainerResources) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[5]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -514,7 +887,7 @@ func (x *ContainerResources) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerResources.ProtoReflect.Descriptor instead.
 func (*ContainerResources) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{5}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ContainerResources) GetCpuCores() uint32 {
@@ -574,7 +947,7 @@ type ContainerImage struct {
 
 func (x *ContainerImage) Reset() {
 	*x = ContainerImage{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[6]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +959,7 @@ func (x *ContainerImage) String() string {
 func (*ContainerImage) ProtoMessage() {}
 
 func (x *ContainerImage) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[6]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +972,7 @@ func (x *ContainerImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContainerImage.ProtoReflect.Descriptor instead.
 func (*ContainerImage) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ContainerImage) GetRid() string {
@@ -705,7 +1078,7 @@ type ExitCodeMapping struct {
 
 func (x *ExitCodeMapping) Reset() {
 	*x = ExitCodeMapping{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[7]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -717,7 +1090,7 @@ func (x *ExitCodeMapping) String() string {
 func (*ExitCodeMapping) ProtoMessage() {}
 
 func (x *ExitCodeMapping) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[7]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -730,7 +1103,7 @@ func (x *ExitCodeMapping) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExitCodeMapping.ProtoReflect.Descriptor instead.
 func (*ExitCodeMapping) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ExitCodeMapping) GetExitCode() int32 {
@@ -798,7 +1171,7 @@ type CreateImageRequest struct {
 
 func (x *CreateImageRequest) Reset() {
 	*x = CreateImageRequest{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[8]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -810,7 +1183,7 @@ func (x *CreateImageRequest) String() string {
 func (*CreateImageRequest) ProtoMessage() {}
 
 func (x *CreateImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[8]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -823,7 +1196,7 @@ func (x *CreateImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateImageRequest.ProtoReflect.Descriptor instead.
 func (*CreateImageRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateImageRequest) GetWorkspaceRid() string {
@@ -912,7 +1285,7 @@ type CreateImageResponse struct {
 
 func (x *CreateImageResponse) Reset() {
 	*x = CreateImageResponse{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[9]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -924,7 +1297,7 @@ func (x *CreateImageResponse) String() string {
 func (*CreateImageResponse) ProtoMessage() {}
 
 func (x *CreateImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[9]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -937,7 +1310,7 @@ func (x *CreateImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateImageResponse.ProtoReflect.Descriptor instead.
 func (*CreateImageResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateImageResponse) GetImage() *ContainerImage {
@@ -957,7 +1330,7 @@ type GetImageRequest struct {
 
 func (x *GetImageRequest) Reset() {
 	*x = GetImageRequest{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[10]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -969,7 +1342,7 @@ func (x *GetImageRequest) String() string {
 func (*GetImageRequest) ProtoMessage() {}
 
 func (x *GetImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[10]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -982,7 +1355,7 @@ func (x *GetImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetImageRequest.ProtoReflect.Descriptor instead.
 func (*GetImageRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetImageRequest) GetRid() string {
@@ -1008,7 +1381,7 @@ type GetImageResponse struct {
 
 func (x *GetImageResponse) Reset() {
 	*x = GetImageResponse{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[11]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1020,7 +1393,7 @@ func (x *GetImageResponse) String() string {
 func (*GetImageResponse) ProtoMessage() {}
 
 func (x *GetImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[11]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1033,7 +1406,7 @@ func (x *GetImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetImageResponse.ProtoReflect.Descriptor instead.
 func (*GetImageResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetImageResponse) GetImage() *ContainerImage {
@@ -1053,7 +1426,7 @@ type DeleteImageRequest struct {
 
 func (x *DeleteImageRequest) Reset() {
 	*x = DeleteImageRequest{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[12]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1065,7 +1438,7 @@ func (x *DeleteImageRequest) String() string {
 func (*DeleteImageRequest) ProtoMessage() {}
 
 func (x *DeleteImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[12]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1078,7 +1451,7 @@ func (x *DeleteImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteImageRequest.ProtoReflect.Descriptor instead.
 func (*DeleteImageRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DeleteImageRequest) GetRid() string {
@@ -1103,7 +1476,7 @@ type DeleteImageResponse struct {
 
 func (x *DeleteImageResponse) Reset() {
 	*x = DeleteImageResponse{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[13]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1115,7 +1488,7 @@ func (x *DeleteImageResponse) String() string {
 func (*DeleteImageResponse) ProtoMessage() {}
 
 func (x *DeleteImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[13]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1128,7 +1501,7 @@ func (x *DeleteImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteImageResponse.ProtoReflect.Descriptor instead.
 func (*DeleteImageResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{19}
 }
 
 // Matches images with exactly this tag.
@@ -1141,7 +1514,7 @@ type TagFilter struct {
 
 func (x *TagFilter) Reset() {
 	*x = TagFilter{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[14]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1153,7 +1526,7 @@ func (x *TagFilter) String() string {
 func (*TagFilter) ProtoMessage() {}
 
 func (x *TagFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[14]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1166,7 +1539,7 @@ func (x *TagFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TagFilter.ProtoReflect.Descriptor instead.
 func (*TagFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *TagFilter) GetTag() string {
@@ -1186,7 +1559,7 @@ type StatusFilter struct {
 
 func (x *StatusFilter) Reset() {
 	*x = StatusFilter{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[15]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1571,7 @@ func (x *StatusFilter) String() string {
 func (*StatusFilter) ProtoMessage() {}
 
 func (x *StatusFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[15]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1584,7 @@ func (x *StatusFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatusFilter.ProtoReflect.Descriptor instead.
 func (*StatusFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *StatusFilter) GetStatus() ContainerImageStatus {
@@ -1232,7 +1605,7 @@ type ExtractorFilter struct {
 
 func (x *ExtractorFilter) Reset() {
 	*x = ExtractorFilter{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[16]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1244,7 +1617,7 @@ func (x *ExtractorFilter) String() string {
 func (*ExtractorFilter) ProtoMessage() {}
 
 func (x *ExtractorFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[16]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1257,7 +1630,7 @@ func (x *ExtractorFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractorFilter.ProtoReflect.Descriptor instead.
 func (*ExtractorFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ExtractorFilter) GetExtractorRid() string {
@@ -1277,7 +1650,7 @@ type AndFilter struct {
 
 func (x *AndFilter) Reset() {
 	*x = AndFilter{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[17]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1289,7 +1662,7 @@ func (x *AndFilter) String() string {
 func (*AndFilter) ProtoMessage() {}
 
 func (x *AndFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[17]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1302,7 +1675,7 @@ func (x *AndFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AndFilter.ProtoReflect.Descriptor instead.
 func (*AndFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AndFilter) GetClauses() []*SearchFilter {
@@ -1327,7 +1700,7 @@ type SearchFilter struct {
 
 func (x *SearchFilter) Reset() {
 	*x = SearchFilter{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[18]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1339,7 +1712,7 @@ func (x *SearchFilter) String() string {
 func (*SearchFilter) ProtoMessage() {}
 
 func (x *SearchFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[18]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1352,7 +1725,7 @@ func (x *SearchFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchFilter.ProtoReflect.Descriptor instead.
 func (*SearchFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SearchFilter) GetFilter() isSearchFilter_Filter {
@@ -1441,7 +1814,7 @@ type SearchImagesRequest struct {
 
 func (x *SearchImagesRequest) Reset() {
 	*x = SearchImagesRequest{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[19]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1453,7 +1826,7 @@ func (x *SearchImagesRequest) String() string {
 func (*SearchImagesRequest) ProtoMessage() {}
 
 func (x *SearchImagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[19]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1466,7 +1839,7 @@ func (x *SearchImagesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchImagesRequest.ProtoReflect.Descriptor instead.
 func (*SearchImagesRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SearchImagesRequest) GetWorkspaceRid() string {
@@ -1507,7 +1880,7 @@ type SearchImagesResponse struct {
 
 func (x *SearchImagesResponse) Reset() {
 	*x = SearchImagesResponse{}
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[20]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1519,7 +1892,7 @@ func (x *SearchImagesResponse) String() string {
 func (*SearchImagesResponse) ProtoMessage() {}
 
 func (x *SearchImagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[20]
+	mi := &file_nominal_protos_registry_v2_registry_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1532,7 +1905,7 @@ func (x *SearchImagesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchImagesResponse.ProtoReflect.Descriptor instead.
 func (*SearchImagesResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_registry_v2_registry_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *SearchImagesResponse) GetImages() []*ContainerImage {
@@ -1568,14 +1941,43 @@ const file_nominal_protos_registry_v2_registry_proto_rawDesc = "" +
 	"\ffile_filters\x18\x04 \x03(\v2\x1f.nominal.registry.v2.FileFilterR\vfileFilters\x12\x1f\n" +
 	"\brequired\x18\x05 \x01(\bH\x01R\brequired\x88\x01\x01B\x0e\n" +
 	"\f_descriptionB\v\n" +
-	"\t_required\"\xd5\x01\n" +
+	"\t_required\"\xe1\x02\n" +
 	"\x17FileExtractionParameter\x129\n" +
 	"\x14environment_variable\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x13environmentVariable\x12\x1a\n" +
 	"\x04name\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\x04name\x12%\n" +
 	"\vdescription\x18\x03 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x1f\n" +
-	"\brequired\x18\x04 \x01(\bH\x01R\brequired\x88\x01\x01B\x0e\n" +
+	"\brequired\x18\x04 \x01(\bH\x01R\brequired\x88\x01\x01\x12;\n" +
+	"\x04type\x18\x05 \x01(\v2\".nominal.registry.v2.ParameterTypeH\x02R\x04type\x88\x01\x01\x122\n" +
+	"\rdefault_value\x18\x06 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01H\x03R\fdefaultValue\x88\x01\x01B\x0e\n" +
 	"\f_descriptionB\v\n" +
-	"\t_required\"\x8e\x01\n" +
+	"\t_requiredB\a\n" +
+	"\x05_typeB\x10\n" +
+	"\x0e_default_value\"\xf2\x02\n" +
+	"\rParameterType\x12B\n" +
+	"\x06string\x18\x01 \x01(\v2(.nominal.registry.v2.StringParameterTypeH\x00R\x06string\x12E\n" +
+	"\aboolean\x18\x02 \x01(\v2).nominal.registry.v2.BooleanParameterTypeH\x00R\aboolean\x12E\n" +
+	"\ainteger\x18\x03 \x01(\v2).nominal.registry.v2.IntegerParameterTypeH\x00R\ainteger\x12B\n" +
+	"\x06double\x18\x04 \x01(\v2(.nominal.registry.v2.DoubleParameterTypeH\x00R\x06double\x12<\n" +
+	"\x04enum\x18\x05 \x01(\v2&.nominal.registry.v2.EnumParameterTypeH\x00R\x04enumB\r\n" +
+	"\x04kind\x12\x05\xbaH\x02\b\x01\"\x15\n" +
+	"\x13StringParameterType\"\x16\n" +
+	"\x14BooleanParameterType\"\xa2\x01\n" +
+	"\x14IntegerParameterType\x128\n" +
+	"\aminimum\x18\x01 \x01(\x03B\x19\xbaH\x16\"\x14\x18\xff\xff\xff\xff\xff\xff\xff\x0f(\x81\x80\x80\x80\x80\x80\x80\xf0\xff\x01H\x00R\aminimum\x88\x01\x01\x128\n" +
+	"\amaximum\x18\x02 \x01(\x03B\x19\xbaH\x16\"\x14\x18\xff\xff\xff\xff\xff\xff\xff\x0f(\x81\x80\x80\x80\x80\x80\x80\xf0\xff\x01H\x01R\amaximum\x88\x01\x01B\n" +
+	"\n" +
+	"\b_minimumB\n" +
+	"\n" +
+	"\b_maximum\"}\n" +
+	"\x13DoubleParameterType\x12&\n" +
+	"\aminimum\x18\x01 \x01(\x01B\a\xbaH\x04\x12\x02@\x01H\x00R\aminimum\x88\x01\x01\x12&\n" +
+	"\amaximum\x18\x02 \x01(\x01B\a\xbaH\x04\x12\x02@\x01H\x01R\amaximum\x88\x01\x01B\n" +
+	"\n" +
+	"\b_minimumB\n" +
+	"\n" +
+	"\b_maximum\"@\n" +
+	"\x11EnumParameterType\x12+\n" +
+	"\x06values\x18\x01 \x03(\tB\x13\xbaH\x10\x92\x01\r\b\x01\x10@\x18\x01\"\x05r\x03\x18\xff\x01R\x06values\"\x8e\x01\n" +
 	"\x11TimestampMetadata\x12'\n" +
 	"\vseries_name\x18\x01 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\n" +
 	"seriesName\x12P\n" +
@@ -1732,7 +2134,7 @@ func file_nominal_protos_registry_v2_registry_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_registry_v2_registry_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_nominal_protos_registry_v2_registry_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_nominal_protos_registry_v2_registry_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_nominal_protos_registry_v2_registry_proto_goTypes = []any{
 	(ContainerImageStatus)(0),       // 0: nominal.registry.v2.ContainerImageStatus
 	(FileOutputFormat)(0),           // 1: nominal.registry.v2.FileOutputFormat
@@ -1740,67 +2142,79 @@ var file_nominal_protos_registry_v2_registry_proto_goTypes = []any{
 	(*FileFilter)(nil),              // 3: nominal.registry.v2.FileFilter
 	(*FileExtractionInput)(nil),     // 4: nominal.registry.v2.FileExtractionInput
 	(*FileExtractionParameter)(nil), // 5: nominal.registry.v2.FileExtractionParameter
-	(*TimestampMetadata)(nil),       // 6: nominal.registry.v2.TimestampMetadata
-	(*ContainerResources)(nil),      // 7: nominal.registry.v2.ContainerResources
-	(*ContainerImage)(nil),          // 8: nominal.registry.v2.ContainerImage
-	(*ExitCodeMapping)(nil),         // 9: nominal.registry.v2.ExitCodeMapping
-	(*CreateImageRequest)(nil),      // 10: nominal.registry.v2.CreateImageRequest
-	(*CreateImageResponse)(nil),     // 11: nominal.registry.v2.CreateImageResponse
-	(*GetImageRequest)(nil),         // 12: nominal.registry.v2.GetImageRequest
-	(*GetImageResponse)(nil),        // 13: nominal.registry.v2.GetImageResponse
-	(*DeleteImageRequest)(nil),      // 14: nominal.registry.v2.DeleteImageRequest
-	(*DeleteImageResponse)(nil),     // 15: nominal.registry.v2.DeleteImageResponse
-	(*TagFilter)(nil),               // 16: nominal.registry.v2.TagFilter
-	(*StatusFilter)(nil),            // 17: nominal.registry.v2.StatusFilter
-	(*ExtractorFilter)(nil),         // 18: nominal.registry.v2.ExtractorFilter
-	(*AndFilter)(nil),               // 19: nominal.registry.v2.AndFilter
-	(*SearchFilter)(nil),            // 20: nominal.registry.v2.SearchFilter
-	(*SearchImagesRequest)(nil),     // 21: nominal.registry.v2.SearchImagesRequest
-	(*SearchImagesResponse)(nil),    // 22: nominal.registry.v2.SearchImagesResponse
-	(*time.TimestampType)(nil),      // 23: nominal.types.time.TimestampType
-	(*timestamppb.Timestamp)(nil),   // 24: google.protobuf.Timestamp
+	(*ParameterType)(nil),           // 6: nominal.registry.v2.ParameterType
+	(*StringParameterType)(nil),     // 7: nominal.registry.v2.StringParameterType
+	(*BooleanParameterType)(nil),    // 8: nominal.registry.v2.BooleanParameterType
+	(*IntegerParameterType)(nil),    // 9: nominal.registry.v2.IntegerParameterType
+	(*DoubleParameterType)(nil),     // 10: nominal.registry.v2.DoubleParameterType
+	(*EnumParameterType)(nil),       // 11: nominal.registry.v2.EnumParameterType
+	(*TimestampMetadata)(nil),       // 12: nominal.registry.v2.TimestampMetadata
+	(*ContainerResources)(nil),      // 13: nominal.registry.v2.ContainerResources
+	(*ContainerImage)(nil),          // 14: nominal.registry.v2.ContainerImage
+	(*ExitCodeMapping)(nil),         // 15: nominal.registry.v2.ExitCodeMapping
+	(*CreateImageRequest)(nil),      // 16: nominal.registry.v2.CreateImageRequest
+	(*CreateImageResponse)(nil),     // 17: nominal.registry.v2.CreateImageResponse
+	(*GetImageRequest)(nil),         // 18: nominal.registry.v2.GetImageRequest
+	(*GetImageResponse)(nil),        // 19: nominal.registry.v2.GetImageResponse
+	(*DeleteImageRequest)(nil),      // 20: nominal.registry.v2.DeleteImageRequest
+	(*DeleteImageResponse)(nil),     // 21: nominal.registry.v2.DeleteImageResponse
+	(*TagFilter)(nil),               // 22: nominal.registry.v2.TagFilter
+	(*StatusFilter)(nil),            // 23: nominal.registry.v2.StatusFilter
+	(*ExtractorFilter)(nil),         // 24: nominal.registry.v2.ExtractorFilter
+	(*AndFilter)(nil),               // 25: nominal.registry.v2.AndFilter
+	(*SearchFilter)(nil),            // 26: nominal.registry.v2.SearchFilter
+	(*SearchImagesRequest)(nil),     // 27: nominal.registry.v2.SearchImagesRequest
+	(*SearchImagesResponse)(nil),    // 28: nominal.registry.v2.SearchImagesResponse
+	(*time.TimestampType)(nil),      // 29: nominal.types.time.TimestampType
+	(*timestamppb.Timestamp)(nil),   // 30: google.protobuf.Timestamp
 }
 var file_nominal_protos_registry_v2_registry_proto_depIdxs = []int32{
 	2,  // 0: nominal.registry.v2.FileFilter.suffix:type_name -> nominal.registry.v2.FileSuffix
 	3,  // 1: nominal.registry.v2.FileExtractionInput.file_filters:type_name -> nominal.registry.v2.FileFilter
-	23, // 2: nominal.registry.v2.TimestampMetadata.timestamp_type:type_name -> nominal.types.time.TimestampType
-	0,  // 3: nominal.registry.v2.ContainerImage.status:type_name -> nominal.registry.v2.ContainerImageStatus
-	24, // 4: nominal.registry.v2.ContainerImage.created_at:type_name -> google.protobuf.Timestamp
-	4,  // 5: nominal.registry.v2.ContainerImage.inputs:type_name -> nominal.registry.v2.FileExtractionInput
-	5,  // 6: nominal.registry.v2.ContainerImage.parameters:type_name -> nominal.registry.v2.FileExtractionParameter
-	1,  // 7: nominal.registry.v2.ContainerImage.file_output_format:type_name -> nominal.registry.v2.FileOutputFormat
-	6,  // 8: nominal.registry.v2.ContainerImage.default_timestamp_metadata:type_name -> nominal.registry.v2.TimestampMetadata
-	9,  // 9: nominal.registry.v2.ContainerImage.exit_code_mappings:type_name -> nominal.registry.v2.ExitCodeMapping
-	7,  // 10: nominal.registry.v2.ContainerImage.resources:type_name -> nominal.registry.v2.ContainerResources
-	4,  // 11: nominal.registry.v2.CreateImageRequest.inputs:type_name -> nominal.registry.v2.FileExtractionInput
-	5,  // 12: nominal.registry.v2.CreateImageRequest.parameters:type_name -> nominal.registry.v2.FileExtractionParameter
-	1,  // 13: nominal.registry.v2.CreateImageRequest.file_output_format:type_name -> nominal.registry.v2.FileOutputFormat
-	6,  // 14: nominal.registry.v2.CreateImageRequest.default_timestamp_metadata:type_name -> nominal.registry.v2.TimestampMetadata
-	9,  // 15: nominal.registry.v2.CreateImageRequest.exit_code_mappings:type_name -> nominal.registry.v2.ExitCodeMapping
-	7,  // 16: nominal.registry.v2.CreateImageRequest.resources:type_name -> nominal.registry.v2.ContainerResources
-	8,  // 17: nominal.registry.v2.CreateImageResponse.image:type_name -> nominal.registry.v2.ContainerImage
-	8,  // 18: nominal.registry.v2.GetImageResponse.image:type_name -> nominal.registry.v2.ContainerImage
-	0,  // 19: nominal.registry.v2.StatusFilter.status:type_name -> nominal.registry.v2.ContainerImageStatus
-	20, // 20: nominal.registry.v2.AndFilter.clauses:type_name -> nominal.registry.v2.SearchFilter
-	16, // 21: nominal.registry.v2.SearchFilter.tag:type_name -> nominal.registry.v2.TagFilter
-	17, // 22: nominal.registry.v2.SearchFilter.status:type_name -> nominal.registry.v2.StatusFilter
-	19, // 23: nominal.registry.v2.SearchFilter.and:type_name -> nominal.registry.v2.AndFilter
-	18, // 24: nominal.registry.v2.SearchFilter.extractor:type_name -> nominal.registry.v2.ExtractorFilter
-	20, // 25: nominal.registry.v2.SearchImagesRequest.filter:type_name -> nominal.registry.v2.SearchFilter
-	8,  // 26: nominal.registry.v2.SearchImagesResponse.images:type_name -> nominal.registry.v2.ContainerImage
-	10, // 27: nominal.registry.v2.RegistryService.CreateImage:input_type -> nominal.registry.v2.CreateImageRequest
-	12, // 28: nominal.registry.v2.RegistryService.GetImage:input_type -> nominal.registry.v2.GetImageRequest
-	14, // 29: nominal.registry.v2.RegistryService.DeleteImage:input_type -> nominal.registry.v2.DeleteImageRequest
-	21, // 30: nominal.registry.v2.RegistryService.SearchImages:input_type -> nominal.registry.v2.SearchImagesRequest
-	11, // 31: nominal.registry.v2.RegistryService.CreateImage:output_type -> nominal.registry.v2.CreateImageResponse
-	13, // 32: nominal.registry.v2.RegistryService.GetImage:output_type -> nominal.registry.v2.GetImageResponse
-	15, // 33: nominal.registry.v2.RegistryService.DeleteImage:output_type -> nominal.registry.v2.DeleteImageResponse
-	22, // 34: nominal.registry.v2.RegistryService.SearchImages:output_type -> nominal.registry.v2.SearchImagesResponse
-	31, // [31:35] is the sub-list for method output_type
-	27, // [27:31] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	6,  // 2: nominal.registry.v2.FileExtractionParameter.type:type_name -> nominal.registry.v2.ParameterType
+	7,  // 3: nominal.registry.v2.ParameterType.string:type_name -> nominal.registry.v2.StringParameterType
+	8,  // 4: nominal.registry.v2.ParameterType.boolean:type_name -> nominal.registry.v2.BooleanParameterType
+	9,  // 5: nominal.registry.v2.ParameterType.integer:type_name -> nominal.registry.v2.IntegerParameterType
+	10, // 6: nominal.registry.v2.ParameterType.double:type_name -> nominal.registry.v2.DoubleParameterType
+	11, // 7: nominal.registry.v2.ParameterType.enum:type_name -> nominal.registry.v2.EnumParameterType
+	29, // 8: nominal.registry.v2.TimestampMetadata.timestamp_type:type_name -> nominal.types.time.TimestampType
+	0,  // 9: nominal.registry.v2.ContainerImage.status:type_name -> nominal.registry.v2.ContainerImageStatus
+	30, // 10: nominal.registry.v2.ContainerImage.created_at:type_name -> google.protobuf.Timestamp
+	4,  // 11: nominal.registry.v2.ContainerImage.inputs:type_name -> nominal.registry.v2.FileExtractionInput
+	5,  // 12: nominal.registry.v2.ContainerImage.parameters:type_name -> nominal.registry.v2.FileExtractionParameter
+	1,  // 13: nominal.registry.v2.ContainerImage.file_output_format:type_name -> nominal.registry.v2.FileOutputFormat
+	12, // 14: nominal.registry.v2.ContainerImage.default_timestamp_metadata:type_name -> nominal.registry.v2.TimestampMetadata
+	15, // 15: nominal.registry.v2.ContainerImage.exit_code_mappings:type_name -> nominal.registry.v2.ExitCodeMapping
+	13, // 16: nominal.registry.v2.ContainerImage.resources:type_name -> nominal.registry.v2.ContainerResources
+	4,  // 17: nominal.registry.v2.CreateImageRequest.inputs:type_name -> nominal.registry.v2.FileExtractionInput
+	5,  // 18: nominal.registry.v2.CreateImageRequest.parameters:type_name -> nominal.registry.v2.FileExtractionParameter
+	1,  // 19: nominal.registry.v2.CreateImageRequest.file_output_format:type_name -> nominal.registry.v2.FileOutputFormat
+	12, // 20: nominal.registry.v2.CreateImageRequest.default_timestamp_metadata:type_name -> nominal.registry.v2.TimestampMetadata
+	15, // 21: nominal.registry.v2.CreateImageRequest.exit_code_mappings:type_name -> nominal.registry.v2.ExitCodeMapping
+	13, // 22: nominal.registry.v2.CreateImageRequest.resources:type_name -> nominal.registry.v2.ContainerResources
+	14, // 23: nominal.registry.v2.CreateImageResponse.image:type_name -> nominal.registry.v2.ContainerImage
+	14, // 24: nominal.registry.v2.GetImageResponse.image:type_name -> nominal.registry.v2.ContainerImage
+	0,  // 25: nominal.registry.v2.StatusFilter.status:type_name -> nominal.registry.v2.ContainerImageStatus
+	26, // 26: nominal.registry.v2.AndFilter.clauses:type_name -> nominal.registry.v2.SearchFilter
+	22, // 27: nominal.registry.v2.SearchFilter.tag:type_name -> nominal.registry.v2.TagFilter
+	23, // 28: nominal.registry.v2.SearchFilter.status:type_name -> nominal.registry.v2.StatusFilter
+	25, // 29: nominal.registry.v2.SearchFilter.and:type_name -> nominal.registry.v2.AndFilter
+	24, // 30: nominal.registry.v2.SearchFilter.extractor:type_name -> nominal.registry.v2.ExtractorFilter
+	26, // 31: nominal.registry.v2.SearchImagesRequest.filter:type_name -> nominal.registry.v2.SearchFilter
+	14, // 32: nominal.registry.v2.SearchImagesResponse.images:type_name -> nominal.registry.v2.ContainerImage
+	16, // 33: nominal.registry.v2.RegistryService.CreateImage:input_type -> nominal.registry.v2.CreateImageRequest
+	18, // 34: nominal.registry.v2.RegistryService.GetImage:input_type -> nominal.registry.v2.GetImageRequest
+	20, // 35: nominal.registry.v2.RegistryService.DeleteImage:input_type -> nominal.registry.v2.DeleteImageRequest
+	27, // 36: nominal.registry.v2.RegistryService.SearchImages:input_type -> nominal.registry.v2.SearchImagesRequest
+	17, // 37: nominal.registry.v2.RegistryService.CreateImage:output_type -> nominal.registry.v2.CreateImageResponse
+	19, // 38: nominal.registry.v2.RegistryService.GetImage:output_type -> nominal.registry.v2.GetImageResponse
+	21, // 39: nominal.registry.v2.RegistryService.DeleteImage:output_type -> nominal.registry.v2.DeleteImageResponse
+	28, // 40: nominal.registry.v2.RegistryService.SearchImages:output_type -> nominal.registry.v2.SearchImagesResponse
+	37, // [37:41] is the sub-list for method output_type
+	33, // [33:37] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_registry_v2_registry_proto_init() }
@@ -1813,24 +2227,33 @@ func file_nominal_protos_registry_v2_registry_proto_init() {
 	}
 	file_nominal_protos_registry_v2_registry_proto_msgTypes[2].OneofWrappers = []any{}
 	file_nominal_protos_registry_v2_registry_proto_msgTypes[3].OneofWrappers = []any{}
-	file_nominal_protos_registry_v2_registry_proto_msgTypes[5].OneofWrappers = []any{}
-	file_nominal_protos_registry_v2_registry_proto_msgTypes[6].OneofWrappers = []any{}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[4].OneofWrappers = []any{
+		(*ParameterType_String_)(nil),
+		(*ParameterType_Boolean)(nil),
+		(*ParameterType_Integer)(nil),
+		(*ParameterType_Double)(nil),
+		(*ParameterType_Enum)(nil),
+	}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[7].OneofWrappers = []any{}
 	file_nominal_protos_registry_v2_registry_proto_msgTypes[8].OneofWrappers = []any{}
-	file_nominal_protos_registry_v2_registry_proto_msgTypes[18].OneofWrappers = []any{
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[11].OneofWrappers = []any{}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[12].OneofWrappers = []any{}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[14].OneofWrappers = []any{}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[24].OneofWrappers = []any{
 		(*SearchFilter_Tag)(nil),
 		(*SearchFilter_Status)(nil),
 		(*SearchFilter_And)(nil),
 		(*SearchFilter_Extractor)(nil),
 	}
-	file_nominal_protos_registry_v2_registry_proto_msgTypes[19].OneofWrappers = []any{}
-	file_nominal_protos_registry_v2_registry_proto_msgTypes[20].OneofWrappers = []any{}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[25].OneofWrappers = []any{}
+	file_nominal_protos_registry_v2_registry_proto_msgTypes[26].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_registry_v2_registry_proto_rawDesc), len(file_nominal_protos_registry_v2_registry_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   21,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

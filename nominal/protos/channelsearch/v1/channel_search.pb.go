@@ -408,12 +408,15 @@ func (*SeriesId_SeriesMetadataRid) isSeriesId_Id() {}
 
 func (*SeriesId_LogicalSeriesRid) isSeriesId_Id() {}
 
-// How a channel appears at one locator. The same channel name can carry a different series, data
-// type or unit at each locator, so each location stands on its own.
+// How a channel appears at one place: a locator, or the scopes that define it without saving it.
+// The same channel name can carry a different series, data type or unit at each place, so each
+// location stands on its own.
 type ChannelLocation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Absent for a channel the request's scope defines without storing it, such as an unsaved added
-	// series.
+	// The same locator as `located`. Absent for an `unsaved` channel. Use `located` or `unsaved`
+	// instead.
+	//
+	// Deprecated: Marked as deprecated in nominal/protos/channelsearch/v1/channel_search.proto.
 	Locator     *ExpandedLocator       `protobuf:"bytes,1,opt,name=locator,proto3" json:"locator,omitempty"`
 	Unit        *string                `protobuf:"bytes,2,opt,name=unit,proto3,oneof" json:"unit,omitempty"`
 	Description *string                `protobuf:"bytes,3,opt,name=description,proto3,oneof" json:"description,omitempty"`
@@ -424,7 +427,14 @@ type ChannelLocation struct {
 	// different value at each locator.
 	PropertyValue *types.TypedPropertyValue `protobuf:"bytes,6,opt,name=property_value,json=propertyValue,proto3" json:"property_value,omitempty"`
 	// Absent for derived channels and properties, which have no stored series to carry a kind.
-	ChannelKind   *series.ChannelKind `protobuf:"varint,7,opt,name=channel_kind,json=channelKind,proto3,enum=nominal.types.series.ChannelKind,oneof" json:"channel_kind,omitempty"`
+	ChannelKind *series.ChannelKind `protobuf:"varint,7,opt,name=channel_kind,json=channelKind,proto3,enum=nominal.types.series.ChannelKind,oneof" json:"channel_kind,omitempty"`
+	// Where the channel is found.
+	//
+	// Types that are valid to be assigned to Place:
+	//
+	//	*ChannelLocation_Located
+	//	*ChannelLocation_Unsaved
+	Place         isChannelLocation_Place `protobuf_oneof:"place"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -459,6 +469,7 @@ func (*ChannelLocation) Descriptor() ([]byte, []int) {
 	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{4}
 }
 
+// Deprecated: Marked as deprecated in nominal/protos/channelsearch/v1/channel_search.proto.
 func (x *ChannelLocation) GetLocator() *ExpandedLocator {
 	if x != nil {
 		return x.Locator
@@ -508,8 +519,98 @@ func (x *ChannelLocation) GetChannelKind() series.ChannelKind {
 	return series.ChannelKind(0)
 }
 
-// A channel or property name, with every locator it exists at. Locators missing from `locations`
-// do not contain the name.
+func (x *ChannelLocation) GetPlace() isChannelLocation_Place {
+	if x != nil {
+		return x.Place
+	}
+	return nil
+}
+
+func (x *ChannelLocation) GetLocated() *ExpandedLocator {
+	if x != nil {
+		if x, ok := x.Place.(*ChannelLocation_Located); ok {
+			return x.Located
+		}
+	}
+	return nil
+}
+
+func (x *ChannelLocation) GetUnsaved() *UnsavedLocation {
+	if x != nil {
+		if x, ok := x.Place.(*ChannelLocation_Unsaved); ok {
+			return x.Unsaved
+		}
+	}
+	return nil
+}
+
+type isChannelLocation_Place interface {
+	isChannelLocation_Place()
+}
+
+type ChannelLocation_Located struct {
+	// A stored channel, or a channel that a saved dataset derives, at this locator.
+	Located *ExpandedLocator `protobuf:"bytes,8,opt,name=located,proto3,oneof"`
+}
+
+type ChannelLocation_Unsaved struct {
+	// A channel that the request's scope defines without saving it, such as an unsaved added series.
+	Unsaved *UnsavedLocation `protobuf:"bytes,9,opt,name=unsaved,proto3,oneof"`
+}
+
+func (*ChannelLocation_Located) isChannelLocation_Place() {}
+
+func (*ChannelLocation_Unsaved) isChannelLocation_Place() {}
+
+// The scopes that define a channel that has no locator.
+type UnsavedLocation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Keys of the request's `scopes` whose dataset defines the channel. Empty for requests with a
+	// single scope.
+	ScopeIds      []string `protobuf:"bytes,1,rep,name=scope_ids,json=scopeIds,proto3" json:"scope_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnsavedLocation) Reset() {
+	*x = UnsavedLocation{}
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnsavedLocation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnsavedLocation) ProtoMessage() {}
+
+func (x *UnsavedLocation) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnsavedLocation.ProtoReflect.Descriptor instead.
+func (*UnsavedLocation) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UnsavedLocation) GetScopeIds() []string {
+	if x != nil {
+		return x.ScopeIds
+	}
+	return nil
+}
+
+// A channel or property name, with every place it is found. Locators missing from `locations` do
+// not contain the name.
 type ChannelEntry struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -521,7 +622,7 @@ type ChannelEntry struct {
 
 func (x *ChannelEntry) Reset() {
 	*x = ChannelEntry{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[5]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -533,7 +634,7 @@ func (x *ChannelEntry) String() string {
 func (*ChannelEntry) ProtoMessage() {}
 
 func (x *ChannelEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[5]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -546,7 +647,7 @@ func (x *ChannelEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelEntry.ProtoReflect.Descriptor instead.
 func (*ChannelEntry) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{5}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ChannelEntry) GetName() string {
@@ -585,7 +686,7 @@ type ChannelSearchText struct {
 
 func (x *ChannelSearchText) Reset() {
 	*x = ChannelSearchText{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[6]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -597,7 +698,7 @@ func (x *ChannelSearchText) String() string {
 func (*ChannelSearchText) ProtoMessage() {}
 
 func (x *ChannelSearchText) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[6]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -610,7 +711,7 @@ func (x *ChannelSearchText) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelSearchText.ProtoReflect.Descriptor instead.
 func (*ChannelSearchText) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ChannelSearchText) GetMatch() isChannelSearchText_Match {
@@ -695,7 +796,7 @@ type SearchChannelsRequest struct {
 
 func (x *SearchChannelsRequest) Reset() {
 	*x = SearchChannelsRequest{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[7]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +808,7 @@ func (x *SearchChannelsRequest) String() string {
 func (*SearchChannelsRequest) ProtoMessage() {}
 
 func (x *SearchChannelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[7]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +821,7 @@ func (x *SearchChannelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchChannelsRequest.ProtoReflect.Descriptor instead.
 func (*SearchChannelsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SearchChannelsRequest) GetScope() *v1.DatasetScope {
@@ -787,7 +888,7 @@ type SearchChannelsResponse struct {
 
 func (x *SearchChannelsResponse) Reset() {
 	*x = SearchChannelsResponse{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[8]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -799,7 +900,7 @@ func (x *SearchChannelsResponse) String() string {
 func (*SearchChannelsResponse) ProtoMessage() {}
 
 func (x *SearchChannelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[8]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -812,7 +913,7 @@ func (x *SearchChannelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchChannelsResponse.ProtoReflect.Descriptor instead.
 func (*SearchChannelsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SearchChannelsResponse) GetChannels() []*ChannelEntry {
@@ -848,7 +949,7 @@ type BatchSearchChannelsRequest struct {
 
 func (x *BatchSearchChannelsRequest) Reset() {
 	*x = BatchSearchChannelsRequest{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[9]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -860,7 +961,7 @@ func (x *BatchSearchChannelsRequest) String() string {
 func (*BatchSearchChannelsRequest) ProtoMessage() {}
 
 func (x *BatchSearchChannelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[9]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -873,7 +974,7 @@ func (x *BatchSearchChannelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchSearchChannelsRequest.ProtoReflect.Descriptor instead.
 func (*BatchSearchChannelsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *BatchSearchChannelsRequest) GetScopes() map[string]*v1.DatasetScope {
@@ -937,7 +1038,7 @@ type BatchSearchChannelsResponse struct {
 
 func (x *BatchSearchChannelsResponse) Reset() {
 	*x = BatchSearchChannelsResponse{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[10]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1050,7 @@ func (x *BatchSearchChannelsResponse) String() string {
 func (*BatchSearchChannelsResponse) ProtoMessage() {}
 
 func (x *BatchSearchChannelsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[10]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1063,7 @@ func (x *BatchSearchChannelsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchSearchChannelsResponse.ProtoReflect.Descriptor instead.
 func (*BatchSearchChannelsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BatchSearchChannelsResponse) GetChannels() []*ChannelEntry {
@@ -990,7 +1091,7 @@ type ChannelPrefix struct {
 
 func (x *ChannelPrefix) Reset() {
 	*x = ChannelPrefix{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[11]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1002,7 +1103,7 @@ func (x *ChannelPrefix) String() string {
 func (*ChannelPrefix) ProtoMessage() {}
 
 func (x *ChannelPrefix) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[11]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1015,7 +1116,7 @@ func (x *ChannelPrefix) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelPrefix.ProtoReflect.Descriptor instead.
 func (*ChannelPrefix) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ChannelPrefix) GetPart() string {
@@ -1046,7 +1147,7 @@ type ChannelChild struct {
 
 func (x *ChannelChild) Reset() {
 	*x = ChannelChild{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[12]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1058,7 +1159,7 @@ func (x *ChannelChild) String() string {
 func (*ChannelChild) ProtoMessage() {}
 
 func (x *ChannelChild) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[12]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1071,7 +1172,7 @@ func (x *ChannelChild) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChannelChild.ProtoReflect.Descriptor instead.
 func (*ChannelChild) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ChannelChild) GetChild() isChannelChild_Child {
@@ -1132,7 +1233,7 @@ type ListChannelChildrenRequest struct {
 
 func (x *ListChannelChildrenRequest) Reset() {
 	*x = ListChannelChildrenRequest{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[13]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1144,7 +1245,7 @@ func (x *ListChannelChildrenRequest) String() string {
 func (*ListChannelChildrenRequest) ProtoMessage() {}
 
 func (x *ListChannelChildrenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[13]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1157,7 +1258,7 @@ func (x *ListChannelChildrenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChannelChildrenRequest.ProtoReflect.Descriptor instead.
 func (*ListChannelChildrenRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListChannelChildrenRequest) GetScope() *v1.DatasetScope {
@@ -1207,7 +1308,7 @@ type ListChannelChildrenResponse struct {
 
 func (x *ListChannelChildrenResponse) Reset() {
 	*x = ListChannelChildrenResponse{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[14]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1219,7 +1320,7 @@ func (x *ListChannelChildrenResponse) String() string {
 func (*ListChannelChildrenResponse) ProtoMessage() {}
 
 func (x *ListChannelChildrenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[14]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1232,7 +1333,7 @@ func (x *ListChannelChildrenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListChannelChildrenResponse.ProtoReflect.Descriptor instead.
 func (*ListChannelChildrenResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListChannelChildrenResponse) GetChildren() []*ChannelChild {
@@ -1265,7 +1366,7 @@ type BatchListChannelChildrenRequest struct {
 
 func (x *BatchListChannelChildrenRequest) Reset() {
 	*x = BatchListChannelChildrenRequest{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[15]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1277,7 +1378,7 @@ func (x *BatchListChannelChildrenRequest) String() string {
 func (*BatchListChannelChildrenRequest) ProtoMessage() {}
 
 func (x *BatchListChannelChildrenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[15]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1290,7 +1391,7 @@ func (x *BatchListChannelChildrenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchListChannelChildrenRequest.ProtoReflect.Descriptor instead.
 func (*BatchListChannelChildrenRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *BatchListChannelChildrenRequest) GetScopes() map[string]*v1.DatasetScope {
@@ -1339,7 +1440,7 @@ type BatchListChannelChildrenResponse struct {
 
 func (x *BatchListChannelChildrenResponse) Reset() {
 	*x = BatchListChannelChildrenResponse{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[16]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1351,7 +1452,7 @@ func (x *BatchListChannelChildrenResponse) String() string {
 func (*BatchListChannelChildrenResponse) ProtoMessage() {}
 
 func (x *BatchListChannelChildrenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[16]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1364,7 +1465,7 @@ func (x *BatchListChannelChildrenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchListChannelChildrenResponse.ProtoReflect.Descriptor instead.
 func (*BatchListChannelChildrenResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *BatchListChannelChildrenResponse) GetChildren() []*ChannelChild {
@@ -1394,7 +1495,7 @@ type LocatorDetails struct {
 
 func (x *LocatorDetails) Reset() {
 	*x = LocatorDetails{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[17]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1406,7 +1507,7 @@ func (x *LocatorDetails) String() string {
 func (*LocatorDetails) ProtoMessage() {}
 
 func (x *LocatorDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[17]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1419,7 +1520,7 @@ func (x *LocatorDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LocatorDetails.ProtoReflect.Descriptor instead.
 func (*LocatorDetails) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *LocatorDetails) GetLocator() *ExpandedLocator {
@@ -1449,7 +1550,7 @@ type ListLocatorsRequest struct {
 
 func (x *ListLocatorsRequest) Reset() {
 	*x = ListLocatorsRequest{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[18]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1461,7 +1562,7 @@ func (x *ListLocatorsRequest) String() string {
 func (*ListLocatorsRequest) ProtoMessage() {}
 
 func (x *ListLocatorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[18]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1474,7 +1575,7 @@ func (x *ListLocatorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLocatorsRequest.ProtoReflect.Descriptor instead.
 func (*ListLocatorsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListLocatorsRequest) GetScope() *v1.DatasetScope {
@@ -1516,7 +1617,7 @@ type ListLocatorsResponse struct {
 
 func (x *ListLocatorsResponse) Reset() {
 	*x = ListLocatorsResponse{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[19]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1528,7 +1629,7 @@ func (x *ListLocatorsResponse) String() string {
 func (*ListLocatorsResponse) ProtoMessage() {}
 
 func (x *ListLocatorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[19]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1541,7 +1642,7 @@ func (x *ListLocatorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLocatorsResponse.ProtoReflect.Descriptor instead.
 func (*ListLocatorsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListLocatorsResponse) GetLocators() []*LocatorDetails {
@@ -1572,7 +1673,7 @@ type BatchListLocatorsRequest struct {
 
 func (x *BatchListLocatorsRequest) Reset() {
 	*x = BatchListLocatorsRequest{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[20]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1584,7 +1685,7 @@ func (x *BatchListLocatorsRequest) String() string {
 func (*BatchListLocatorsRequest) ProtoMessage() {}
 
 func (x *BatchListLocatorsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[20]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1597,7 +1698,7 @@ func (x *BatchListLocatorsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchListLocatorsRequest.ProtoReflect.Descriptor instead.
 func (*BatchListLocatorsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *BatchListLocatorsRequest) GetScopes() map[string]*v1.DatasetScope {
@@ -1639,7 +1740,7 @@ type BatchListLocatorsResponse struct {
 
 func (x *BatchListLocatorsResponse) Reset() {
 	*x = BatchListLocatorsResponse{}
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[21]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1651,7 +1752,7 @@ func (x *BatchListLocatorsResponse) String() string {
 func (*BatchListLocatorsResponse) ProtoMessage() {}
 
 func (x *BatchListLocatorsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[21]
+	mi := &file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1664,7 +1765,7 @@ func (x *BatchListLocatorsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchListLocatorsResponse.ProtoReflect.Descriptor instead.
 func (*BatchListLocatorsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *BatchListLocatorsResponse) GetLocators() []*LocatorDetails {
@@ -1717,21 +1818,26 @@ const file_nominal_protos_channelsearch_v1_channel_search_proto_rawDesc = "" +
 	" io.nominal.api.SeriesMetadataRidH\x00R\x11seriesMetadataRid\x12]\n" +
 	"\x12logical_series_rid\x18\x02 \x01(\tB-\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a!\n" +
 	"\x1fio.nominal.api.LogicalSeriesRidH\x00R\x10logicalSeriesRidB\v\n" +
-	"\x02id\x12\x05\xbaH\x02\b\x01\"\x87\x04\n" +
-	"\x0fChannelLocation\x12C\n" +
-	"\alocator\x18\x01 \x01(\v2).nominal.channelsearch.v1.ExpandedLocatorR\alocator\x122\n" +
+	"\x02id\x12\x05\xbaH\x02\b\x01\"\xa9\x05\n" +
+	"\x0fChannelLocation\x12G\n" +
+	"\alocator\x18\x01 \x01(\v2).nominal.channelsearch.v1.ExpandedLocatorB\x02\x18\x01R\alocator\x122\n" +
 	"\x04unit\x18\x02 \x01(\tB\x19\x9a\xb2\x1a\x15\n" +
-	"\x13io.nominal.api.UnitH\x00R\x04unit\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\x03 \x01(\tH\x01R\vdescription\x88\x01\x01\x12F\n" +
-	"\tdata_type\x18\x04 \x01(\x0e2$.nominal.types.series.SeriesDataTypeH\x02R\bdataType\x88\x01\x01\x12?\n" +
+	"\x13io.nominal.api.UnitH\x01R\x04unit\x88\x01\x01\x12%\n" +
+	"\vdescription\x18\x03 \x01(\tH\x02R\vdescription\x88\x01\x01\x12F\n" +
+	"\tdata_type\x18\x04 \x01(\x0e2$.nominal.types.series.SeriesDataTypeH\x03R\bdataType\x88\x01\x01\x12?\n" +
 	"\tseries_id\x18\x05 \x01(\v2\".nominal.channelsearch.v1.SeriesIdR\bseriesId\x12H\n" +
 	"\x0eproperty_value\x18\x06 \x01(\v2!.nominal.types.TypedPropertyValueR\rpropertyValue\x12I\n" +
-	"\fchannel_kind\x18\a \x01(\x0e2!.nominal.types.series.ChannelKindH\x03R\vchannelKind\x88\x01\x01B\a\n" +
+	"\fchannel_kind\x18\a \x01(\x0e2!.nominal.types.series.ChannelKindH\x04R\vchannelKind\x88\x01\x01\x12E\n" +
+	"\alocated\x18\b \x01(\v2).nominal.channelsearch.v1.ExpandedLocatorH\x00R\alocated\x12E\n" +
+	"\aunsaved\x18\t \x01(\v2).nominal.channelsearch.v1.UnsavedLocationH\x00R\aunsavedB\x0e\n" +
+	"\x05place\x12\x05\xbaH\x02\b\x01B\a\n" +
 	"\x05_unitB\x0e\n" +
 	"\f_descriptionB\f\n" +
 	"\n" +
 	"_data_typeB\x0f\n" +
-	"\r_channel_kind\"\xc9\x01\n" +
+	"\r_channel_kind\".\n" +
+	"\x0fUnsavedLocation\x12\x1b\n" +
+	"\tscope_ids\x18\x01 \x03(\tR\bscopeIds\"\xc9\x01\n" +
 	"\fChannelEntry\x120\n" +
 	"\x04name\x18\x01 \x01(\tB\x1c\x9a\xb2\x1a\x18\n" +
 	"\x16io.nominal.api.ChannelR\x04name\x12>\n" +
@@ -1871,7 +1977,7 @@ func file_nominal_protos_channelsearch_v1_channel_search_proto_rawDescGZIP() []b
 }
 
 var file_nominal_protos_channelsearch_v1_channel_search_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_nominal_protos_channelsearch_v1_channel_search_proto_goTypes = []any{
 	(ChannelEntryKind)(0),                    // 0: nominal.channelsearch.v1.ChannelEntryKind
 	(ChannelSearchError)(0),                  // 1: nominal.channelsearch.v1.ChannelSearchError
@@ -1880,92 +1986,95 @@ var file_nominal_protos_channelsearch_v1_channel_search_proto_goTypes = []any{
 	(*ExpandedLocator)(nil),                  // 4: nominal.channelsearch.v1.ExpandedLocator
 	(*SeriesId)(nil),                         // 5: nominal.channelsearch.v1.SeriesId
 	(*ChannelLocation)(nil),                  // 6: nominal.channelsearch.v1.ChannelLocation
-	(*ChannelEntry)(nil),                     // 7: nominal.channelsearch.v1.ChannelEntry
-	(*ChannelSearchText)(nil),                // 8: nominal.channelsearch.v1.ChannelSearchText
-	(*SearchChannelsRequest)(nil),            // 9: nominal.channelsearch.v1.SearchChannelsRequest
-	(*SearchChannelsResponse)(nil),           // 10: nominal.channelsearch.v1.SearchChannelsResponse
-	(*BatchSearchChannelsRequest)(nil),       // 11: nominal.channelsearch.v1.BatchSearchChannelsRequest
-	(*BatchSearchChannelsResponse)(nil),      // 12: nominal.channelsearch.v1.BatchSearchChannelsResponse
-	(*ChannelPrefix)(nil),                    // 13: nominal.channelsearch.v1.ChannelPrefix
-	(*ChannelChild)(nil),                     // 14: nominal.channelsearch.v1.ChannelChild
-	(*ListChannelChildrenRequest)(nil),       // 15: nominal.channelsearch.v1.ListChannelChildrenRequest
-	(*ListChannelChildrenResponse)(nil),      // 16: nominal.channelsearch.v1.ListChannelChildrenResponse
-	(*BatchListChannelChildrenRequest)(nil),  // 17: nominal.channelsearch.v1.BatchListChannelChildrenRequest
-	(*BatchListChannelChildrenResponse)(nil), // 18: nominal.channelsearch.v1.BatchListChannelChildrenResponse
-	(*LocatorDetails)(nil),                   // 19: nominal.channelsearch.v1.LocatorDetails
-	(*ListLocatorsRequest)(nil),              // 20: nominal.channelsearch.v1.ListLocatorsRequest
-	(*ListLocatorsResponse)(nil),             // 21: nominal.channelsearch.v1.ListLocatorsResponse
-	(*BatchListLocatorsRequest)(nil),         // 22: nominal.channelsearch.v1.BatchListLocatorsRequest
-	(*BatchListLocatorsResponse)(nil),        // 23: nominal.channelsearch.v1.BatchListLocatorsResponse
-	nil,                                      // 24: nominal.channelsearch.v1.Locator.InjectedTagsEntry
-	nil,                                      // 25: nominal.channelsearch.v1.BatchSearchChannelsRequest.ScopesEntry
-	nil,                                      // 26: nominal.channelsearch.v1.BatchListChannelChildrenRequest.ScopesEntry
-	nil,                                      // 27: nominal.channelsearch.v1.BatchListLocatorsRequest.ScopesEntry
-	(*timestamppb.Timestamp)(nil),            // 28: google.protobuf.Timestamp
-	(series.SeriesDataType)(0),               // 29: nominal.types.series.SeriesDataType
-	(*types.TypedPropertyValue)(nil),         // 30: nominal.types.TypedPropertyValue
-	(series.ChannelKind)(0),                  // 31: nominal.types.series.ChannelKind
-	(*v1.DatasetScope)(nil),                  // 32: nominal.compute.v1.DatasetScope
+	(*UnsavedLocation)(nil),                  // 7: nominal.channelsearch.v1.UnsavedLocation
+	(*ChannelEntry)(nil),                     // 8: nominal.channelsearch.v1.ChannelEntry
+	(*ChannelSearchText)(nil),                // 9: nominal.channelsearch.v1.ChannelSearchText
+	(*SearchChannelsRequest)(nil),            // 10: nominal.channelsearch.v1.SearchChannelsRequest
+	(*SearchChannelsResponse)(nil),           // 11: nominal.channelsearch.v1.SearchChannelsResponse
+	(*BatchSearchChannelsRequest)(nil),       // 12: nominal.channelsearch.v1.BatchSearchChannelsRequest
+	(*BatchSearchChannelsResponse)(nil),      // 13: nominal.channelsearch.v1.BatchSearchChannelsResponse
+	(*ChannelPrefix)(nil),                    // 14: nominal.channelsearch.v1.ChannelPrefix
+	(*ChannelChild)(nil),                     // 15: nominal.channelsearch.v1.ChannelChild
+	(*ListChannelChildrenRequest)(nil),       // 16: nominal.channelsearch.v1.ListChannelChildrenRequest
+	(*ListChannelChildrenResponse)(nil),      // 17: nominal.channelsearch.v1.ListChannelChildrenResponse
+	(*BatchListChannelChildrenRequest)(nil),  // 18: nominal.channelsearch.v1.BatchListChannelChildrenRequest
+	(*BatchListChannelChildrenResponse)(nil), // 19: nominal.channelsearch.v1.BatchListChannelChildrenResponse
+	(*LocatorDetails)(nil),                   // 20: nominal.channelsearch.v1.LocatorDetails
+	(*ListLocatorsRequest)(nil),              // 21: nominal.channelsearch.v1.ListLocatorsRequest
+	(*ListLocatorsResponse)(nil),             // 22: nominal.channelsearch.v1.ListLocatorsResponse
+	(*BatchListLocatorsRequest)(nil),         // 23: nominal.channelsearch.v1.BatchListLocatorsRequest
+	(*BatchListLocatorsResponse)(nil),        // 24: nominal.channelsearch.v1.BatchListLocatorsResponse
+	nil,                                      // 25: nominal.channelsearch.v1.Locator.InjectedTagsEntry
+	nil,                                      // 26: nominal.channelsearch.v1.BatchSearchChannelsRequest.ScopesEntry
+	nil,                                      // 27: nominal.channelsearch.v1.BatchListChannelChildrenRequest.ScopesEntry
+	nil,                                      // 28: nominal.channelsearch.v1.BatchListLocatorsRequest.ScopesEntry
+	(*timestamppb.Timestamp)(nil),            // 29: google.protobuf.Timestamp
+	(series.SeriesDataType)(0),               // 30: nominal.types.series.SeriesDataType
+	(*types.TypedPropertyValue)(nil),         // 31: nominal.types.TypedPropertyValue
+	(series.ChannelKind)(0),                  // 32: nominal.types.series.ChannelKind
+	(*v1.DatasetScope)(nil),                  // 33: nominal.compute.v1.DatasetScope
 }
 var file_nominal_protos_channelsearch_v1_channel_search_proto_depIdxs = []int32{
-	28, // 0: nominal.channelsearch.v1.TimeRange.start:type_name -> google.protobuf.Timestamp
-	28, // 1: nominal.channelsearch.v1.TimeRange.end:type_name -> google.protobuf.Timestamp
+	29, // 0: nominal.channelsearch.v1.TimeRange.start:type_name -> google.protobuf.Timestamp
+	29, // 1: nominal.channelsearch.v1.TimeRange.end:type_name -> google.protobuf.Timestamp
 	2,  // 2: nominal.channelsearch.v1.Locator.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	24, // 3: nominal.channelsearch.v1.Locator.injected_tags:type_name -> nominal.channelsearch.v1.Locator.InjectedTagsEntry
+	25, // 3: nominal.channelsearch.v1.Locator.injected_tags:type_name -> nominal.channelsearch.v1.Locator.InjectedTagsEntry
 	3,  // 4: nominal.channelsearch.v1.ExpandedLocator.locator:type_name -> nominal.channelsearch.v1.Locator
 	4,  // 5: nominal.channelsearch.v1.ChannelLocation.locator:type_name -> nominal.channelsearch.v1.ExpandedLocator
-	29, // 6: nominal.channelsearch.v1.ChannelLocation.data_type:type_name -> nominal.types.series.SeriesDataType
+	30, // 6: nominal.channelsearch.v1.ChannelLocation.data_type:type_name -> nominal.types.series.SeriesDataType
 	5,  // 7: nominal.channelsearch.v1.ChannelLocation.series_id:type_name -> nominal.channelsearch.v1.SeriesId
-	30, // 8: nominal.channelsearch.v1.ChannelLocation.property_value:type_name -> nominal.types.TypedPropertyValue
-	31, // 9: nominal.channelsearch.v1.ChannelLocation.channel_kind:type_name -> nominal.types.series.ChannelKind
-	0,  // 10: nominal.channelsearch.v1.ChannelEntry.kind:type_name -> nominal.channelsearch.v1.ChannelEntryKind
-	6,  // 11: nominal.channelsearch.v1.ChannelEntry.locations:type_name -> nominal.channelsearch.v1.ChannelLocation
-	32, // 12: nominal.channelsearch.v1.SearchChannelsRequest.scope:type_name -> nominal.compute.v1.DatasetScope
-	8,  // 13: nominal.channelsearch.v1.SearchChannelsRequest.query:type_name -> nominal.channelsearch.v1.ChannelSearchText
-	2,  // 14: nominal.channelsearch.v1.SearchChannelsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	29, // 15: nominal.channelsearch.v1.SearchChannelsRequest.data_types:type_name -> nominal.types.series.SeriesDataType
-	7,  // 16: nominal.channelsearch.v1.SearchChannelsResponse.channels:type_name -> nominal.channelsearch.v1.ChannelEntry
-	25, // 17: nominal.channelsearch.v1.BatchSearchChannelsRequest.scopes:type_name -> nominal.channelsearch.v1.BatchSearchChannelsRequest.ScopesEntry
-	8,  // 18: nominal.channelsearch.v1.BatchSearchChannelsRequest.query:type_name -> nominal.channelsearch.v1.ChannelSearchText
-	2,  // 19: nominal.channelsearch.v1.BatchSearchChannelsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	29, // 20: nominal.channelsearch.v1.BatchSearchChannelsRequest.data_types:type_name -> nominal.types.series.SeriesDataType
-	7,  // 21: nominal.channelsearch.v1.BatchSearchChannelsResponse.channels:type_name -> nominal.channelsearch.v1.ChannelEntry
-	4,  // 22: nominal.channelsearch.v1.ChannelPrefix.present_at:type_name -> nominal.channelsearch.v1.ExpandedLocator
-	7,  // 23: nominal.channelsearch.v1.ChannelChild.channel:type_name -> nominal.channelsearch.v1.ChannelEntry
-	13, // 24: nominal.channelsearch.v1.ChannelChild.prefix:type_name -> nominal.channelsearch.v1.ChannelPrefix
-	32, // 25: nominal.channelsearch.v1.ListChannelChildrenRequest.scope:type_name -> nominal.compute.v1.DatasetScope
-	2,  // 26: nominal.channelsearch.v1.ListChannelChildrenRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	14, // 27: nominal.channelsearch.v1.ListChannelChildrenResponse.children:type_name -> nominal.channelsearch.v1.ChannelChild
-	26, // 28: nominal.channelsearch.v1.BatchListChannelChildrenRequest.scopes:type_name -> nominal.channelsearch.v1.BatchListChannelChildrenRequest.ScopesEntry
-	2,  // 29: nominal.channelsearch.v1.BatchListChannelChildrenRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	14, // 30: nominal.channelsearch.v1.BatchListChannelChildrenResponse.children:type_name -> nominal.channelsearch.v1.ChannelChild
-	4,  // 31: nominal.channelsearch.v1.LocatorDetails.locator:type_name -> nominal.channelsearch.v1.ExpandedLocator
-	32, // 32: nominal.channelsearch.v1.ListLocatorsRequest.scope:type_name -> nominal.compute.v1.DatasetScope
-	2,  // 33: nominal.channelsearch.v1.ListLocatorsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	19, // 34: nominal.channelsearch.v1.ListLocatorsResponse.locators:type_name -> nominal.channelsearch.v1.LocatorDetails
-	27, // 35: nominal.channelsearch.v1.BatchListLocatorsRequest.scopes:type_name -> nominal.channelsearch.v1.BatchListLocatorsRequest.ScopesEntry
-	2,  // 36: nominal.channelsearch.v1.BatchListLocatorsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
-	19, // 37: nominal.channelsearch.v1.BatchListLocatorsResponse.locators:type_name -> nominal.channelsearch.v1.LocatorDetails
-	32, // 38: nominal.channelsearch.v1.BatchSearchChannelsRequest.ScopesEntry.value:type_name -> nominal.compute.v1.DatasetScope
-	32, // 39: nominal.channelsearch.v1.BatchListChannelChildrenRequest.ScopesEntry.value:type_name -> nominal.compute.v1.DatasetScope
-	32, // 40: nominal.channelsearch.v1.BatchListLocatorsRequest.ScopesEntry.value:type_name -> nominal.compute.v1.DatasetScope
-	9,  // 41: nominal.channelsearch.v1.ChannelSearchService.SearchChannels:input_type -> nominal.channelsearch.v1.SearchChannelsRequest
-	11, // 42: nominal.channelsearch.v1.ChannelSearchService.BatchSearchChannels:input_type -> nominal.channelsearch.v1.BatchSearchChannelsRequest
-	15, // 43: nominal.channelsearch.v1.ChannelSearchService.ListChannelChildren:input_type -> nominal.channelsearch.v1.ListChannelChildrenRequest
-	17, // 44: nominal.channelsearch.v1.ChannelSearchService.BatchListChannelChildren:input_type -> nominal.channelsearch.v1.BatchListChannelChildrenRequest
-	20, // 45: nominal.channelsearch.v1.ChannelSearchService.ListLocators:input_type -> nominal.channelsearch.v1.ListLocatorsRequest
-	22, // 46: nominal.channelsearch.v1.ChannelSearchService.BatchListLocators:input_type -> nominal.channelsearch.v1.BatchListLocatorsRequest
-	10, // 47: nominal.channelsearch.v1.ChannelSearchService.SearchChannels:output_type -> nominal.channelsearch.v1.SearchChannelsResponse
-	12, // 48: nominal.channelsearch.v1.ChannelSearchService.BatchSearchChannels:output_type -> nominal.channelsearch.v1.BatchSearchChannelsResponse
-	16, // 49: nominal.channelsearch.v1.ChannelSearchService.ListChannelChildren:output_type -> nominal.channelsearch.v1.ListChannelChildrenResponse
-	18, // 50: nominal.channelsearch.v1.ChannelSearchService.BatchListChannelChildren:output_type -> nominal.channelsearch.v1.BatchListChannelChildrenResponse
-	21, // 51: nominal.channelsearch.v1.ChannelSearchService.ListLocators:output_type -> nominal.channelsearch.v1.ListLocatorsResponse
-	23, // 52: nominal.channelsearch.v1.ChannelSearchService.BatchListLocators:output_type -> nominal.channelsearch.v1.BatchListLocatorsResponse
-	47, // [47:53] is the sub-list for method output_type
-	41, // [41:47] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	31, // 8: nominal.channelsearch.v1.ChannelLocation.property_value:type_name -> nominal.types.TypedPropertyValue
+	32, // 9: nominal.channelsearch.v1.ChannelLocation.channel_kind:type_name -> nominal.types.series.ChannelKind
+	4,  // 10: nominal.channelsearch.v1.ChannelLocation.located:type_name -> nominal.channelsearch.v1.ExpandedLocator
+	7,  // 11: nominal.channelsearch.v1.ChannelLocation.unsaved:type_name -> nominal.channelsearch.v1.UnsavedLocation
+	0,  // 12: nominal.channelsearch.v1.ChannelEntry.kind:type_name -> nominal.channelsearch.v1.ChannelEntryKind
+	6,  // 13: nominal.channelsearch.v1.ChannelEntry.locations:type_name -> nominal.channelsearch.v1.ChannelLocation
+	33, // 14: nominal.channelsearch.v1.SearchChannelsRequest.scope:type_name -> nominal.compute.v1.DatasetScope
+	9,  // 15: nominal.channelsearch.v1.SearchChannelsRequest.query:type_name -> nominal.channelsearch.v1.ChannelSearchText
+	2,  // 16: nominal.channelsearch.v1.SearchChannelsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
+	30, // 17: nominal.channelsearch.v1.SearchChannelsRequest.data_types:type_name -> nominal.types.series.SeriesDataType
+	8,  // 18: nominal.channelsearch.v1.SearchChannelsResponse.channels:type_name -> nominal.channelsearch.v1.ChannelEntry
+	26, // 19: nominal.channelsearch.v1.BatchSearchChannelsRequest.scopes:type_name -> nominal.channelsearch.v1.BatchSearchChannelsRequest.ScopesEntry
+	9,  // 20: nominal.channelsearch.v1.BatchSearchChannelsRequest.query:type_name -> nominal.channelsearch.v1.ChannelSearchText
+	2,  // 21: nominal.channelsearch.v1.BatchSearchChannelsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
+	30, // 22: nominal.channelsearch.v1.BatchSearchChannelsRequest.data_types:type_name -> nominal.types.series.SeriesDataType
+	8,  // 23: nominal.channelsearch.v1.BatchSearchChannelsResponse.channels:type_name -> nominal.channelsearch.v1.ChannelEntry
+	4,  // 24: nominal.channelsearch.v1.ChannelPrefix.present_at:type_name -> nominal.channelsearch.v1.ExpandedLocator
+	8,  // 25: nominal.channelsearch.v1.ChannelChild.channel:type_name -> nominal.channelsearch.v1.ChannelEntry
+	14, // 26: nominal.channelsearch.v1.ChannelChild.prefix:type_name -> nominal.channelsearch.v1.ChannelPrefix
+	33, // 27: nominal.channelsearch.v1.ListChannelChildrenRequest.scope:type_name -> nominal.compute.v1.DatasetScope
+	2,  // 28: nominal.channelsearch.v1.ListChannelChildrenRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
+	15, // 29: nominal.channelsearch.v1.ListChannelChildrenResponse.children:type_name -> nominal.channelsearch.v1.ChannelChild
+	27, // 30: nominal.channelsearch.v1.BatchListChannelChildrenRequest.scopes:type_name -> nominal.channelsearch.v1.BatchListChannelChildrenRequest.ScopesEntry
+	2,  // 31: nominal.channelsearch.v1.BatchListChannelChildrenRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
+	15, // 32: nominal.channelsearch.v1.BatchListChannelChildrenResponse.children:type_name -> nominal.channelsearch.v1.ChannelChild
+	4,  // 33: nominal.channelsearch.v1.LocatorDetails.locator:type_name -> nominal.channelsearch.v1.ExpandedLocator
+	33, // 34: nominal.channelsearch.v1.ListLocatorsRequest.scope:type_name -> nominal.compute.v1.DatasetScope
+	2,  // 35: nominal.channelsearch.v1.ListLocatorsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
+	20, // 36: nominal.channelsearch.v1.ListLocatorsResponse.locators:type_name -> nominal.channelsearch.v1.LocatorDetails
+	28, // 37: nominal.channelsearch.v1.BatchListLocatorsRequest.scopes:type_name -> nominal.channelsearch.v1.BatchListLocatorsRequest.ScopesEntry
+	2,  // 38: nominal.channelsearch.v1.BatchListLocatorsRequest.time_range:type_name -> nominal.channelsearch.v1.TimeRange
+	20, // 39: nominal.channelsearch.v1.BatchListLocatorsResponse.locators:type_name -> nominal.channelsearch.v1.LocatorDetails
+	33, // 40: nominal.channelsearch.v1.BatchSearchChannelsRequest.ScopesEntry.value:type_name -> nominal.compute.v1.DatasetScope
+	33, // 41: nominal.channelsearch.v1.BatchListChannelChildrenRequest.ScopesEntry.value:type_name -> nominal.compute.v1.DatasetScope
+	33, // 42: nominal.channelsearch.v1.BatchListLocatorsRequest.ScopesEntry.value:type_name -> nominal.compute.v1.DatasetScope
+	10, // 43: nominal.channelsearch.v1.ChannelSearchService.SearchChannels:input_type -> nominal.channelsearch.v1.SearchChannelsRequest
+	12, // 44: nominal.channelsearch.v1.ChannelSearchService.BatchSearchChannels:input_type -> nominal.channelsearch.v1.BatchSearchChannelsRequest
+	16, // 45: nominal.channelsearch.v1.ChannelSearchService.ListChannelChildren:input_type -> nominal.channelsearch.v1.ListChannelChildrenRequest
+	18, // 46: nominal.channelsearch.v1.ChannelSearchService.BatchListChannelChildren:input_type -> nominal.channelsearch.v1.BatchListChannelChildrenRequest
+	21, // 47: nominal.channelsearch.v1.ChannelSearchService.ListLocators:input_type -> nominal.channelsearch.v1.ListLocatorsRequest
+	23, // 48: nominal.channelsearch.v1.ChannelSearchService.BatchListLocators:input_type -> nominal.channelsearch.v1.BatchListLocatorsRequest
+	11, // 49: nominal.channelsearch.v1.ChannelSearchService.SearchChannels:output_type -> nominal.channelsearch.v1.SearchChannelsResponse
+	13, // 50: nominal.channelsearch.v1.ChannelSearchService.BatchSearchChannels:output_type -> nominal.channelsearch.v1.BatchSearchChannelsResponse
+	17, // 51: nominal.channelsearch.v1.ChannelSearchService.ListChannelChildren:output_type -> nominal.channelsearch.v1.ListChannelChildrenResponse
+	19, // 52: nominal.channelsearch.v1.ChannelSearchService.BatchListChannelChildren:output_type -> nominal.channelsearch.v1.BatchListChannelChildrenResponse
+	22, // 53: nominal.channelsearch.v1.ChannelSearchService.ListLocators:output_type -> nominal.channelsearch.v1.ListLocatorsResponse
+	24, // 54: nominal.channelsearch.v1.ChannelSearchService.BatchListLocators:output_type -> nominal.channelsearch.v1.BatchListLocatorsResponse
+	49, // [49:55] is the sub-list for method output_type
+	43, // [43:49] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_channelsearch_v1_channel_search_proto_init() }
@@ -1978,24 +2087,27 @@ func file_nominal_protos_channelsearch_v1_channel_search_proto_init() {
 		(*SeriesId_SeriesMetadataRid)(nil),
 		(*SeriesId_LogicalSeriesRid)(nil),
 	}
-	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[4].OneofWrappers = []any{}
-	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[6].OneofWrappers = []any{
+	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[4].OneofWrappers = []any{
+		(*ChannelLocation_Located)(nil),
+		(*ChannelLocation_Unsaved)(nil),
+	}
+	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[7].OneofWrappers = []any{
 		(*ChannelSearchText_Substring)(nil),
 		(*ChannelSearchText_Subsequence)(nil),
 		(*ChannelSearchText_Fuzzy)(nil),
 	}
-	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[12].OneofWrappers = []any{
+	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[13].OneofWrappers = []any{
 		(*ChannelChild_Channel)(nil),
 		(*ChannelChild_Prefix)(nil),
 	}
-	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[17].OneofWrappers = []any{}
+	file_nominal_protos_channelsearch_v1_channel_search_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_channelsearch_v1_channel_search_proto_rawDesc), len(file_nominal_protos_channelsearch_v1_channel_search_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   26,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -14,6 +14,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -106,7 +107,7 @@ func (TemplateError) EnumDescriptor() ([]byte, []int) {
 // by commit.
 type Template struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Set by the server on create; identifies the template in updates.
+	// Set by the server on create; identifies the template in UpdateTemplateRequest.
 	Rid         string            `protobuf:"bytes,1,opt,name=rid,proto3" json:"rid,omitempty"`
 	Title       string            `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Description string            `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
@@ -667,11 +668,649 @@ func (x *GetTemplateDataSourceRefNamesResponse) GetDataSourceRefNames() []string
 	return nil
 }
 
+type UpdateTemplateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The template to update, identified by template.rid, carrying the new values of the fields in update_mask. Fields
+	// outside update_mask are ignored.
+	Template *Template `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
+	// A listed field that is empty in template is cleared, except preview_image, which must be set.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTemplateRequest) Reset() {
+	*x = UpdateTemplateRequest{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTemplateRequest) ProtoMessage() {}
+
+func (x *UpdateTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTemplateRequest.ProtoReflect.Descriptor instead.
+func (*UpdateTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UpdateTemplateRequest) GetTemplate() *Template {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+func (x *UpdateTemplateRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+type UpdateTemplateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Template      *Template              `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTemplateResponse) Reset() {
+	*x = UpdateTemplateResponse{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTemplateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTemplateResponse) ProtoMessage() {}
+
+func (x *UpdateTemplateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTemplateResponse.ProtoReflect.Descriptor instead.
+func (*UpdateTemplateResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UpdateTemplateResponse) GetTemplate() *Template {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+type ArchiveTemplatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TemplateRids  []string               `protobuf:"bytes,1,rep,name=template_rids,json=templateRids,proto3" json:"template_rids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArchiveTemplatesRequest) Reset() {
+	*x = ArchiveTemplatesRequest{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveTemplatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveTemplatesRequest) ProtoMessage() {}
+
+func (x *ArchiveTemplatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArchiveTemplatesRequest.ProtoReflect.Descriptor instead.
+func (*ArchiveTemplatesRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ArchiveTemplatesRequest) GetTemplateRids() []string {
+	if x != nil {
+		return x.TemplateRids
+	}
+	return nil
+}
+
+type ArchiveTemplatesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArchiveTemplatesResponse) Reset() {
+	*x = ArchiveTemplatesResponse{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveTemplatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveTemplatesResponse) ProtoMessage() {}
+
+func (x *ArchiveTemplatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArchiveTemplatesResponse.ProtoReflect.Descriptor instead.
+func (*ArchiveTemplatesResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{12}
+}
+
+type UnarchiveTemplatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TemplateRids  []string               `protobuf:"bytes,1,rep,name=template_rids,json=templateRids,proto3" json:"template_rids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnarchiveTemplatesRequest) Reset() {
+	*x = UnarchiveTemplatesRequest{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnarchiveTemplatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnarchiveTemplatesRequest) ProtoMessage() {}
+
+func (x *UnarchiveTemplatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnarchiveTemplatesRequest.ProtoReflect.Descriptor instead.
+func (*UnarchiveTemplatesRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UnarchiveTemplatesRequest) GetTemplateRids() []string {
+	if x != nil {
+		return x.TemplateRids
+	}
+	return nil
+}
+
+type UnarchiveTemplatesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnarchiveTemplatesResponse) Reset() {
+	*x = UnarchiveTemplatesResponse{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnarchiveTemplatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnarchiveTemplatesResponse) ProtoMessage() {}
+
+func (x *UnarchiveTemplatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnarchiveTemplatesResponse.ProtoReflect.Descriptor instead.
+func (*UnarchiveTemplatesResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{14}
+}
+
+type DuplicateTemplateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The template to copy.
+	TemplateRid string `protobuf:"bytes,1,opt,name=template_rid,json=templateRid,proto3" json:"template_rid,omitempty"`
+	// Metadata overrides for the copy. Each path in `override_mask` takes its value from here, even when empty: a
+	// listed `preview_image` that is unset gives a copy with no preview image. An unlisted `title` is generated from the
+	// source's title and `title_suffix`, an unlisted `is_published` gives an unpublished copy, and the other unlisted
+	// paths are copied from the source. Content is always copied. Every other field of `template` is ignored; the copy
+	// is a new, unarchived template created by the caller, in `workspace_rid`, with its own timestamps.
+	Template     *Template              `protobuf:"bytes,2,opt,name=template,proto3" json:"template,omitempty"`
+	OverrideMask *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=override_mask,json=overrideMask,proto3" json:"override_mask,omitempty"`
+	// The suffix of a generated copy title, such as "v2". Unset uses "copy". Ignored when `title` is overridden.
+	TitleSuffix *string `protobuf:"bytes,4,opt,name=title_suffix,json=titleSuffix,proto3,oneof" json:"title_suffix,omitempty"`
+	// The workspace of the copy. Empty uses the caller's default workspace.
+	WorkspaceRid  string `protobuf:"bytes,5,opt,name=workspace_rid,json=workspaceRid,proto3" json:"workspace_rid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DuplicateTemplateRequest) Reset() {
+	*x = DuplicateTemplateRequest{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DuplicateTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DuplicateTemplateRequest) ProtoMessage() {}
+
+func (x *DuplicateTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DuplicateTemplateRequest.ProtoReflect.Descriptor instead.
+func (*DuplicateTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *DuplicateTemplateRequest) GetTemplateRid() string {
+	if x != nil {
+		return x.TemplateRid
+	}
+	return ""
+}
+
+func (x *DuplicateTemplateRequest) GetTemplate() *Template {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+func (x *DuplicateTemplateRequest) GetOverrideMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.OverrideMask
+	}
+	return nil
+}
+
+func (x *DuplicateTemplateRequest) GetTitleSuffix() string {
+	if x != nil && x.TitleSuffix != nil {
+		return *x.TitleSuffix
+	}
+	return ""
+}
+
+func (x *DuplicateTemplateRequest) GetWorkspaceRid() string {
+	if x != nil {
+		return x.WorkspaceRid
+	}
+	return ""
+}
+
+type DuplicateTemplateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The new template.
+	Template *Template `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
+	// The first commit on the new template's main branch.
+	Commit        *v1.Commit `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DuplicateTemplateResponse) Reset() {
+	*x = DuplicateTemplateResponse{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DuplicateTemplateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DuplicateTemplateResponse) ProtoMessage() {}
+
+func (x *DuplicateTemplateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DuplicateTemplateResponse.ProtoReflect.Descriptor instead.
+func (*DuplicateTemplateResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *DuplicateTemplateResponse) GetTemplate() *Template {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+func (x *DuplicateTemplateResponse) GetCommit() *v1.Commit {
+	if x != nil {
+		return x.Commit
+	}
+	return nil
+}
+
+type MergeTemplateToMainRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	TemplateRid string                 `protobuf:"bytes,1,opt,name=template_rid,json=templateRid,proto3" json:"template_rid,omitempty"`
+	// The branch to merge.
+	Branch string `protobuf:"bytes,2,opt,name=branch,proto3" json:"branch,omitempty"`
+	// The message of the merge commit.
+	Message string `protobuf:"bytes,3,opt,name=message,proto3" json:"message,omitempty"`
+	// When set, the merge fails with Scout:CommitConflict unless this is the head of main.
+	LatestCommitOnMain *string `protobuf:"bytes,4,opt,name=latest_commit_on_main,json=latestCommitOnMain,proto3,oneof" json:"latest_commit_on_main,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *MergeTemplateToMainRequest) Reset() {
+	*x = MergeTemplateToMainRequest{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MergeTemplateToMainRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MergeTemplateToMainRequest) ProtoMessage() {}
+
+func (x *MergeTemplateToMainRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MergeTemplateToMainRequest.ProtoReflect.Descriptor instead.
+func (*MergeTemplateToMainRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *MergeTemplateToMainRequest) GetTemplateRid() string {
+	if x != nil {
+		return x.TemplateRid
+	}
+	return ""
+}
+
+func (x *MergeTemplateToMainRequest) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *MergeTemplateToMainRequest) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *MergeTemplateToMainRequest) GetLatestCommitOnMain() string {
+	if x != nil && x.LatestCommitOnMain != nil {
+		return *x.LatestCommitOnMain
+	}
+	return ""
+}
+
+type MergeTemplateToMainResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Template *Template              `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
+	// The merge commit on main.
+	Commit        *v1.Commit `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MergeTemplateToMainResponse) Reset() {
+	*x = MergeTemplateToMainResponse{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MergeTemplateToMainResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MergeTemplateToMainResponse) ProtoMessage() {}
+
+func (x *MergeTemplateToMainResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MergeTemplateToMainResponse.ProtoReflect.Descriptor instead.
+func (*MergeTemplateToMainResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *MergeTemplateToMainResponse) GetTemplate() *Template {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+func (x *MergeTemplateToMainResponse) GetCommit() *v1.Commit {
+	if x != nil {
+		return x.Commit
+	}
+	return nil
+}
+
+type RenameTemplateDataSourceRefNamesRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	TemplateRid string                 `protobuf:"bytes,1,opt,name=template_rid,json=templateRid,proto3" json:"template_rid,omitempty"`
+	// The branch to save to. Unset saves to main.
+	Branch *string `protobuf:"bytes,2,opt,name=branch,proto3,oneof" json:"branch,omitempty"`
+	// Each current ref name to its new name. Names not listed are kept, and keys the template does not read are ignored.
+	// All renames apply at once, so two names can be swapped; renaming onto a name already in use makes both channel
+	// variables read it.
+	DataSourceRefRenames map[string]string `protobuf:"bytes,3,rep,name=data_source_ref_renames,json=dataSourceRefRenames,proto3" json:"data_source_ref_renames,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *RenameTemplateDataSourceRefNamesRequest) Reset() {
+	*x = RenameTemplateDataSourceRefNamesRequest{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenameTemplateDataSourceRefNamesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenameTemplateDataSourceRefNamesRequest) ProtoMessage() {}
+
+func (x *RenameTemplateDataSourceRefNamesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenameTemplateDataSourceRefNamesRequest.ProtoReflect.Descriptor instead.
+func (*RenameTemplateDataSourceRefNamesRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *RenameTemplateDataSourceRefNamesRequest) GetTemplateRid() string {
+	if x != nil {
+		return x.TemplateRid
+	}
+	return ""
+}
+
+func (x *RenameTemplateDataSourceRefNamesRequest) GetBranch() string {
+	if x != nil && x.Branch != nil {
+		return *x.Branch
+	}
+	return ""
+}
+
+func (x *RenameTemplateDataSourceRefNamesRequest) GetDataSourceRefRenames() map[string]string {
+	if x != nil {
+		return x.DataSourceRefRenames
+	}
+	return nil
+}
+
+type RenameTemplateDataSourceRefNamesResponse struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Template *Template              `protobuf:"bytes,1,opt,name=template,proto3" json:"template,omitempty"`
+	// The working-state commit the renamed content was saved as.
+	Commit        *v1.Commit `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenameTemplateDataSourceRefNamesResponse) Reset() {
+	*x = RenameTemplateDataSourceRefNamesResponse{}
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenameTemplateDataSourceRefNamesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenameTemplateDataSourceRefNamesResponse) ProtoMessage() {}
+
+func (x *RenameTemplateDataSourceRefNamesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_templates_v1_templates_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenameTemplateDataSourceRefNamesResponse.ProtoReflect.Descriptor instead.
+func (*RenameTemplateDataSourceRefNamesResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_templates_v1_templates_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *RenameTemplateDataSourceRefNamesResponse) GetTemplate() *Template {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+func (x *RenameTemplateDataSourceRefNamesResponse) GetCommit() *v1.Commit {
+	if x != nil {
+		return x.Commit
+	}
+	return nil
+}
+
 var File_nominal_protos_templates_v1_templates_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_templates_v1_templates_proto_rawDesc = "" +
 	"\n" +
-	"+nominal/protos/templates/v1/templates.proto\x12\x14nominal.templates.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a(nominal/protos/templates/v1/search.proto\x1a!nominal/protos/types/images.proto\x1a-nominal/protos/versioning/v1/versioning.proto\"\xd2\a\n" +
+	"+nominal/protos/templates/v1/templates.proto\x12\x14nominal.templates.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a(nominal/protos/templates/v1/search.proto\x1a!nominal/protos/types/images.proto\x1a-nominal/protos/versioning/v1/versioning.proto\"\xd2\a\n" +
 	"\bTemplate\x12E\n" +
 	"\x03rid\x18\x01 \x01(\tB3\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a'\n" +
 	"%io.nominal.scout.rids.api.TemplateRidR\x03rid\x12\x1e\n" +
@@ -732,7 +1371,64 @@ const file_nominal_protos_templates_v1_templates_proto_rawDesc = "" +
 	"\x18template.version.bounded\x123branch and commit names are at most 1024 characters\x1a8this.branch.size() <= 1024 && this.commit.size() <= 1024R\aversion\"\x88\x01\n" +
 	"%GetTemplateDataSourceRefNamesResponse\x12_\n" +
 	"\x15data_source_ref_names\x18\x01 \x03(\tB,\x9a\xb2\x1a(\n" +
-	"&io.nominal.scout.api.DataSourceRefNameR\x12dataSourceRefNames*\xf2\x05\n" +
+	"&io.nominal.scout.api.DataSourceRefNameR\x12dataSourceRefNames\"\x9e\x04\n" +
+	"\x15UpdateTemplateRequest\x12B\n" +
+	"\btemplate\x18\x01 \x01(\v2\x1e.nominal.templates.v1.TemplateB\x06\xbaH\x03\xc8\x01\x01R\btemplate\x12\xc0\x03\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x82\x03\xbaH\xfe\x02\xba\x01N\n" +
+	"\x15update_mask.non_empty\x12\x1emust contain at least one path\x1a\x15this.paths.size() > 0\xba\x01\xdd\x01\n" +
+	"\x1bupdate_mask.supported_paths\x12Spaths must be title, description, labels, properties, is_published or preview_image\x1aithis.paths.all(p, p in ['title', 'description', 'labels', 'properties', 'is_published', 'preview_image'])\xba\x01F\n" +
+	"\x18update_mask.unique_paths\x12\x15paths must not repeat\x1a\x13this.paths.unique()\xc8\x01\x01R\n" +
+	"updateMask\"T\n" +
+	"\x16UpdateTemplateResponse\x12:\n" +
+	"\btemplate\x18\x01 \x01(\v2\x1e.nominal.templates.v1.TemplateR\btemplate\"\x81\x01\n" +
+	"\x17ArchiveTemplatesRequest\x12f\n" +
+	"\rtemplate_rids\x18\x01 \x03(\tBA\xbaH\x13\x92\x01\x10\b\x01\x10\xe8\a\x18\x01\"\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.scout.rids.api.TemplateRidR\ftemplateRids\"\x1a\n" +
+	"\x18ArchiveTemplatesResponse\"\x83\x01\n" +
+	"\x19UnarchiveTemplatesRequest\x12f\n" +
+	"\rtemplate_rids\x18\x01 \x03(\tBA\xbaH\x13\x92\x01\x10\b\x01\x10\xe8\a\x18\x01\"\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.scout.rids.api.TemplateRidR\ftemplateRids\"\x1c\n" +
+	"\x1aUnarchiveTemplatesResponse\"\xbf\x05\n" +
+	"\x18DuplicateTemplateRequest\x12X\n" +
+	"\ftemplate_rid\x18\x01 \x01(\tB5\xbaH\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.scout.rids.api.TemplateRidR\vtemplateRid\x12:\n" +
+	"\btemplate\x18\x02 \x01(\v2\x1e.nominal.templates.v1.TemplateR\btemplate\x12\xf4\x02\n" +
+	"\roverride_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\xb2\x02\xbaH\xae\x02\xba\x01\xdf\x01\n" +
+	"\x1doverride_mask.supported_paths\x12Spaths must be title, description, labels, properties, is_published or preview_image\x1aithis.paths.all(p, p in ['title', 'description', 'labels', 'properties', 'is_published', 'preview_image'])\xba\x01H\n" +
+	"\x1aoverride_mask.unique_paths\x12\x15paths must not repeat\x1a\x13this.paths.unique()R\foverrideMask\x120\n" +
+	"\ftitle_suffix\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bH\x00R\vtitleSuffix\x88\x01\x01\x12S\n" +
+	"\rworkspace_rid\x18\x05 \x01(\tB.\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a\"\n" +
+	" io.nominal.api.rids.WorkspaceRidR\fworkspaceRidB\x0f\n" +
+	"\r_title_suffix\"\x8e\x01\n" +
+	"\x19DuplicateTemplateResponse\x12:\n" +
+	"\btemplate\x18\x01 \x01(\v2\x1e.nominal.templates.v1.TemplateR\btemplate\x125\n" +
+	"\x06commit\x18\x02 \x01(\v2\x1d.nominal.versioning.v1.CommitR\x06commit\"\xbc\x03\n" +
+	"\x1aMergeTemplateToMainRequest\x12X\n" +
+	"\ftemplate_rid\x18\x01 \x01(\tB5\xbaH\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.scout.rids.api.TemplateRidR\vtemplateRid\x12\x95\x01\n" +
+	"\x06branch\x18\x02 \x01(\tB}\xbaHJ\xba\x01@\n" +
+	"\x0fbranch.not_main\x12\x1dcannot merge main into itself\x1a\x0ethis != 'main'r\x05\x10\x01\x18\x80\b\x9a\xb2\x1a,\n" +
+	"*io.nominal.scout.versioning.api.BranchNameR\x06branch\x12\"\n" +
+	"\amessage\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x90NR\amessage\x12n\n" +
+	"\x15latest_commit_on_main\x18\x04 \x01(\tB6\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a*\n" +
+	"(io.nominal.scout.versioning.api.CommitIdH\x00R\x12latestCommitOnMain\x88\x01\x01B\x18\n" +
+	"\x16_latest_commit_on_main\"\x90\x01\n" +
+	"\x1bMergeTemplateToMainResponse\x12:\n" +
+	"\btemplate\x18\x01 \x01(\v2\x1e.nominal.templates.v1.TemplateR\btemplate\x125\n" +
+	"\x06commit\x18\x02 \x01(\v2\x1d.nominal.versioning.v1.CommitR\x06commit\"\xb2\x04\n" +
+	"'RenameTemplateDataSourceRefNamesRequest\x12X\n" +
+	"\ftemplate_rid\x18\x01 \x01(\tB5\xbaH\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.scout.rids.api.TemplateRidR\vtemplateRid\x12W\n" +
+	"\x06branch\x18\x02 \x01(\tB:\xbaH\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1a,\n" +
+	"*io.nominal.scout.versioning.api.BranchNameH\x00R\x06branch\x88\x01\x01\x12\xff\x01\n" +
+	"\x17data_source_ref_renames\x18\x03 \x03(\v2W.nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest.DataSourceRefRenamesEntryBo\xbaH\x18\x9a\x01\x15\x10\xe8\a\"\ar\x05\x10\x01\x18\x80\b*\ar\x05\x10\x01\x18\x80\b\x9a\xb2\x1aP\x12&io.nominal.scout.api.DataSourceRefName\x1a&io.nominal.scout.api.DataSourceRefNameR\x14dataSourceRefRenames\x1aG\n" +
+	"\x19DataSourceRefRenamesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\t\n" +
+	"\a_branch\"\x9d\x01\n" +
+	"(RenameTemplateDataSourceRefNamesResponse\x12:\n" +
+	"\btemplate\x18\x01 \x01(\v2\x1e.nominal.templates.v1.TemplateR\btemplate\x125\n" +
+	"\x06commit\x18\x02 \x01(\v2\x1d.nominal.versioning.v1.CommitR\x06commit*\xf2\x05\n" +
 	"\rTemplateError\x12R\n" +
 	"\x1eTEMPLATE_ERROR_INVALID_REQUEST\x10\x00\x1a.\xb2\xb2\x1a*\n" +
 	"\x10INVALID_ARGUMENT\x12\x16InvalidTemplateRequest\x12J\n" +
@@ -749,12 +1445,18 @@ const file_nominal_protos_templates_v1_templates_proto_rawDesc = "" +
 	"!TEMPLATE_ERROR_INVALID_PAGE_TOKEN\x10\x06\x1a4\xb2\xb2\x1a0\n" +
 	"\x10INVALID_ARGUMENT\x12\x1cCannotDeserializeSearchToken\x12J\n" +
 	"\"TEMPLATE_ERROR_WORKSPACE_NOT_FOUND\x10\a\x1a\"\xb2\xb2\x1a\x1e\n" +
-	"\tNOT_FOUND\x12\x11WorkspaceNotFound2\xc8\x05\n" +
+	"\tNOT_FOUND\x12\x11WorkspaceNotFound2\x97\x0e\n" +
 	"\x0fTemplateService\x12\x92\x01\n" +
 	"\vGetTemplate\x12(.nominal.templates.v1.GetTemplateRequest\x1a).nominal.templates.v1.GetTemplateResponse\".\x82\xd3\xe4\x93\x02(\x12&/templates/v1/templates/{template_rid}\x12\xa2\x01\n" +
 	"\x11BatchGetTemplates\x12..nominal.templates.v1.BatchGetTemplatesRequest\x1a/.nominal.templates.v1.BatchGetTemplatesResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/templates/v1/templates/batch-get\x12\x99\x01\n" +
 	"\x0fSearchTemplates\x12,.nominal.templates.v1.SearchTemplatesRequest\x1a-.nominal.templates.v1.SearchTemplatesResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/templates/v1/templates/search\x12\xde\x01\n" +
-	"\x1dGetTemplateDataSourceRefNames\x12:.nominal.templates.v1.GetTemplateDataSourceRefNamesRequest\x1a;.nominal.templates.v1.GetTemplateDataSourceRefNamesResponse\"D\x82\xd3\xe4\x93\x02>\x12</templates/v1/templates/{template_rid}/data-source-ref-namesB\xf1\x01\n" +
+	"\x1dGetTemplateDataSourceRefNames\x12:.nominal.templates.v1.GetTemplateDataSourceRefNamesRequest\x1a;.nominal.templates.v1.GetTemplateDataSourceRefNamesResponse\"D\x82\xd3\xe4\x93\x02>\x12</templates/v1/templates/{template_rid}/data-source-ref-names\x12\x9e\x01\n" +
+	"\x0eUpdateTemplate\x12+.nominal.templates.v1.UpdateTemplateRequest\x1a,.nominal.templates.v1.UpdateTemplateResponse\"1\x82\xd3\xe4\x93\x02+:\x01*\x1a&/templates/v1/templates/{template.rid}\x12\x9d\x01\n" +
+	"\x10ArchiveTemplates\x12-.nominal.templates.v1.ArchiveTemplatesRequest\x1a..nominal.templates.v1.ArchiveTemplatesResponse\"*\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/templates/v1/templates/archive\x12\xa5\x01\n" +
+	"\x12UnarchiveTemplates\x12/.nominal.templates.v1.UnarchiveTemplatesRequest\x1a0.nominal.templates.v1.UnarchiveTemplatesResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/templates/v1/templates/unarchive\x12\xb1\x01\n" +
+	"\x11DuplicateTemplate\x12..nominal.templates.v1.DuplicateTemplateRequest\x1a/.nominal.templates.v1.DuplicateTemplateResponse\";\x82\xd3\xe4\x93\x025:\x01*\"0/templates/v1/templates/{template_rid}/duplicate\x12\xbb\x01\n" +
+	"\x13MergeTemplateToMain\x120.nominal.templates.v1.MergeTemplateToMainRequest\x1a1.nominal.templates.v1.MergeTemplateToMainResponse\"?\x82\xd3\xe4\x93\x029:\x01*\"4/templates/v1/templates/{template_rid}/merge-to-main\x12\xf1\x01\n" +
+	" RenameTemplateDataSourceRefNames\x12=.nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest\x1a>.nominal.templates.v1.RenameTemplateDataSourceRefNamesResponse\"N\x82\xd3\xe4\x93\x02H:\x01*\"C/templates/v1/templates/{template_rid}/rename-data-source-ref-namesB\xf1\x01\n" +
 	"\x18com.nominal.templates.v1B\x0eTemplatesProtoP\x01ZSgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/templates/v1;templatesv1\xa2\x02\x03NTX\xaa\x02\x14Nominal.Templates.V1\xca\x02\x14Nominal\\Templates\\V1\xe2\x02 Nominal\\Templates\\V1\\GPBMetadata\xea\x02\x16Nominal::Templates::V1b\x06proto3"
 
 var (
@@ -770,53 +1472,91 @@ func file_nominal_protos_templates_v1_templates_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_templates_v1_templates_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_nominal_protos_templates_v1_templates_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_nominal_protos_templates_v1_templates_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_nominal_protos_templates_v1_templates_proto_goTypes = []any{
-	(TemplateError)(0),                            // 0: nominal.templates.v1.TemplateError
-	(*Template)(nil),                              // 1: nominal.templates.v1.Template
-	(*GetTemplateRequest)(nil),                    // 2: nominal.templates.v1.GetTemplateRequest
-	(*GetTemplateResponse)(nil),                   // 3: nominal.templates.v1.GetTemplateResponse
-	(*BatchGetTemplatesRequest)(nil),              // 4: nominal.templates.v1.BatchGetTemplatesRequest
-	(*BatchGetTemplatesResponse)(nil),             // 5: nominal.templates.v1.BatchGetTemplatesResponse
-	(*SearchTemplatesRequest)(nil),                // 6: nominal.templates.v1.SearchTemplatesRequest
-	(*SearchTemplatesResponse)(nil),               // 7: nominal.templates.v1.SearchTemplatesResponse
-	(*GetTemplateDataSourceRefNamesRequest)(nil),  // 8: nominal.templates.v1.GetTemplateDataSourceRefNamesRequest
-	(*GetTemplateDataSourceRefNamesResponse)(nil), // 9: nominal.templates.v1.GetTemplateDataSourceRefNamesResponse
-	nil,                           // 10: nominal.templates.v1.Template.PropertiesEntry
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
-	(*types.ThemeAwareImage)(nil), // 12: nominal.types.ThemeAwareImage
-	(*v1.BranchOrCommit)(nil),     // 13: nominal.versioning.v1.BranchOrCommit
-	(*v1.Commit)(nil),             // 14: nominal.versioning.v1.Commit
-	(*TemplateSearchQuery)(nil),   // 15: nominal.templates.v1.TemplateSearchQuery
-	(*TemplateSortOptions)(nil),   // 16: nominal.templates.v1.TemplateSortOptions
+	(TemplateError)(0),                               // 0: nominal.templates.v1.TemplateError
+	(*Template)(nil),                                 // 1: nominal.templates.v1.Template
+	(*GetTemplateRequest)(nil),                       // 2: nominal.templates.v1.GetTemplateRequest
+	(*GetTemplateResponse)(nil),                      // 3: nominal.templates.v1.GetTemplateResponse
+	(*BatchGetTemplatesRequest)(nil),                 // 4: nominal.templates.v1.BatchGetTemplatesRequest
+	(*BatchGetTemplatesResponse)(nil),                // 5: nominal.templates.v1.BatchGetTemplatesResponse
+	(*SearchTemplatesRequest)(nil),                   // 6: nominal.templates.v1.SearchTemplatesRequest
+	(*SearchTemplatesResponse)(nil),                  // 7: nominal.templates.v1.SearchTemplatesResponse
+	(*GetTemplateDataSourceRefNamesRequest)(nil),     // 8: nominal.templates.v1.GetTemplateDataSourceRefNamesRequest
+	(*GetTemplateDataSourceRefNamesResponse)(nil),    // 9: nominal.templates.v1.GetTemplateDataSourceRefNamesResponse
+	(*UpdateTemplateRequest)(nil),                    // 10: nominal.templates.v1.UpdateTemplateRequest
+	(*UpdateTemplateResponse)(nil),                   // 11: nominal.templates.v1.UpdateTemplateResponse
+	(*ArchiveTemplatesRequest)(nil),                  // 12: nominal.templates.v1.ArchiveTemplatesRequest
+	(*ArchiveTemplatesResponse)(nil),                 // 13: nominal.templates.v1.ArchiveTemplatesResponse
+	(*UnarchiveTemplatesRequest)(nil),                // 14: nominal.templates.v1.UnarchiveTemplatesRequest
+	(*UnarchiveTemplatesResponse)(nil),               // 15: nominal.templates.v1.UnarchiveTemplatesResponse
+	(*DuplicateTemplateRequest)(nil),                 // 16: nominal.templates.v1.DuplicateTemplateRequest
+	(*DuplicateTemplateResponse)(nil),                // 17: nominal.templates.v1.DuplicateTemplateResponse
+	(*MergeTemplateToMainRequest)(nil),               // 18: nominal.templates.v1.MergeTemplateToMainRequest
+	(*MergeTemplateToMainResponse)(nil),              // 19: nominal.templates.v1.MergeTemplateToMainResponse
+	(*RenameTemplateDataSourceRefNamesRequest)(nil),  // 20: nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest
+	(*RenameTemplateDataSourceRefNamesResponse)(nil), // 21: nominal.templates.v1.RenameTemplateDataSourceRefNamesResponse
+	nil,                           // 22: nominal.templates.v1.Template.PropertiesEntry
+	nil,                           // 23: nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest.DataSourceRefRenamesEntry
+	(*timestamppb.Timestamp)(nil), // 24: google.protobuf.Timestamp
+	(*types.ThemeAwareImage)(nil), // 25: nominal.types.ThemeAwareImage
+	(*v1.BranchOrCommit)(nil),     // 26: nominal.versioning.v1.BranchOrCommit
+	(*v1.Commit)(nil),             // 27: nominal.versioning.v1.Commit
+	(*TemplateSearchQuery)(nil),   // 28: nominal.templates.v1.TemplateSearchQuery
+	(*TemplateSortOptions)(nil),   // 29: nominal.templates.v1.TemplateSortOptions
+	(*fieldmaskpb.FieldMask)(nil), // 30: google.protobuf.FieldMask
 }
 var file_nominal_protos_templates_v1_templates_proto_depIdxs = []int32{
-	10, // 0: nominal.templates.v1.Template.properties:type_name -> nominal.templates.v1.Template.PropertiesEntry
-	11, // 1: nominal.templates.v1.Template.created_at:type_name -> google.protobuf.Timestamp
-	11, // 2: nominal.templates.v1.Template.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 3: nominal.templates.v1.Template.main_branch_committed_at:type_name -> google.protobuf.Timestamp
-	12, // 4: nominal.templates.v1.Template.preview_image:type_name -> nominal.types.ThemeAwareImage
-	13, // 5: nominal.templates.v1.GetTemplateRequest.version:type_name -> nominal.versioning.v1.BranchOrCommit
+	22, // 0: nominal.templates.v1.Template.properties:type_name -> nominal.templates.v1.Template.PropertiesEntry
+	24, // 1: nominal.templates.v1.Template.created_at:type_name -> google.protobuf.Timestamp
+	24, // 2: nominal.templates.v1.Template.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 3: nominal.templates.v1.Template.main_branch_committed_at:type_name -> google.protobuf.Timestamp
+	25, // 4: nominal.templates.v1.Template.preview_image:type_name -> nominal.types.ThemeAwareImage
+	26, // 5: nominal.templates.v1.GetTemplateRequest.version:type_name -> nominal.versioning.v1.BranchOrCommit
 	1,  // 6: nominal.templates.v1.GetTemplateResponse.template:type_name -> nominal.templates.v1.Template
-	14, // 7: nominal.templates.v1.GetTemplateResponse.commit:type_name -> nominal.versioning.v1.Commit
+	27, // 7: nominal.templates.v1.GetTemplateResponse.commit:type_name -> nominal.versioning.v1.Commit
 	1,  // 8: nominal.templates.v1.BatchGetTemplatesResponse.templates:type_name -> nominal.templates.v1.Template
-	15, // 9: nominal.templates.v1.SearchTemplatesRequest.query:type_name -> nominal.templates.v1.TemplateSearchQuery
-	16, // 10: nominal.templates.v1.SearchTemplatesRequest.sort:type_name -> nominal.templates.v1.TemplateSortOptions
+	28, // 9: nominal.templates.v1.SearchTemplatesRequest.query:type_name -> nominal.templates.v1.TemplateSearchQuery
+	29, // 10: nominal.templates.v1.SearchTemplatesRequest.sort:type_name -> nominal.templates.v1.TemplateSortOptions
 	1,  // 11: nominal.templates.v1.SearchTemplatesResponse.templates:type_name -> nominal.templates.v1.Template
-	13, // 12: nominal.templates.v1.GetTemplateDataSourceRefNamesRequest.version:type_name -> nominal.versioning.v1.BranchOrCommit
-	2,  // 13: nominal.templates.v1.TemplateService.GetTemplate:input_type -> nominal.templates.v1.GetTemplateRequest
-	4,  // 14: nominal.templates.v1.TemplateService.BatchGetTemplates:input_type -> nominal.templates.v1.BatchGetTemplatesRequest
-	6,  // 15: nominal.templates.v1.TemplateService.SearchTemplates:input_type -> nominal.templates.v1.SearchTemplatesRequest
-	8,  // 16: nominal.templates.v1.TemplateService.GetTemplateDataSourceRefNames:input_type -> nominal.templates.v1.GetTemplateDataSourceRefNamesRequest
-	3,  // 17: nominal.templates.v1.TemplateService.GetTemplate:output_type -> nominal.templates.v1.GetTemplateResponse
-	5,  // 18: nominal.templates.v1.TemplateService.BatchGetTemplates:output_type -> nominal.templates.v1.BatchGetTemplatesResponse
-	7,  // 19: nominal.templates.v1.TemplateService.SearchTemplates:output_type -> nominal.templates.v1.SearchTemplatesResponse
-	9,  // 20: nominal.templates.v1.TemplateService.GetTemplateDataSourceRefNames:output_type -> nominal.templates.v1.GetTemplateDataSourceRefNamesResponse
-	17, // [17:21] is the sub-list for method output_type
-	13, // [13:17] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	26, // 12: nominal.templates.v1.GetTemplateDataSourceRefNamesRequest.version:type_name -> nominal.versioning.v1.BranchOrCommit
+	1,  // 13: nominal.templates.v1.UpdateTemplateRequest.template:type_name -> nominal.templates.v1.Template
+	30, // 14: nominal.templates.v1.UpdateTemplateRequest.update_mask:type_name -> google.protobuf.FieldMask
+	1,  // 15: nominal.templates.v1.UpdateTemplateResponse.template:type_name -> nominal.templates.v1.Template
+	1,  // 16: nominal.templates.v1.DuplicateTemplateRequest.template:type_name -> nominal.templates.v1.Template
+	30, // 17: nominal.templates.v1.DuplicateTemplateRequest.override_mask:type_name -> google.protobuf.FieldMask
+	1,  // 18: nominal.templates.v1.DuplicateTemplateResponse.template:type_name -> nominal.templates.v1.Template
+	27, // 19: nominal.templates.v1.DuplicateTemplateResponse.commit:type_name -> nominal.versioning.v1.Commit
+	1,  // 20: nominal.templates.v1.MergeTemplateToMainResponse.template:type_name -> nominal.templates.v1.Template
+	27, // 21: nominal.templates.v1.MergeTemplateToMainResponse.commit:type_name -> nominal.versioning.v1.Commit
+	23, // 22: nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest.data_source_ref_renames:type_name -> nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest.DataSourceRefRenamesEntry
+	1,  // 23: nominal.templates.v1.RenameTemplateDataSourceRefNamesResponse.template:type_name -> nominal.templates.v1.Template
+	27, // 24: nominal.templates.v1.RenameTemplateDataSourceRefNamesResponse.commit:type_name -> nominal.versioning.v1.Commit
+	2,  // 25: nominal.templates.v1.TemplateService.GetTemplate:input_type -> nominal.templates.v1.GetTemplateRequest
+	4,  // 26: nominal.templates.v1.TemplateService.BatchGetTemplates:input_type -> nominal.templates.v1.BatchGetTemplatesRequest
+	6,  // 27: nominal.templates.v1.TemplateService.SearchTemplates:input_type -> nominal.templates.v1.SearchTemplatesRequest
+	8,  // 28: nominal.templates.v1.TemplateService.GetTemplateDataSourceRefNames:input_type -> nominal.templates.v1.GetTemplateDataSourceRefNamesRequest
+	10, // 29: nominal.templates.v1.TemplateService.UpdateTemplate:input_type -> nominal.templates.v1.UpdateTemplateRequest
+	12, // 30: nominal.templates.v1.TemplateService.ArchiveTemplates:input_type -> nominal.templates.v1.ArchiveTemplatesRequest
+	14, // 31: nominal.templates.v1.TemplateService.UnarchiveTemplates:input_type -> nominal.templates.v1.UnarchiveTemplatesRequest
+	16, // 32: nominal.templates.v1.TemplateService.DuplicateTemplate:input_type -> nominal.templates.v1.DuplicateTemplateRequest
+	18, // 33: nominal.templates.v1.TemplateService.MergeTemplateToMain:input_type -> nominal.templates.v1.MergeTemplateToMainRequest
+	20, // 34: nominal.templates.v1.TemplateService.RenameTemplateDataSourceRefNames:input_type -> nominal.templates.v1.RenameTemplateDataSourceRefNamesRequest
+	3,  // 35: nominal.templates.v1.TemplateService.GetTemplate:output_type -> nominal.templates.v1.GetTemplateResponse
+	5,  // 36: nominal.templates.v1.TemplateService.BatchGetTemplates:output_type -> nominal.templates.v1.BatchGetTemplatesResponse
+	7,  // 37: nominal.templates.v1.TemplateService.SearchTemplates:output_type -> nominal.templates.v1.SearchTemplatesResponse
+	9,  // 38: nominal.templates.v1.TemplateService.GetTemplateDataSourceRefNames:output_type -> nominal.templates.v1.GetTemplateDataSourceRefNamesResponse
+	11, // 39: nominal.templates.v1.TemplateService.UpdateTemplate:output_type -> nominal.templates.v1.UpdateTemplateResponse
+	13, // 40: nominal.templates.v1.TemplateService.ArchiveTemplates:output_type -> nominal.templates.v1.ArchiveTemplatesResponse
+	15, // 41: nominal.templates.v1.TemplateService.UnarchiveTemplates:output_type -> nominal.templates.v1.UnarchiveTemplatesResponse
+	17, // 42: nominal.templates.v1.TemplateService.DuplicateTemplate:output_type -> nominal.templates.v1.DuplicateTemplateResponse
+	19, // 43: nominal.templates.v1.TemplateService.MergeTemplateToMain:output_type -> nominal.templates.v1.MergeTemplateToMainResponse
+	21, // 44: nominal.templates.v1.TemplateService.RenameTemplateDataSourceRefNames:output_type -> nominal.templates.v1.RenameTemplateDataSourceRefNamesResponse
+	35, // [35:45] is the sub-list for method output_type
+	25, // [25:35] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_templates_v1_templates_proto_init() }
@@ -826,13 +1566,16 @@ func file_nominal_protos_templates_v1_templates_proto_init() {
 	}
 	file_nominal_protos_templates_v1_search_proto_init()
 	file_nominal_protos_templates_v1_templates_proto_msgTypes[5].OneofWrappers = []any{}
+	file_nominal_protos_templates_v1_templates_proto_msgTypes[15].OneofWrappers = []any{}
+	file_nominal_protos_templates_v1_templates_proto_msgTypes[17].OneofWrappers = []any{}
+	file_nominal_protos_templates_v1_templates_proto_msgTypes[19].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_templates_v1_templates_proto_rawDesc), len(file_nominal_protos_templates_v1_templates_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

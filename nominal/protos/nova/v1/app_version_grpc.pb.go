@@ -8,6 +8,7 @@ package novav1
 
 import (
 	context "context"
+	httpbody "google.golang.org/genproto/googleapis/api/httpbody"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -21,6 +22,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	AppVersionService_CreateAppVersion_FullMethodName    = "/nominal.nova.v1.AppVersionService/CreateAppVersion"
 	AppVersionService_GetAppVersion_FullMethodName       = "/nominal.nova.v1.AppVersionService/GetAppVersion"
+	AppVersionService_GetAppVersionFile_FullMethodName   = "/nominal.nova.v1.AppVersionService/GetAppVersionFile"
 	AppVersionService_UpdateAppVersion_FullMethodName    = "/nominal.nova.v1.AppVersionService/UpdateAppVersion"
 	AppVersionService_DeleteAppVersion_FullMethodName    = "/nominal.nova.v1.AppVersionService/DeleteAppVersion"
 	AppVersionService_ReleaseAppVersion_FullMethodName   = "/nominal.nova.v1.AppVersionService/ReleaseAppVersion"
@@ -60,6 +62,22 @@ type AppVersionServiceClient interface {
 	// - PERMISSION_DENIED: Nova is not enabled for the caller's organization.
 	// - NOT_FOUND: no version has this RID, or the caller cannot view Nova apps in its workspace.
 	GetAppVersion(ctx context.Context, in *GetAppVersionRequest, opts ...grpc.CallOption) (*GetAppVersionResponse, error)
+	// Streams one file from an app version's bundle, such as its index.html or source.txt. The response is
+	// google.api.HttpBody: the first message carries the media type inferred from the file's extension, and the
+	// messages' data in order are the file's bytes.
+	//
+	// Streams only files of a scan-passed, released and unarchived version of an unarchived app. A sandboxed
+	// version has only index.html and source.txt, and this is the only way to read them. The caller needs
+	// workspace:view_nova_apps in the version's workspace.
+	//
+	// Errors:
+	//   - PERMISSION_DENIED: apps are not enabled for the caller's organization.
+	//   - INVALID_ARGUMENT: the path is not a valid bundle-relative path.
+	//   - NOT_FOUND: no version has this RID, the caller cannot view apps in its workspace, the version is not
+	//     served, or its bundle has no file at this path. The call fails before any content is sent.
+	//
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	GetAppVersionFile(ctx context.Context, in *GetAppVersionFileRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[httpbody.HttpBody], error)
 	// Deprecated: Do not use.
 	// Deprecated: versions are immutable; create a new version with
 	// CreateAppVersion instead. Unimplemented.
@@ -109,6 +127,25 @@ func (c *appVersionServiceClient) GetAppVersion(ctx context.Context, in *GetAppV
 	}
 	return out, nil
 }
+
+func (c *appVersionServiceClient) GetAppVersionFile(ctx context.Context, in *GetAppVersionFileRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[httpbody.HttpBody], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &AppVersionService_ServiceDesc.Streams[0], AppVersionService_GetAppVersionFile_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[GetAppVersionFileRequest, httpbody.HttpBody]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type AppVersionService_GetAppVersionFileClient = grpc.ServerStreamingClient[httpbody.HttpBody]
 
 // Deprecated: Do not use.
 func (c *appVersionServiceClient) UpdateAppVersion(ctx context.Context, in *UpdateAppVersionRequest, opts ...grpc.CallOption) (*UpdateAppVersionResponse, error) {
@@ -203,6 +240,22 @@ type AppVersionServiceServer interface {
 	// - PERMISSION_DENIED: Nova is not enabled for the caller's organization.
 	// - NOT_FOUND: no version has this RID, or the caller cannot view Nova apps in its workspace.
 	GetAppVersion(context.Context, *GetAppVersionRequest) (*GetAppVersionResponse, error)
+	// Streams one file from an app version's bundle, such as its index.html or source.txt. The response is
+	// google.api.HttpBody: the first message carries the media type inferred from the file's extension, and the
+	// messages' data in order are the file's bytes.
+	//
+	// Streams only files of a scan-passed, released and unarchived version of an unarchived app. A sandboxed
+	// version has only index.html and source.txt, and this is the only way to read them. The caller needs
+	// workspace:view_nova_apps in the version's workspace.
+	//
+	// Errors:
+	//   - PERMISSION_DENIED: apps are not enabled for the caller's organization.
+	//   - INVALID_ARGUMENT: the path is not a valid bundle-relative path.
+	//   - NOT_FOUND: no version has this RID, the caller cannot view apps in its workspace, the version is not
+	//     served, or its bundle has no file at this path. The call fails before any content is sent.
+	//
+	// buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+	GetAppVersionFile(*GetAppVersionFileRequest, grpc.ServerStreamingServer[httpbody.HttpBody]) error
 	// Deprecated: Do not use.
 	// Deprecated: versions are immutable; create a new version with
 	// CreateAppVersion instead. Unimplemented.
@@ -238,6 +291,9 @@ func (UnimplementedAppVersionServiceServer) CreateAppVersion(context.Context, *C
 }
 func (UnimplementedAppVersionServiceServer) GetAppVersion(context.Context, *GetAppVersionRequest) (*GetAppVersionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetAppVersion not implemented")
+}
+func (UnimplementedAppVersionServiceServer) GetAppVersionFile(*GetAppVersionFileRequest, grpc.ServerStreamingServer[httpbody.HttpBody]) error {
+	return status.Error(codes.Unimplemented, "method GetAppVersionFile not implemented")
 }
 func (UnimplementedAppVersionServiceServer) UpdateAppVersion(context.Context, *UpdateAppVersionRequest) (*UpdateAppVersionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateAppVersion not implemented")
@@ -313,6 +369,17 @@ func _AppVersionService_GetAppVersion_Handler(srv interface{}, ctx context.Conte
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _AppVersionService_GetAppVersionFile_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(GetAppVersionFileRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(AppVersionServiceServer).GetAppVersionFile(m, &grpc.GenericServerStream[GetAppVersionFileRequest, httpbody.HttpBody]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type AppVersionService_GetAppVersionFileServer = grpc.ServerStreamingServer[httpbody.HttpBody]
 
 func _AppVersionService_UpdateAppVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdateAppVersionRequest)
@@ -462,6 +529,12 @@ var AppVersionService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _AppVersionService_SearchAppVersions_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "GetAppVersionFile",
+			Handler:       _AppVersionService_GetAppVersionFile_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "nominal/protos/nova/v1/app_version.proto",
 }

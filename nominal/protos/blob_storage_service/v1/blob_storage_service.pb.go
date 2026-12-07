@@ -9,6 +9,7 @@ package blob_storage_servicev1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/validate/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -292,9 +293,9 @@ var File_nominal_protos_blob_storage_service_v1_blob_storage_service_proto proto
 
 const file_nominal_protos_blob_storage_service_v1_blob_storage_service_proto_rawDesc = "" +
 	"\n" +
-	"Anominal/protos/blob_storage_service/v1/blob_storage_service.proto\x12\x1fnominal.blob_storage_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xaf\x01\n" +
-	"\x12ResourceIdentifier\x12\x98\x01\n" +
-	"\x03rid\x18\x01 \x01(\tB\x85\x01\xbaHZ\xc8\x01\x01rU2S^ri\\.[a-z][a-z0-9\\-]*\\.([a-z0-9][a-z0-9\\-]*)?\\.[a-z][a-z0-9\\-]*\\.[a-zA-Z0-9\\-\\._]+$\x9a\xb2\x1a$\n" +
+	"Anominal/protos/blob_storage_service/v1/blob_storage_service.proto\x12\x1fnominal.blob_storage_service.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a$nominal/protos/validate/v1/rid.proto\"\\\n" +
+	"\x12ResourceIdentifier\x12F\n" +
+	"\x03rid\x18\x01 \x01(\tB4\xbaH\t\xc8\x01\x01r\x04\x80\xe2\t\x01\x9a\xb2\x1a$\n" +
 	"\"com.palantir.ri.ResourceIdentifierR\x03rid\"\xe9\x01\n" +
 	"\x17UploadBlobStreamRequest\x12Z\n" +
 	"\n" +

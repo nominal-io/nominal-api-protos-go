@@ -7,14 +7,16 @@
 // structured diff between them, per-activity reasons when something could not be placed, and a
 // minimal conflict set when the whole problem is infeasible.
 //
-// The endpoint is read-only: nothing is written back to the plan. An objective no schedulable activity
+// Every RPC here is read-only: nothing is written back to the plan. An objective no schedulable activity
 // serves gets one proposed activity for the solve, returned flagged `proposed`; the plan is never written.
 //
 // A caller writes a schedule back by authoring a `CreatePlanCommit` from one solution and the response
 // around it. What differs between schedules is on each solution: the full set of activity placements and
 // resource assignments. What every solution shares is on the response, once: `solved_commit`, to use as
 // `expected_latest_commit` so a concurrent edit conflicts instead of being clobbered, and
-// `proposed_activities`, the new activities that proposed placements refer to.
+// `proposed_activities`, the new activities that proposed placements refer to. `ApplySolution` merges a
+// solution's placements onto `solved_commit`, creating the proposed activities it places, and returns the document
+// to commit.
 //
 // Solver inputs are read from the plan's first-class fields — `planned_duration`, `constraints`,
 // `timezone`, `asset_assignments`, `base_asset_pool` — and, for documents written before those
@@ -46,6 +48,7 @@ const (
 	PlanSolverService_CreateSolveJob_FullMethodName = "/nominal.plansolver.v1.PlanSolverService/CreateSolveJob"
 	PlanSolverService_GetSolveJob_FullMethodName    = "/nominal.plansolver.v1.PlanSolverService/GetSolveJob"
 	PlanSolverService_CancelSolveJob_FullMethodName = "/nominal.plansolver.v1.PlanSolverService/CancelSolveJob"
+	PlanSolverService_ApplySolution_FullMethodName  = "/nominal.plansolver.v1.PlanSolverService/ApplySolution"
 )
 
 // PlanSolverServiceClient is the client API for PlanSolverService service.
@@ -55,6 +58,7 @@ const (
 // Schedules a plan's activities with a constraint solver.
 //
 // Every RPC requires `workspace:view` on the plan's workspace, resolved from the plan or job the request names.
+// None writes to the plan: ApplySolution returns merged content, and the caller commits it with CreatePlanCommit.
 // Where the plan solver is not available to the caller, every RPC fails NOT_FOUND.
 type PlanSolverServiceClient interface {
 	// Solves one revision of a plan with a constraint solver. Returns candidate schedules of activity placements and
@@ -119,6 +123,28 @@ type PlanSolverServiceClient interface {
 	//     the workspace's edition does not include plans.
 	//   - INVALID_ARGUMENT: solve_job_rid is not a valid solve job RID.
 	CancelSolveJob(ctx context.Context, in *CancelSolveJobRequest, opts ...grpc.CallOption) (*CancelSolveJobResponse, error)
+	// Merges one solution onto the plan revision it was solved against and returns the merged plan content, without
+	// committing it. Creates the proposed activities the solution places.
+	//
+	// Each placement sets its activity's start, end and segment_id (cleared when the placement has none) and replaces
+	// its asset_assignments. Each unplaced activity has start and end cleared; everything else is unchanged. A placed
+	// proposal is appended as a new activity with status created; an unplaced one creates nothing. The placement's
+	// pinned and flexibility, the activity's status and pin, and segment windows are ignored.
+	//
+	// To save it, pass content to CreatePlanCommit with expected_latest_commit set to solved_commit_id. Empty
+	// changed_activity_ids and created_activity_ids mean there is nothing to commit.
+	//
+	// Errors:
+	//   - NOT_FOUND: the plan solver is not available to the caller, the plan does not exist or the caller cannot view
+	//     its workspace, or the plan has no commit solved_commit_id; solve again.
+	//   - PERMISSION_DENIED: the workspace's edition does not include plans.
+	//   - INVALID_ARGUMENT: plan_rid is not a valid plan RID; the plan is not a version 1 document; or the solution does
+	//     not fit the revision: an unknown activity, segment or resource id; a proposed flag that disagrees with
+	//     proposed_activities; a missing, out-of-range or reversed window; an activity that is not a single activity,
+	//     placed twice, or both placed and unplaced; an asset twice in one placement; a proposal that repeats, reuses a
+	//     revision id, or names an objective the revision lacks; placed proposals past the activity limit; or repeated
+	//     activity or segment ids in the revision.
+	ApplySolution(ctx context.Context, in *ApplySolutionRequest, opts ...grpc.CallOption) (*ApplySolutionResponse, error)
 }
 
 type planSolverServiceClient struct {
@@ -169,6 +195,16 @@ func (c *planSolverServiceClient) CancelSolveJob(ctx context.Context, in *Cancel
 	return out, nil
 }
 
+func (c *planSolverServiceClient) ApplySolution(ctx context.Context, in *ApplySolutionRequest, opts ...grpc.CallOption) (*ApplySolutionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplySolutionResponse)
+	err := c.cc.Invoke(ctx, PlanSolverService_ApplySolution_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PlanSolverServiceServer is the server API for PlanSolverService service.
 // All implementations must embed UnimplementedPlanSolverServiceServer
 // for forward compatibility.
@@ -176,6 +212,7 @@ func (c *planSolverServiceClient) CancelSolveJob(ctx context.Context, in *Cancel
 // Schedules a plan's activities with a constraint solver.
 //
 // Every RPC requires `workspace:view` on the plan's workspace, resolved from the plan or job the request names.
+// None writes to the plan: ApplySolution returns merged content, and the caller commits it with CreatePlanCommit.
 // Where the plan solver is not available to the caller, every RPC fails NOT_FOUND.
 type PlanSolverServiceServer interface {
 	// Solves one revision of a plan with a constraint solver. Returns candidate schedules of activity placements and
@@ -240,6 +277,28 @@ type PlanSolverServiceServer interface {
 	//     the workspace's edition does not include plans.
 	//   - INVALID_ARGUMENT: solve_job_rid is not a valid solve job RID.
 	CancelSolveJob(context.Context, *CancelSolveJobRequest) (*CancelSolveJobResponse, error)
+	// Merges one solution onto the plan revision it was solved against and returns the merged plan content, without
+	// committing it. Creates the proposed activities the solution places.
+	//
+	// Each placement sets its activity's start, end and segment_id (cleared when the placement has none) and replaces
+	// its asset_assignments. Each unplaced activity has start and end cleared; everything else is unchanged. A placed
+	// proposal is appended as a new activity with status created; an unplaced one creates nothing. The placement's
+	// pinned and flexibility, the activity's status and pin, and segment windows are ignored.
+	//
+	// To save it, pass content to CreatePlanCommit with expected_latest_commit set to solved_commit_id. Empty
+	// changed_activity_ids and created_activity_ids mean there is nothing to commit.
+	//
+	// Errors:
+	//   - NOT_FOUND: the plan solver is not available to the caller, the plan does not exist or the caller cannot view
+	//     its workspace, or the plan has no commit solved_commit_id; solve again.
+	//   - PERMISSION_DENIED: the workspace's edition does not include plans.
+	//   - INVALID_ARGUMENT: plan_rid is not a valid plan RID; the plan is not a version 1 document; or the solution does
+	//     not fit the revision: an unknown activity, segment or resource id; a proposed flag that disagrees with
+	//     proposed_activities; a missing, out-of-range or reversed window; an activity that is not a single activity,
+	//     placed twice, or both placed and unplaced; an asset twice in one placement; a proposal that repeats, reuses a
+	//     revision id, or names an objective the revision lacks; placed proposals past the activity limit; or repeated
+	//     activity or segment ids in the revision.
+	ApplySolution(context.Context, *ApplySolutionRequest) (*ApplySolutionResponse, error)
 	mustEmbedUnimplementedPlanSolverServiceServer()
 }
 
@@ -261,6 +320,9 @@ func (UnimplementedPlanSolverServiceServer) GetSolveJob(context.Context, *GetSol
 }
 func (UnimplementedPlanSolverServiceServer) CancelSolveJob(context.Context, *CancelSolveJobRequest) (*CancelSolveJobResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelSolveJob not implemented")
+}
+func (UnimplementedPlanSolverServiceServer) ApplySolution(context.Context, *ApplySolutionRequest) (*ApplySolutionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplySolution not implemented")
 }
 func (UnimplementedPlanSolverServiceServer) mustEmbedUnimplementedPlanSolverServiceServer() {}
 func (UnimplementedPlanSolverServiceServer) testEmbeddedByValue()                           {}
@@ -355,6 +417,24 @@ func _PlanSolverService_CancelSolveJob_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlanSolverService_ApplySolution_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplySolutionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanSolverServiceServer).ApplySolution(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanSolverService_ApplySolution_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanSolverServiceServer).ApplySolution(ctx, req.(*ApplySolutionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PlanSolverService_ServiceDesc is the grpc.ServiceDesc for PlanSolverService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -377,6 +457,10 @@ var PlanSolverService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelSolveJob",
 			Handler:    _PlanSolverService_CancelSolveJob_Handler,
+		},
+		{
+			MethodName: "ApplySolution",
+			Handler:    _PlanSolverService_ApplySolution_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

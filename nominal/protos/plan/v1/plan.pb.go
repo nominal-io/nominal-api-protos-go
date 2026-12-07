@@ -18,6 +18,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -93,16 +94,20 @@ func (PlanSortField) EnumDescriptor() ([]byte, []int) {
 	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{0}
 }
 
+// Most severe first: ERROR, MAJOR, WARNING, INFO. The numbers are not an order. Only ERROR blocks a write. Show an
+// unknown value as at least a warning, and never treat it as blocking.
 type PlanViolationSeverity int32
 
 const (
 	PlanViolationSeverity_PLAN_VIOLATION_SEVERITY_UNSPECIFIED PlanViolationSeverity = 0
 	// The document is internally inconsistent. Rejected on write.
 	PlanViolationSeverity_PLAN_VIOLATION_SEVERITY_ERROR PlanViolationSeverity = 1
+	// A major problem the author should resolve, such as placed activities breaking a constraint after an edit to
+	// the formulation. Never blocks a write, so an author can save midway through reformulating and fix it after.
+	PlanViolationSeverity_PLAN_VIOLATION_SEVERITY_MAJOR PlanViolationSeverity = 4
 	// Savable but suspect. Never blocks a write.
 	PlanViolationSeverity_PLAN_VIOLATION_SEVERITY_WARNING PlanViolationSeverity = 2
-	// Routine note about how the plan was read. Needs no author action and never blocks a write. Older clients
-	// may report an unknown enum value and should treat it conservatively.
+	// Routine note about how the plan was read. Needs no author action and never blocks a write.
 	PlanViolationSeverity_PLAN_VIOLATION_SEVERITY_INFO PlanViolationSeverity = 3
 )
 
@@ -111,12 +116,14 @@ var (
 	PlanViolationSeverity_name = map[int32]string{
 		0: "PLAN_VIOLATION_SEVERITY_UNSPECIFIED",
 		1: "PLAN_VIOLATION_SEVERITY_ERROR",
+		4: "PLAN_VIOLATION_SEVERITY_MAJOR",
 		2: "PLAN_VIOLATION_SEVERITY_WARNING",
 		3: "PLAN_VIOLATION_SEVERITY_INFO",
 	}
 	PlanViolationSeverity_value = map[string]int32{
 		"PLAN_VIOLATION_SEVERITY_UNSPECIFIED": 0,
 		"PLAN_VIOLATION_SEVERITY_ERROR":       1,
+		"PLAN_VIOLATION_SEVERITY_MAJOR":       4,
 		"PLAN_VIOLATION_SEVERITY_WARNING":     2,
 		"PLAN_VIOLATION_SEVERITY_INFO":        3,
 	}
@@ -149,8 +156,70 @@ func (PlanViolationSeverity) EnumDescriptor() ([]byte, []int) {
 	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{1}
 }
 
-// The content collections a violation can name, mirroring `PlanContentV1`'s own fields. The base asset
-// pool is the one element outside a collection; it reports as ASSET_GROUP with the path "base_asset_pool".
+// The kinds a constraint can have, mirroring `ConstraintKind`'s arms.
+type PlanConstraintKind int32
+
+const (
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_UNSPECIFIED      PlanConstraintKind = 0
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_ALLOWED_WINDOWS  PlanConstraintKind = 1
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_CAPACITY         PlanConstraintKind = 2
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_BUFFER           PlanConstraintKind = 3
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_USAGE_CEILING    PlanConstraintKind = 4
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_PRECEDENCE       PlanConstraintKind = 5
+	PlanConstraintKind_PLAN_CONSTRAINT_KIND_MUTUAL_EXCLUSION PlanConstraintKind = 6
+)
+
+// Enum value maps for PlanConstraintKind.
+var (
+	PlanConstraintKind_name = map[int32]string{
+		0: "PLAN_CONSTRAINT_KIND_UNSPECIFIED",
+		1: "PLAN_CONSTRAINT_KIND_ALLOWED_WINDOWS",
+		2: "PLAN_CONSTRAINT_KIND_CAPACITY",
+		3: "PLAN_CONSTRAINT_KIND_BUFFER",
+		4: "PLAN_CONSTRAINT_KIND_USAGE_CEILING",
+		5: "PLAN_CONSTRAINT_KIND_PRECEDENCE",
+		6: "PLAN_CONSTRAINT_KIND_MUTUAL_EXCLUSION",
+	}
+	PlanConstraintKind_value = map[string]int32{
+		"PLAN_CONSTRAINT_KIND_UNSPECIFIED":      0,
+		"PLAN_CONSTRAINT_KIND_ALLOWED_WINDOWS":  1,
+		"PLAN_CONSTRAINT_KIND_CAPACITY":         2,
+		"PLAN_CONSTRAINT_KIND_BUFFER":           3,
+		"PLAN_CONSTRAINT_KIND_USAGE_CEILING":    4,
+		"PLAN_CONSTRAINT_KIND_PRECEDENCE":       5,
+		"PLAN_CONSTRAINT_KIND_MUTUAL_EXCLUSION": 6,
+	}
+)
+
+func (x PlanConstraintKind) Enum() *PlanConstraintKind {
+	p := new(PlanConstraintKind)
+	*p = x
+	return p
+}
+
+func (x PlanConstraintKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PlanConstraintKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_nominal_protos_plan_v1_plan_proto_enumTypes[2].Descriptor()
+}
+
+func (PlanConstraintKind) Type() protoreflect.EnumType {
+	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[2]
+}
+
+func (x PlanConstraintKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PlanConstraintKind.Descriptor instead.
+func (PlanConstraintKind) EnumDescriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{2}
+}
+
+// Kinds of plan element, used by violations and `PlanContentElementRef`, mirroring `PlanContentV1`'s own fields. The
+// base asset pool is the one element outside a collection; it reports as ASSET_GROUP with the path "base_asset_pool".
 type PlanElementKind int32
 
 const (
@@ -205,11 +274,11 @@ func (x PlanElementKind) String() string {
 }
 
 func (PlanElementKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plan_v1_plan_proto_enumTypes[2].Descriptor()
+	return file_nominal_protos_plan_v1_plan_proto_enumTypes[3].Descriptor()
 }
 
 func (PlanElementKind) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[2]
+	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[3]
 }
 
 func (x PlanElementKind) Number() protoreflect.EnumNumber {
@@ -218,7 +287,7 @@ func (x PlanElementKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PlanElementKind.Descriptor instead.
 func (PlanElementKind) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{2}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{3}
 }
 
 // buf:lint:ignore ENUM_ZERO_VALUE_SUFFIX
@@ -229,6 +298,8 @@ const (
 	PlanError_PLAN_ERROR_BRANCH_OR_COMMIT_NOT_FOUND PlanError = 1
 	PlanError_PLAN_ERROR_COMMIT_CONFLICT            PlanError = 2
 	PlanError_PLAN_ERROR_PLAN_ARCHIVED              PlanError = 3
+	PlanError_PLAN_ERROR_ELEMENT_NOT_FOUND          PlanError = 4
+	PlanError_PLAN_ERROR_ELEMENT_ALREADY_EXISTS     PlanError = 5
 )
 
 // Enum value maps for PlanError.
@@ -238,12 +309,16 @@ var (
 		1: "PLAN_ERROR_BRANCH_OR_COMMIT_NOT_FOUND",
 		2: "PLAN_ERROR_COMMIT_CONFLICT",
 		3: "PLAN_ERROR_PLAN_ARCHIVED",
+		4: "PLAN_ERROR_ELEMENT_NOT_FOUND",
+		5: "PLAN_ERROR_ELEMENT_ALREADY_EXISTS",
 	}
 	PlanError_value = map[string]int32{
 		"PLAN_ERROR_PLAN_NOT_FOUND":             0,
 		"PLAN_ERROR_BRANCH_OR_COMMIT_NOT_FOUND": 1,
 		"PLAN_ERROR_COMMIT_CONFLICT":            2,
 		"PLAN_ERROR_PLAN_ARCHIVED":              3,
+		"PLAN_ERROR_ELEMENT_NOT_FOUND":          4,
+		"PLAN_ERROR_ELEMENT_ALREADY_EXISTS":     5,
 	}
 )
 
@@ -258,11 +333,11 @@ func (x PlanError) String() string {
 }
 
 func (PlanError) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plan_v1_plan_proto_enumTypes[3].Descriptor()
+	return file_nominal_protos_plan_v1_plan_proto_enumTypes[4].Descriptor()
 }
 
 func (PlanError) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[3]
+	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[4]
 }
 
 func (x PlanError) Number() protoreflect.EnumNumber {
@@ -271,7 +346,7 @@ func (x PlanError) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PlanError.Descriptor instead.
 func (PlanError) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{3}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{4}
 }
 
 type PlanViolationDetails_Comparison_Operator int32
@@ -319,11 +394,11 @@ func (x PlanViolationDetails_Comparison_Operator) String() string {
 }
 
 func (PlanViolationDetails_Comparison_Operator) Descriptor() protoreflect.EnumDescriptor {
-	return file_nominal_protos_plan_v1_plan_proto_enumTypes[4].Descriptor()
+	return file_nominal_protos_plan_v1_plan_proto_enumTypes[5].Descriptor()
 }
 
 func (PlanViolationDetails_Comparison_Operator) Type() protoreflect.EnumType {
-	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[4]
+	return &file_nominal_protos_plan_v1_plan_proto_enumTypes[5]
 }
 
 func (x PlanViolationDetails_Comparison_Operator) Number() protoreflect.EnumNumber {
@@ -332,7 +407,7 @@ func (x PlanViolationDetails_Comparison_Operator) Number() protoreflect.EnumNumb
 
 // Deprecated: Use PlanViolationDetails_Comparison_Operator.Descriptor instead.
 func (PlanViolationDetails_Comparison_Operator) EnumDescriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{86, 0, 0}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{94, 0, 0}
 }
 
 // A plan: objectives, activities, segments and asset groups for future execution, with its metadata and content.
@@ -525,7 +600,11 @@ type PlanMetadata struct {
 	// deferred between segments, so "every objective is complete" does not make the plan complete. Unset on
 	// create means `open`. Independent of `is_archived`, which is a soft delete: an archived plan keeps its
 	// status and may still change it through `UpdatePlanMetadata`.
-	Status        *PlanStatus `protobuf:"bytes,13,opt,name=status,proto3" json:"status,omitempty"`
+	Status *PlanStatus `protobuf:"bytes,13,opt,name=status,proto3" json:"status,omitempty"`
+	// Deduplicated server-side, keeping first-seen order. Not indexed for search.
+	AttachmentRids []string `protobuf:"bytes,14,rep,name=attachment_rids,json=attachmentRids,proto3" json:"attachment_rids,omitempty"`
+	// Not indexed for search.
+	Links         []*Link `protobuf:"bytes,15,rep,name=links,proto3" json:"links,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -647,6 +726,20 @@ func (x *PlanMetadata) GetUpdatedBy() string {
 func (x *PlanMetadata) GetStatus() *PlanStatus {
 	if x != nil {
 		return x.Status
+	}
+	return nil
+}
+
+func (x *PlanMetadata) GetAttachmentRids() []string {
+	if x != nil {
+		return x.AttachmentRids
+	}
+	return nil
+}
+
+func (x *PlanMetadata) GetLinks() []*Link {
+	if x != nil {
+		return x.Links
 	}
 	return nil
 }
@@ -1345,6 +1438,10 @@ type SingleActivity struct {
 	// Independent of `status`: a `finalized` activity moves unless it is pinned, and a `created` one holds when it
 	// is. Field-unset means not pinned: there is no unpinned arm, so clearing the field is how an activity is
 	// unpinned, and every document written before this field reads that way.
+	// A held pin is kept even outside an `allowed_windows` constraint on the activity, its objectives or the whole
+	// plan, and `ValidatePlan` warns `constraint.pinned-outside-window` for each such constraint that leaves it
+	// outside. It is still held to the windows of the assets it uses, and so to a plan-wide window when it uses any
+	// asset; outside one of those it breaks the constraint like any other activity.
 	Pin           *ActivityPin `protobuf:"bytes,8,opt,name=pin,proto3" json:"pin,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2730,7 +2827,10 @@ type Resource struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	Name        string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Description *string                `protobuf:"bytes,2,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	// How many assets each activity serving the objective assigns against this demand. Unset is read as one.
+	// How many assets the resource asks for: the distinct assets uncancelled activities serving the objective
+	// assign to it, then what a solve picks from the candidate pool. Unset is read as one. `ValidatePlan` flags
+	// fills above it (`resource.over-filled`) or, once the objective has a placed activity, below it
+	// (`resource.under-filled`).
 	Count *int32 `protobuf:"varint,3,opt,name=count,proto3,oneof" json:"count,omitempty"`
 	// Field-unset means the resource has no candidate pool yet: any asset may fill it, bounded only by
 	// `PlanContentV1.base_asset_pool`.
@@ -3819,6 +3919,8 @@ type ConstraintSubject_ObjectiveId struct {
 }
 
 type ConstraintSubject_ResourceId struct {
+	// A resource's candidate pool, cut to the base asset pool unless its group is exempt, plus every asset an
+	// activity assigns to it. Any use of those assets counts, even one not filling this resource.
 	ResourceId string `protobuf:"bytes,3,opt,name=resource_id,json=resourceId,proto3,oneof"`
 }
 
@@ -4116,7 +4218,11 @@ type AllowedWindowsConstraint_Explicit struct {
 
 func (*AllowedWindowsConstraint_Explicit) isAllowedWindowsConstraint_AllowedWindowsConstraint() {}
 
-// Windows named outright. Both lists contribute, and a schedule must fall inside one of their members.
+// Windows named outright. Both lists contribute, and a schedule must fall inside one of their members. A named
+// segment admits the activities placed in that segment, whatever their times, and no activity with an empty
+// `segment_id`, even inside the segment's time; a range admits activities that fall inside it, and ranges that touch
+// or overlap form one window. A segment missing its start or end or starting as it ends admits nothing, nor does a
+// range ending as it starts, so a window naming only those allows nothing.
 type ExplicitWindows struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Each segment may be named once.
@@ -4455,7 +4561,8 @@ func (x *FixedBuffer) GetMinGap() *MinuteDuration {
 }
 
 // Caps how much a subject may be used.
-// Subjects: assets, asset groups, resources.
+// Subjects: assets, asset groups, resources. An asset group or resource fans out to its members, so the ceiling
+// applies to each asset rather than across the group.
 type UsageCeilingConstraint struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to UsageCeilingConstraint:
@@ -4826,8 +4933,9 @@ func (x *CreatePlanRequest) GetImportAssetLimits() bool {
 type CreatePlanResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Plan  *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
-	// WARNING findings on the content just written, as `ValidatePlan` would report them for that content with no
-	// `workspace_rid`: findings that need asset metadata, such as inherited capacity or turnaround, are not checked.
+	// MAJOR and WARNING findings on the content just written, as `ValidatePlan` would report them for that content
+	// with no `workspace_rid`: findings that need asset metadata, such as inherited capacity or turnaround, are not
+	// checked.
 	// Content with `inherit_asset_limits` false needs none for an asset's own capacity and turnaround, so those are.
 	// A write never carries an ERROR finding: content with one is rejected instead.
 	Warnings []*PlanViolation `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
@@ -5168,7 +5276,8 @@ func (x *BatchGetPlanSummariesResponse) GetPlans() []*PlanSummary {
 type CreatePlanCommitRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	PlanRid string                 `protobuf:"bytes,1,opt,name=plan_rid,json=planRid,proto3" json:"plan_rid,omitempty"`
-	Content *PlanContent           `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	// The content to write. Exactly one of `content` and `restore_commit` is set.
+	Content *PlanContent `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	// Defaults to "main".
 	Branch *string `protobuf:"bytes,3,opt,name=branch,proto3,oneof" json:"branch,omitempty"`
 	// Required unless `is_working_state` is set.
@@ -5184,8 +5293,12 @@ type CreatePlanCommitRequest struct {
 	// If content omits inherit_asset_limits, the expected commit's policy applies: an already non-inheriting
 	// parent makes this a no-op rather than importing live properties again.
 	ImportAssetLimits bool `protobuf:"varint,7,opt,name=import_asset_limits,json=importAssetLimits,proto3" json:"import_asset_limits,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// A commit of this plan, on any branch, whose content the server copies into the new commit in place of
+	// `content`. `expected_latest_commit` is honored as for `content`. Content that breaks a current field rule is
+	// `INVALID_ARGUMENT`.
+	RestoreCommit *string `protobuf:"bytes,8,opt,name=restore_commit,json=restoreCommit,proto3,oneof" json:"restore_commit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreatePlanCommitRequest) Reset() {
@@ -5267,11 +5380,18 @@ func (x *CreatePlanCommitRequest) GetImportAssetLimits() bool {
 	return false
 }
 
+func (x *CreatePlanCommitRequest) GetRestoreCommit() string {
+	if x != nil && x.RestoreCommit != nil {
+		return *x.RestoreCommit
+	}
+	return ""
+}
+
 type CreatePlanCommitResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Plan  *Plan                  `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"`
-	// As `CreatePlanResponse.warnings`, for the committed content. Working-state commits skip warning evaluation
-	// and return the default empty list with `is_warnings_truncated` false.
+	// As `CreatePlanResponse.warnings`, for the committed content. Working-state commits skip the findings that do
+	// not block and return the default empty list with `is_warnings_truncated` false.
 	Warnings []*PlanViolation `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
 	// As `ValidatePlanResponse.is_truncated`, for `warnings`.
 	IsWarningsTruncated bool `protobuf:"varint,3,opt,name=is_warnings_truncated,json=isWarningsTruncated,proto3" json:"is_warnings_truncated,omitempty"`
@@ -5330,6 +5450,550 @@ func (x *CreatePlanCommitResponse) GetIsWarningsTruncated() bool {
 	return false
 }
 
+// Changes a plan's content by element id, so a write need not resend the whole document.
+type PatchPlanContentRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	PlanRid string                 `protobuf:"bytes,1,opt,name=plan_rid,json=planRid,proto3" json:"plan_rid,omitempty"`
+	// Defaults to "main".
+	Branch *string `protobuf:"bytes,2,opt,name=branch,proto3,oneof" json:"branch,omitempty"`
+	// The commit the operations apply to; it must be the branch's latest commit. Read it from `Plan.commit.id`, from
+	// the `commit.id` of the previous patch's response, or, without reading the content, from `branch.commit_id` of
+	// VersioningService v2 GetBranchByName with the plan rid as `resource_rid`.
+	ExpectedLatestCommit string `protobuf:"bytes,3,opt,name=expected_latest_commit,json=expectedLatestCommit,proto3" json:"expected_latest_commit,omitempty"`
+	// Required unless `is_working_state` is set.
+	Message string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	// As CreatePlanCommitRequest.is_working_state.
+	IsWorkingState bool `protobuf:"varint,5,opt,name=is_working_state,json=isWorkingState,proto3" json:"is_working_state,omitempty"`
+	// Applied in order, each to the result of the one before. All operations are committed together, or none are. The
+	// bound limits the work in one request. The PlanContentV1 collection caps limit the patched result.
+	Operations    []*PlanContentPatchOperation `protobuf:"bytes,6,rep,name=operations,proto3" json:"operations,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PatchPlanContentRequest) Reset() {
+	*x = PatchPlanContentRequest{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PatchPlanContentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PatchPlanContentRequest) ProtoMessage() {}
+
+func (x *PatchPlanContentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PatchPlanContentRequest.ProtoReflect.Descriptor instead.
+func (*PatchPlanContentRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *PatchPlanContentRequest) GetPlanRid() string {
+	if x != nil {
+		return x.PlanRid
+	}
+	return ""
+}
+
+func (x *PatchPlanContentRequest) GetBranch() string {
+	if x != nil && x.Branch != nil {
+		return *x.Branch
+	}
+	return ""
+}
+
+func (x *PatchPlanContentRequest) GetExpectedLatestCommit() string {
+	if x != nil {
+		return x.ExpectedLatestCommit
+	}
+	return ""
+}
+
+func (x *PatchPlanContentRequest) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *PatchPlanContentRequest) GetIsWorkingState() bool {
+	if x != nil {
+		return x.IsWorkingState
+	}
+	return false
+}
+
+func (x *PatchPlanContentRequest) GetOperations() []*PlanContentPatchOperation {
+	if x != nil {
+		return x.Operations
+	}
+	return nil
+}
+
+// One change to a plan's content collections.
+type PlanContentPatchOperation struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Operation:
+	//
+	//	*PlanContentPatchOperation_Add
+	//	*PlanContentPatchOperation_Update
+	//	*PlanContentPatchOperation_Remove
+	Operation     isPlanContentPatchOperation_Operation `protobuf_oneof:"operation"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanContentPatchOperation) Reset() {
+	*x = PlanContentPatchOperation{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanContentPatchOperation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanContentPatchOperation) ProtoMessage() {}
+
+func (x *PlanContentPatchOperation) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanContentPatchOperation.ProtoReflect.Descriptor instead.
+func (*PlanContentPatchOperation) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *PlanContentPatchOperation) GetOperation() isPlanContentPatchOperation_Operation {
+	if x != nil {
+		return x.Operation
+	}
+	return nil
+}
+
+func (x *PlanContentPatchOperation) GetAdd() *PlanContentElement {
+	if x != nil {
+		if x, ok := x.Operation.(*PlanContentPatchOperation_Add); ok {
+			return x.Add
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentPatchOperation) GetUpdate() *PlanContentElementUpdate {
+	if x != nil {
+		if x, ok := x.Operation.(*PlanContentPatchOperation_Update); ok {
+			return x.Update
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentPatchOperation) GetRemove() *PlanContentElementRef {
+	if x != nil {
+		if x, ok := x.Operation.(*PlanContentPatchOperation_Remove); ok {
+			return x.Remove
+		}
+	}
+	return nil
+}
+
+type isPlanContentPatchOperation_Operation interface {
+	isPlanContentPatchOperation_Operation()
+}
+
+type PlanContentPatchOperation_Add struct {
+	// Appends the element to its collection. Its id must not be in use in that collection. An added objective's
+	// `creator` is the caller and its `created_at` the time of the request, replacing any values it carries.
+	Add *PlanContentElement `protobuf:"bytes,1,opt,name=add,proto3,oneof"`
+}
+
+type PlanContentPatchOperation_Update struct {
+	// Changes the fields named in its mask on the element with the same id; other fields keep their stored values.
+	Update *PlanContentElementUpdate `protobuf:"bytes,2,opt,name=update,proto3,oneof"`
+}
+
+type PlanContentPatchOperation_Remove struct {
+	// Removes the element with this id from its collection. References to the element stay; a reference with no
+	// target is an ERROR finding that rejects the request, so change or remove the referring elements in the same
+	// request.
+	Remove *PlanContentElementRef `protobuf:"bytes,3,opt,name=remove,proto3,oneof"`
+}
+
+func (*PlanContentPatchOperation_Add) isPlanContentPatchOperation_Operation() {}
+
+func (*PlanContentPatchOperation_Update) isPlanContentPatchOperation_Operation() {}
+
+func (*PlanContentPatchOperation_Remove) isPlanContentPatchOperation_Operation() {}
+
+// One element of a `PlanContentV1` collection.
+type PlanContentElement struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Element:
+	//
+	//	*PlanContentElement_Objective
+	//	*PlanContentElement_Activity
+	//	*PlanContentElement_Segment
+	//	*PlanContentElement_AssetGroup
+	//	*PlanContentElement_Milestone
+	//	*PlanContentElement_Constraint
+	//	*PlanContentElement_ObjectiveGroup
+	Element       isPlanContentElement_Element `protobuf_oneof:"element"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanContentElement) Reset() {
+	*x = PlanContentElement{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanContentElement) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanContentElement) ProtoMessage() {}
+
+func (x *PlanContentElement) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanContentElement.ProtoReflect.Descriptor instead.
+func (*PlanContentElement) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *PlanContentElement) GetElement() isPlanContentElement_Element {
+	if x != nil {
+		return x.Element
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetObjective() *Objective {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_Objective); ok {
+			return x.Objective
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetActivity() *Activity {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_Activity); ok {
+			return x.Activity
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetSegment() *Segment {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_Segment); ok {
+			return x.Segment
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetAssetGroup() *AssetGroup {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_AssetGroup); ok {
+			return x.AssetGroup
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetMilestone() *Milestone {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_Milestone); ok {
+			return x.Milestone
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetConstraint() *Constraint {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_Constraint); ok {
+			return x.Constraint
+		}
+	}
+	return nil
+}
+
+func (x *PlanContentElement) GetObjectiveGroup() *ObjectiveGroup {
+	if x != nil {
+		if x, ok := x.Element.(*PlanContentElement_ObjectiveGroup); ok {
+			return x.ObjectiveGroup
+		}
+	}
+	return nil
+}
+
+type isPlanContentElement_Element interface {
+	isPlanContentElement_Element()
+}
+
+type PlanContentElement_Objective struct {
+	Objective *Objective `protobuf:"bytes,1,opt,name=objective,proto3,oneof"`
+}
+
+type PlanContentElement_Activity struct {
+	Activity *Activity `protobuf:"bytes,2,opt,name=activity,proto3,oneof"`
+}
+
+type PlanContentElement_Segment struct {
+	Segment *Segment `protobuf:"bytes,3,opt,name=segment,proto3,oneof"`
+}
+
+type PlanContentElement_AssetGroup struct {
+	AssetGroup *AssetGroup `protobuf:"bytes,4,opt,name=asset_group,json=assetGroup,proto3,oneof"`
+}
+
+type PlanContentElement_Milestone struct {
+	Milestone *Milestone `protobuf:"bytes,5,opt,name=milestone,proto3,oneof"`
+}
+
+type PlanContentElement_Constraint struct {
+	Constraint *Constraint `protobuf:"bytes,6,opt,name=constraint,proto3,oneof"`
+}
+
+type PlanContentElement_ObjectiveGroup struct {
+	ObjectiveGroup *ObjectiveGroup `protobuf:"bytes,7,opt,name=objective_group,json=objectiveGroup,proto3,oneof"`
+}
+
+func (*PlanContentElement_Objective) isPlanContentElement_Element() {}
+
+func (*PlanContentElement_Activity) isPlanContentElement_Element() {}
+
+func (*PlanContentElement_Segment) isPlanContentElement_Element() {}
+
+func (*PlanContentElement_AssetGroup) isPlanContentElement_Element() {}
+
+func (*PlanContentElement_Milestone) isPlanContentElement_Element() {}
+
+func (*PlanContentElement_Constraint) isPlanContentElement_Element() {}
+
+func (*PlanContentElement_ObjectiveGroup) isPlanContentElement_Element() {}
+
+// A field-level change to one element of a `PlanContentV1` collection, as an Update method changes a resource.
+type PlanContentElementUpdate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The element's id names the element to change; the field of `element` that is set names the collection. It
+	// carries the new values of the fields in `update_mask`; fields outside the mask are ignored. Required. Field rules
+	// are checked on the patched content rather than here, since a partial element need not satisfy them.
+	Element *PlanContentElement `protobuf:"bytes,1,opt,name=element,proto3" json:"element,omitempty"`
+	// Paths are relative to the element's own message, such as `name`, `planned_duration` or
+	// `details.single.segment_id` for an activity. To clear a listed field, leave it out of `element`. An `optional`
+	// field set to its empty value, such as `segment_id: ""`, is set to that value and checked against the field's
+	// rules. A listed message, repeated or map field is replaced as a whole; a path cannot reach inside a repeated or
+	// map field.
+	// Rejected with INVALID_ARGUMENT: `id`, which cannot change, an objective's `creator` and `created_at`, which are
+	// set when it is added, and a path that is not a field of the element's message. In JSON, one comma-separated
+	// string such as `"name,plannedDuration"`.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanContentElementUpdate) Reset() {
+	*x = PlanContentElementUpdate{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanContentElementUpdate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanContentElementUpdate) ProtoMessage() {}
+
+func (x *PlanContentElementUpdate) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanContentElementUpdate.ProtoReflect.Descriptor instead.
+func (*PlanContentElementUpdate) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *PlanContentElementUpdate) GetElement() *PlanContentElement {
+	if x != nil {
+		return x.Element
+	}
+	return nil
+}
+
+func (x *PlanContentElementUpdate) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+// Names one element of a `PlanContentV1` collection by its id.
+type PlanContentElementRef struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The collection; PLAN and RESOURCE name no collection and are rejected. To change a resource, update its
+	// objective's `details.simple.resources`; to change the base asset pool, use CreatePlanCommit.
+	Kind          PlanElementKind `protobuf:"varint,1,opt,name=kind,proto3,enum=nominal.plan.v1.PlanElementKind" json:"kind,omitempty"`
+	Id            string          `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PlanContentElementRef) Reset() {
+	*x = PlanContentElementRef{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PlanContentElementRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PlanContentElementRef) ProtoMessage() {}
+
+func (x *PlanContentElementRef) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PlanContentElementRef.ProtoReflect.Descriptor instead.
+func (*PlanContentElementRef) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *PlanContentElementRef) GetKind() PlanElementKind {
+	if x != nil {
+		return x.Kind
+	}
+	return PlanElementKind_PLAN_ELEMENT_KIND_UNSPECIFIED
+}
+
+func (x *PlanContentElementRef) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type PatchPlanContentResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The commit the patch created. Its id is the next patch's `expected_latest_commit`.
+	Commit *v1.Commit `protobuf:"bytes,1,opt,name=commit,proto3" json:"commit,omitempty"`
+	// As `CreatePlanCommitResponse.warnings`, with the findings that name an added or updated element first. When the
+	// cap cuts the list short, it cuts findings about the rest of the plan before those.
+	Warnings []*PlanViolation `protobuf:"bytes,2,rep,name=warnings,proto3" json:"warnings,omitempty"`
+	// As `ValidatePlanResponse.is_truncated`, for `warnings`.
+	IsWarningsTruncated bool `protobuf:"varint,3,opt,name=is_warnings_truncated,json=isWarningsTruncated,proto3" json:"is_warnings_truncated,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *PatchPlanContentResponse) Reset() {
+	*x = PatchPlanContentResponse{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PatchPlanContentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PatchPlanContentResponse) ProtoMessage() {}
+
+func (x *PatchPlanContentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PatchPlanContentResponse.ProtoReflect.Descriptor instead.
+func (*PatchPlanContentResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *PatchPlanContentResponse) GetCommit() *v1.Commit {
+	if x != nil {
+		return x.Commit
+	}
+	return nil
+}
+
+func (x *PatchPlanContentResponse) GetWarnings() []*PlanViolation {
+	if x != nil {
+		return x.Warnings
+	}
+	return nil
+}
+
+func (x *PatchPlanContentResponse) GetIsWarningsTruncated() bool {
+	if x != nil {
+		return x.IsWarningsTruncated
+	}
+	return false
+}
+
 // Patch semantics: only fields present are changed. proto3 cannot express "absent" for a repeated or
 // map field, so labels/properties use the shared presence wrappers.
 type UpdatePlanMetadataRequest struct {
@@ -5345,14 +6009,18 @@ type UpdatePlanMetadataRequest struct {
 	IsPublished *bool                        `protobuf:"varint,7,opt,name=is_published,json=isPublished,proto3,oneof" json:"is_published,omitempty"`
 	// Present sets the lifecycle; absent leaves it unchanged. Accepted on an archived plan, as `is_archived`
 	// is a soft delete rather than a status.
-	Status        *PlanStatus `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	Status *PlanStatus `protobuf:"bytes,8,opt,name=status,proto3" json:"status,omitempty"`
+	// Present-and-empty clears all attachments; absent leaves them unchanged.
+	AttachmentRids *AttachmentRidList `protobuf:"bytes,9,opt,name=attachment_rids,json=attachmentRids,proto3" json:"attachment_rids,omitempty"`
+	// Present-and-empty clears all links; absent leaves them unchanged.
+	Links         *LinkList `protobuf:"bytes,10,opt,name=links,proto3" json:"links,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdatePlanMetadataRequest) Reset() {
 	*x = UpdatePlanMetadataRequest{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[73]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5364,7 +6032,7 @@ func (x *UpdatePlanMetadataRequest) String() string {
 func (*UpdatePlanMetadataRequest) ProtoMessage() {}
 
 func (x *UpdatePlanMetadataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[73]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5377,7 +6045,7 @@ func (x *UpdatePlanMetadataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlanMetadataRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePlanMetadataRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{73}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *UpdatePlanMetadataRequest) GetPlanRid() string {
@@ -5436,6 +6104,109 @@ func (x *UpdatePlanMetadataRequest) GetStatus() *PlanStatus {
 	return nil
 }
 
+func (x *UpdatePlanMetadataRequest) GetAttachmentRids() *AttachmentRidList {
+	if x != nil {
+		return x.AttachmentRids
+	}
+	return nil
+}
+
+func (x *UpdatePlanMetadataRequest) GetLinks() *LinkList {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
+// Presence wrappers for `UpdatePlanMetadataRequest`: a bare repeated field cannot tell absent from empty.
+type AttachmentRidList struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	AttachmentRids []string               `protobuf:"bytes,1,rep,name=attachment_rids,json=attachmentRids,proto3" json:"attachment_rids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *AttachmentRidList) Reset() {
+	*x = AttachmentRidList{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[80]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachmentRidList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachmentRidList) ProtoMessage() {}
+
+func (x *AttachmentRidList) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[80]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachmentRidList.ProtoReflect.Descriptor instead.
+func (*AttachmentRidList) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{80}
+}
+
+func (x *AttachmentRidList) GetAttachmentRids() []string {
+	if x != nil {
+		return x.AttachmentRids
+	}
+	return nil
+}
+
+type LinkList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Links         []*Link                `protobuf:"bytes,1,rep,name=links,proto3" json:"links,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LinkList) Reset() {
+	*x = LinkList{}
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[81]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LinkList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LinkList) ProtoMessage() {}
+
+func (x *LinkList) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[81]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LinkList.ProtoReflect.Descriptor instead.
+func (*LinkList) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{81}
+}
+
+func (x *LinkList) GetLinks() []*Link {
+	if x != nil {
+		return x.Links
+	}
+	return nil
+}
+
 type UpdatePlanMetadataResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Metadata      *PlanMetadata          `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty"`
@@ -5445,7 +6216,7 @@ type UpdatePlanMetadataResponse struct {
 
 func (x *UpdatePlanMetadataResponse) Reset() {
 	*x = UpdatePlanMetadataResponse{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[74]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5457,7 +6228,7 @@ func (x *UpdatePlanMetadataResponse) String() string {
 func (*UpdatePlanMetadataResponse) ProtoMessage() {}
 
 func (x *UpdatePlanMetadataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[74]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5470,7 +6241,7 @@ func (x *UpdatePlanMetadataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlanMetadataResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePlanMetadataResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{74}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *UpdatePlanMetadataResponse) GetMetadata() *PlanMetadata {
@@ -5508,7 +6279,7 @@ type SearchPlansQuery struct {
 
 func (x *SearchPlansQuery) Reset() {
 	*x = SearchPlansQuery{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[75]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5520,7 +6291,7 @@ func (x *SearchPlansQuery) String() string {
 func (*SearchPlansQuery) ProtoMessage() {}
 
 func (x *SearchPlansQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[75]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5533,7 +6304,7 @@ func (x *SearchPlansQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPlansQuery.ProtoReflect.Descriptor instead.
 func (*SearchPlansQuery) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{75}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *SearchPlansQuery) GetQuery() isSearchPlansQuery_Query {
@@ -5792,7 +6563,7 @@ type PlanDateRangeFilter struct {
 
 func (x *PlanDateRangeFilter) Reset() {
 	*x = PlanDateRangeFilter{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[76]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5804,7 +6575,7 @@ func (x *PlanDateRangeFilter) String() string {
 func (*PlanDateRangeFilter) ProtoMessage() {}
 
 func (x *PlanDateRangeFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[76]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5817,7 +6588,7 @@ func (x *PlanDateRangeFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanDateRangeFilter.ProtoReflect.Descriptor instead.
 func (*PlanDateRangeFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{76}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *PlanDateRangeFilter) GetStart() *timestamppb.Timestamp {
@@ -5844,7 +6615,7 @@ type SearchPlansQueryList struct {
 
 func (x *SearchPlansQueryList) Reset() {
 	*x = SearchPlansQueryList{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[77]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5856,7 +6627,7 @@ func (x *SearchPlansQueryList) String() string {
 func (*SearchPlansQueryList) ProtoMessage() {}
 
 func (x *SearchPlansQueryList) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[77]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5869,7 +6640,7 @@ func (x *SearchPlansQueryList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPlansQueryList.ProtoReflect.Descriptor instead.
 func (*SearchPlansQueryList) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{77}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *SearchPlansQueryList) GetQueries() []*SearchPlansQuery {
@@ -5888,7 +6659,7 @@ type UserRidList struct {
 
 func (x *UserRidList) Reset() {
 	*x = UserRidList{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[78]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5900,7 +6671,7 @@ func (x *UserRidList) String() string {
 func (*UserRidList) ProtoMessage() {}
 
 func (x *UserRidList) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[78]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5913,7 +6684,7 @@ func (x *UserRidList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserRidList.ProtoReflect.Descriptor instead.
 func (*UserRidList) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{78}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *UserRidList) GetUserRids() []string {
@@ -5933,7 +6704,7 @@ type PlanSortOptions struct {
 
 func (x *PlanSortOptions) Reset() {
 	*x = PlanSortOptions{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[79]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5945,7 +6716,7 @@ func (x *PlanSortOptions) String() string {
 func (*PlanSortOptions) ProtoMessage() {}
 
 func (x *PlanSortOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[79]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5958,7 +6729,7 @@ func (x *PlanSortOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanSortOptions.ProtoReflect.Descriptor instead.
 func (*PlanSortOptions) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{79}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *PlanSortOptions) GetField() PlanSortField {
@@ -5989,7 +6760,7 @@ type SearchPlansRequest struct {
 
 func (x *SearchPlansRequest) Reset() {
 	*x = SearchPlansRequest{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[80]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6001,7 +6772,7 @@ func (x *SearchPlansRequest) String() string {
 func (*SearchPlansRequest) ProtoMessage() {}
 
 func (x *SearchPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[80]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6014,7 +6785,7 @@ func (x *SearchPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPlansRequest.ProtoReflect.Descriptor instead.
 func (*SearchPlansRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{80}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *SearchPlansRequest) GetQuery() *SearchPlansQuery {
@@ -6055,7 +6826,7 @@ type SearchPlansResponse struct {
 
 func (x *SearchPlansResponse) Reset() {
 	*x = SearchPlansResponse{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[81]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6067,7 +6838,7 @@ func (x *SearchPlansResponse) String() string {
 func (*SearchPlansResponse) ProtoMessage() {}
 
 func (x *SearchPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[81]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6080,7 +6851,7 @@ func (x *SearchPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchPlansResponse.ProtoReflect.Descriptor instead.
 func (*SearchPlansResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{81}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *SearchPlansResponse) GetResults() []*PlanSummary {
@@ -6105,7 +6876,8 @@ type ValidatePlanRequest struct {
 	//	*ValidatePlanRequest_Content
 	Source isValidatePlanRequest_Source `protobuf_oneof:"source"`
 	// Only with `content`, typically the workspace of the plan being edited: the scheduled assets are read there,
-	// as a stored plan's are in its own workspace, so their `capacity` and `turnaround_minutes` properties count.
+	// as a stored plan's are in its own workspace, so their `capacity`, `turnaround_minutes` and `max_hours_per_day`
+	// properties count.
 	// The caller must be able to view the workspace. Unset, only the document is judged and no asset property is
 	// read. With `inherit_asset_limits` false that settles an asset's own capacity and turnaround from constraints
 	// and their defaults; a searching pool's members stay unknown, so a limit reaching assets through one is left
@@ -6119,7 +6891,7 @@ type ValidatePlanRequest struct {
 
 func (x *ValidatePlanRequest) Reset() {
 	*x = ValidatePlanRequest{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[82]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6131,7 +6903,7 @@ func (x *ValidatePlanRequest) String() string {
 func (*ValidatePlanRequest) ProtoMessage() {}
 
 func (x *ValidatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[82]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6144,7 +6916,7 @@ func (x *ValidatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidatePlanRequest.ProtoReflect.Descriptor instead.
 func (*ValidatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{82}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *ValidatePlanRequest) GetSource() isValidatePlanRequest_Source {
@@ -6216,7 +6988,7 @@ type StoredPlanRevision struct {
 
 func (x *StoredPlanRevision) Reset() {
 	*x = StoredPlanRevision{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[83]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6228,7 +7000,7 @@ func (x *StoredPlanRevision) String() string {
 func (*StoredPlanRevision) ProtoMessage() {}
 
 func (x *StoredPlanRevision) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[83]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6241,7 +7013,7 @@ func (x *StoredPlanRevision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StoredPlanRevision.ProtoReflect.Descriptor instead.
 func (*StoredPlanRevision) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{83}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *StoredPlanRevision) GetPlanRid() string {
@@ -6261,13 +7033,25 @@ func (x *StoredPlanRevision) GetAt() *v1.BranchOrCommit {
 // SENSITIVE: violations quote author-chosen ids and names. Never log this message.
 type ValidatePlanResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty means every rule that ran found nothing. It does not mean the schedule is feasible: of the
-	// `constraints`, only the conflicts and overruns listed under `PlanViolation.code` are checked, and whether
-	// each activity fills its objectives' resource `count`s is not.
+	// Empty means every rule that ran found nothing. It does not mean the schedule is feasible: placed activities are
+	// checked against each constraint (`constraint.unsatisfied`), for what the document alone resolves or, when the
+	// scheduled assets are read in a workspace, also through groups and candidate pools that search and for buffers on
+	// assets whose capacity comes from their properties. Unplaced activities, objective groups, segment subjects and
+	// dead references are not checked, nor are buffers on assets that can hold more than one use or usage ceilings
+	// in a plan whose calendar days cannot be read, such as one with an unknown timezone. An activity's time is read
+	// as the solver reads it: from its start, in whole minutes, so an end off the minute counts to the last one.
+	//
+	// Most severe first (ERROR, MAJOR, WARNING, INFO), in discovery order within a severity, except that
+	// `constraint.unsatisfied` findings, and likewise `constraint.pinned-outside-window`, take turns by constraint in
+	// document order: each constraint's first breach, then each one's second, and so on. At the cap, the findings
+	// dropped are the later, less severe ones, so a constraint's later breaches go before another's first.
 	Violations []*PlanViolation `protobuf:"bytes,1,rep,name=violations,proto3" json:"violations,omitempty"`
-	// True when a rule stopped against its work budget, or the cap above was reached. The findings
-	// present are real either way; what this rules out is reading an empty tail as "nothing else
-	// is wrong".
+	// True when a rule stopped against its work budget, the cap above was reached, or a check rested on a workspace
+	// read that may have left assets out. The findings present are real either way; what this rules out is reading
+	// an empty tail as "nothing else is wrong", so a truncated response cannot show a plan is clean.
+	// `constraint.unsatisfied` gives each constraint kind its own work budget: when one runs out, only that kind's
+	// remaining constraints go unchecked, and the `asset.*` codes report breaches of the limits that only the
+	// constraints left unchecked set.
 	IsTruncated bool `protobuf:"varint,2,opt,name=is_truncated,json=isTruncated,proto3" json:"is_truncated,omitempty"`
 	// The revision the findings describe, for the `plan` arm only. Lets a caller drop findings that
 	// a newer commit has already overtaken.
@@ -6278,7 +7062,7 @@ type ValidatePlanResponse struct {
 
 func (x *ValidatePlanResponse) Reset() {
 	*x = ValidatePlanResponse{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[84]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6290,7 +7074,7 @@ func (x *ValidatePlanResponse) String() string {
 func (*ValidatePlanResponse) ProtoMessage() {}
 
 func (x *ValidatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[84]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6303,7 +7087,7 @@ func (x *ValidatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidatePlanResponse.ProtoReflect.Descriptor instead.
 func (*ValidatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{84}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *ValidatePlanResponse) GetViolations() []*PlanViolation {
@@ -6344,20 +7128,50 @@ type PlanViolation struct {
 	//	date.invalid                 a timestamp outside protobuf's representable range
 	//	timezone.invalid             a plan timezone that is not an IANA region id; offsets such as "+05:00" are rejected
 	//	constraint.precedence-cycle  precedence constraints that wait on each other in a loop (warning)
-	//	constraint.usage-ceiling-exceeded  scheduled use of a subject exceeds its per-calendar-day cap (warning)
 	//	constraint.windows-disjoint  allowed windows on one subject that share no instant (warning)
 	//	constraint.window-shorter-than-duration  a subject whose longest allowed window is shorter than its planned duration (warning)
-	//	constraint.finalized-outside-window  a finalized activity outside an allowed window that names it (warning)
+	//	constraint.pinned-outside-window  a pinned activity the solver holds outside an allowed window it exempts the pin from, one on the activity, an objective it serves, or the whole plan when the activity uses no asset; one finding per constraint and activity, keyed and with `constraint_kind` as for `constraint.unsatisfied`, the windows read as for it, which does not report the same placement, and the first subject's path `constraints[i].subjects[j]` (warning)
+	//	constraint.unsatisfied       a constraint the current placements break, read as the solver reads it, one finding
+	//	                             per breach with `constraint_kind` and a `key` from the constraint's id and the
+	//	                             breach (major):
+	//	  - allowed windows: an activity outside them, per activity; a named segment admits only activities whose
+	//	    `segment_id` it is, so one placed in no segment is outside a window naming only segments
+	//	  - capacity: a maximal stretch of time over it, per stretch, on each asset subject alone and on the other
+	//	    subjects' assets pooled
+	//	  - buffer: two consecutive uses closer than it on an asset that holds one use at a time, per asset and pair
+	//	  - usage ceiling: an asset's use on one calendar day over it, per asset and day
+	//	  - precedence: an activity starting before its prerequisite's last activity ends, per waiting activity,
+	//	    naming the activity it waits on
+	//	  - mutual exclusion: a cluster of overlapping activities, per cluster
+	//	  - a pin the solver holds is not held to the windows `constraint.pinned-outside-window` covers
+	//	  - subjects: the constraint first, at `constraints[i].subjects[j]` for the subject the breach was found
+	//	    through, or `constraints[i]` for a cluster or a capacity pooled across subjects; then the activities
+	//	  - `details.comparison`: the observed and allowed values for a capacity, buffer or usage ceiling; for a day
+	//	    over both its count and its duration, the larger relative excess
+	//	  - on the document alone, a subject reaching assets through a search, its own or the base pool's, stands
+	//	    for the assets the document lists in it or fills it with, and a buffer on an asset whose capacity a
+	//	    property may set is skipped
+	//	  - with the scheduled assets read in a workspace, both are checked from the read; one cut short sets
+	//	    `is_truncated`, since it cannot show the plan clean
+	//	  - a limit only an asset property sets is reported under the `asset.*` codes instead
 	//	asset.not-in-candidate-set   an assigned asset a named resource's pool does not offer, or that none of the activity's objectives' pools offer
 	//	asset.resource-not-served    an assignment filling a demand of an objective the activity does not serve
 	//	asset.assigned-twice         one asset listed by two of an activity's assignments
 	//	asset.not-in-base-pool       an asset a group lists or an activity is assigned that the base pool does not offer
-	//	asset.double-booked          two overlapping activities using one asset of capacity 1
-	//	asset.turnaround-violated    an asset used again sooner after an activity ends than its turnaround allows: on one of capacity 1, any reuse; on a larger one, while every slot is still running or turning around (warning)
-	//	asset.over-capacity          more overlapping activities on an asset than its capacity (warning)
+	//	asset.double-booked          two overlapping activities using one asset of capacity 1, unless a capacity constraint sets it (warning)
+	//	asset.turnaround-violated    an asset used again sooner after an activity ends than its turnaround allows: on one of capacity 1, any reuse, unless a buffer constraint sets the turnaround; on a larger one, while every slot is still running or turning around (warning)
+	//	asset.over-capacity          more overlapping activities on an asset than its capacity, unless a capacity constraint sets it (warning)
+	//	asset.daily-limit-exceeded   with the scheduled assets read in a workspace, an asset used on one calendar day for longer than its `max_hours_per_day` property allows, where no constraint sets its daily duration; each activity counts wholly toward the local day it starts on (warning)
 	//	asset.unresolved             a scheduled asset the workspace read could not find or show, so its limits went unchecked (warning)
-	//	constraint.capacity-exceeded more concurrent uses of a group's, a resource's or the plan's assets than a pooled `capacity` constraint allows (warning)
 	//	pin.incomplete               an activity pinned where the solver cannot hold it (see `SingleActivity.pin`), so it is scheduled as if unpinned; the message names the cause
+	//	activity.unscheduled-in-status  a finalized, in-progress or completed activity with no start, no end, or neither (warning)
+	//	activity.outside-segment-window  an activity with a start or end outside its segment, comparing only the bounds both have (warning)
+	//	activity.outside-plan-window an activity with a start or end outside the plan, comparing only the bounds both have (warning)
+	//	activity.no-objectives       an activity that serves no objective (warning)
+	//	activity.shorter-than-objective  an uncancelled activity that runs shorter than the `planned_duration` of an objective it serves, measured as a solve measures it: by its window when its start and end are at least a minute apart, otherwise by its own `planned_duration`; one finding per activity and objective, the first subject the field setting the activity's length, `details.comparison` the activity's minutes against the objective's (major)
+	//	resource.no-candidate-pool   a resource with no candidate pool, or a source list naming nothing; one naming an asset group is not checked (warning)
+	//	resource.over-filled         more distinct assets assigned to a resource than its `count`, read as one when unset; an asset counts when an uncancelled activity serving the resource's objective names the resource for it, whatever the activity's status or placement, so finalized assignments a solve keeps count too; the first subject is `objectives[i].details.simple.resources[j].count`, the rest the assigning activities (major)
+	//	resource.under-filled        fewer assets assigned to a resource than its `count`, counted the same way, on an objective served by a placed activity: uncancelled, with a valid start no later than its end; a solve picks the rest (info)
 	//	shape.<protovalidate rule>   a field rule breach, e.g. "shape.string.max_len"
 	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
 	// Human-readable, suitable for showing the author directly.
@@ -6369,14 +7183,23 @@ type PlanViolation struct {
 	Subjects []*PlanViolationSubject `protobuf:"bytes,4,rep,name=subjects,proto3" json:"subjects,omitempty"`
 	// Optional structured context for this finding. `message` remains the complete explanation and fallback for
 	// readers that do not recognize the detail kind or comparison operator. Most findings need no details.
-	Details       *PlanViolationDetails `protobuf:"bytes,6,opt,name=details,proto3" json:"details,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Details *PlanViolationDetails `protobuf:"bytes,6,opt,name=details,proto3" json:"details,omitempty"`
+	// Identifies the breach, for comparing two results without double counting: the same breach keeps its key across
+	// runs and revisions even when elements move, and different breaches get different keys while element ids are
+	// unique. Built from the code and what tells the breach apart under it (element ids, asset RIDs, the field holding
+	// a reference, the day of a daily limit), and from a path only for a part with no id. Opaque: compare for
+	// equality, never parse. Unset on findings a solve reports.
+	Key string `protobuf:"bytes,7,opt,name=key,proto3" json:"key,omitempty"`
+	// The kind of constraint a `constraint.*` finding is about. Unspecified on every other code, including
+	// `reference.*`, `date.*` and `id.*` findings that name a constraint.
+	ConstraintKind PlanConstraintKind `protobuf:"varint,8,opt,name=constraint_kind,json=constraintKind,proto3,enum=nominal.plan.v1.PlanConstraintKind" json:"constraint_kind,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PlanViolation) Reset() {
 	*x = PlanViolation{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[85]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6388,7 +7211,7 @@ func (x *PlanViolation) String() string {
 func (*PlanViolation) ProtoMessage() {}
 
 func (x *PlanViolation) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[85]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6401,7 +7224,7 @@ func (x *PlanViolation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanViolation.ProtoReflect.Descriptor instead.
 func (*PlanViolation) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{85}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *PlanViolation) GetSeverity() PlanViolationSeverity {
@@ -6439,6 +7262,20 @@ func (x *PlanViolation) GetDetails() *PlanViolationDetails {
 	return nil
 }
 
+func (x *PlanViolation) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *PlanViolation) GetConstraintKind() PlanConstraintKind {
+	if x != nil {
+		return x.ConstraintKind
+	}
+	return PlanConstraintKind_PLAN_CONSTRAINT_KIND_UNSPECIFIED
+}
+
 type PlanViolationDetails struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Kind:
@@ -6451,7 +7288,7 @@ type PlanViolationDetails struct {
 
 func (x *PlanViolationDetails) Reset() {
 	*x = PlanViolationDetails{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[86]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6463,7 +7300,7 @@ func (x *PlanViolationDetails) String() string {
 func (*PlanViolationDetails) ProtoMessage() {}
 
 func (x *PlanViolationDetails) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[86]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6476,7 +7313,7 @@ func (x *PlanViolationDetails) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanViolationDetails.ProtoReflect.Descriptor instead.
 func (*PlanViolationDetails) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{86}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *PlanViolationDetails) GetKind() isPlanViolationDetails_Kind {
@@ -6521,7 +7358,7 @@ type PlanViolationSubject struct {
 
 func (x *PlanViolationSubject) Reset() {
 	*x = PlanViolationSubject{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[87]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6533,7 +7370,7 @@ func (x *PlanViolationSubject) String() string {
 func (*PlanViolationSubject) ProtoMessage() {}
 
 func (x *PlanViolationSubject) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[87]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6546,7 +7383,7 @@ func (x *PlanViolationSubject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanViolationSubject.ProtoReflect.Descriptor instead.
 func (*PlanViolationSubject) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{87}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *PlanViolationSubject) GetKind() PlanElementKind {
@@ -6586,7 +7423,7 @@ type ListPlanAssetGroupSummariesRequest struct {
 
 func (x *ListPlanAssetGroupSummariesRequest) Reset() {
 	*x = ListPlanAssetGroupSummariesRequest{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[88]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6598,7 +7435,7 @@ func (x *ListPlanAssetGroupSummariesRequest) String() string {
 func (*ListPlanAssetGroupSummariesRequest) ProtoMessage() {}
 
 func (x *ListPlanAssetGroupSummariesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[88]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6611,7 +7448,7 @@ func (x *ListPlanAssetGroupSummariesRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListPlanAssetGroupSummariesRequest.ProtoReflect.Descriptor instead.
 func (*ListPlanAssetGroupSummariesRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{88}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *ListPlanAssetGroupSummariesRequest) GetPlanRid() string {
@@ -6650,7 +7487,7 @@ type ListPlanAssetGroupSummariesResponse struct {
 
 func (x *ListPlanAssetGroupSummariesResponse) Reset() {
 	*x = ListPlanAssetGroupSummariesResponse{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[89]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6662,7 +7499,7 @@ func (x *ListPlanAssetGroupSummariesResponse) String() string {
 func (*ListPlanAssetGroupSummariesResponse) ProtoMessage() {}
 
 func (x *ListPlanAssetGroupSummariesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[89]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6675,7 +7512,7 @@ func (x *ListPlanAssetGroupSummariesResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListPlanAssetGroupSummariesResponse.ProtoReflect.Descriptor instead.
 func (*ListPlanAssetGroupSummariesResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{89}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *ListPlanAssetGroupSummariesResponse) GetAssetGroupSummaries() []*AssetGroupSummary {
@@ -6711,7 +7548,7 @@ type AssetGroupSummary struct {
 
 func (x *AssetGroupSummary) Reset() {
 	*x = AssetGroupSummary{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[90]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6723,7 +7560,7 @@ func (x *AssetGroupSummary) String() string {
 func (*AssetGroupSummary) ProtoMessage() {}
 
 func (x *AssetGroupSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[90]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6736,7 +7573,7 @@ func (x *AssetGroupSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssetGroupSummary.ProtoReflect.Descriptor instead.
 func (*AssetGroupSummary) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{90}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *AssetGroupSummary) GetAssetGroupId() string {
@@ -6767,7 +7604,7 @@ type PlanViolationDetails_Comparison struct {
 
 func (x *PlanViolationDetails_Comparison) Reset() {
 	*x = PlanViolationDetails_Comparison{}
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[96]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6779,7 +7616,7 @@ func (x *PlanViolationDetails_Comparison) String() string {
 func (*PlanViolationDetails_Comparison) ProtoMessage() {}
 
 func (x *PlanViolationDetails_Comparison) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[96]
+	mi := &file_nominal_protos_plan_v1_plan_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6792,7 +7629,7 @@ func (x *PlanViolationDetails_Comparison) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanViolationDetails_Comparison.ProtoReflect.Descriptor instead.
 func (*PlanViolationDetails_Comparison) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{86, 0}
+	return file_nominal_protos_plan_v1_plan_proto_rawDescGZIP(), []int{94, 0}
 }
 
 func (x *PlanViolationDetails_Comparison) GetObserved() int64 {
@@ -6827,7 +7664,7 @@ var File_nominal_protos_plan_v1_plan_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\n" +
-	"!nominal/protos/plan/v1/plan.proto\x12\x0fnominal.plan.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#nominal/protos/asset/v2/asset.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a!nominal/protos/types/common.proto\x1a nominal/protos/types/types.proto\x1a-nominal/protos/versioning/v1/versioning.proto\"\xeb\x01\n" +
+	"!nominal/protos/plan/v1/plan.proto\x12\x0fnominal.plan.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#nominal/protos/asset/v2/asset.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a!nominal/protos/types/common.proto\x1a nominal/protos/types/types.proto\x1a-nominal/protos/versioning/v1/versioning.proto\"\xeb\x01\n" +
 	"\x04Plan\x129\n" +
 	"\x03rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.plan.api.PlanRidR\x03rid\x129\n" +
@@ -6845,7 +7682,7 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\x06_startB\x06\n" +
 	"\x04_endB\x1b\n" +
 	"\x19_earliest_scheduled_startB\x17\n" +
-	"\x15_latest_scheduled_end\"\x89\a\n" +
+	"\x15_latest_scheduled_end\"\x9a\b\n" +
 	"\fPlanMetadata\x12\x1e\n" +
 	"\x05title\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\xff\x01R\x05title\x12*\n" +
 	"\vdescription\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\vdescription\x12:\n" +
@@ -6871,7 +7708,10 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\n" +
 	"updated_by\x18\f \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.rids.api.UserRidR\tupdatedBy\x123\n" +
-	"\x06status\x18\r \x01(\v2\x1b.nominal.plan.v1.PlanStatusR\x06status\x1a=\n" +
+	"\x06status\x18\r \x01(\v2\x1b.nominal.plan.v1.PlanStatusR\x06status\x12X\n" +
+	"\x0fattachment_rids\x18\x0e \x03(\tB/\xbaH\x05\x92\x01\x02\x10d\x9a\xb2\x1a#\n" +
+	"!io.nominal.api.rids.AttachmentRidR\x0eattachmentRids\x125\n" +
+	"\x05links\x18\x0f \x03(\v2\x15.nominal.plan.v1.LinkB\b\xbaH\x05\x92\x01\x02\x10dR\x05links\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0f\n" +
@@ -7225,7 +8065,7 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\tplan_rids\x18\x01 \x03(\tB0\xbaH\x06\x92\x01\x03\x10\xe8\a\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.plan.api.PlanRidR\bplanRids\"S\n" +
 	"\x1dBatchGetPlanSummariesResponse\x122\n" +
-	"\x05plans\x18\x01 \x03(\v2\x1c.nominal.plan.v1.PlanSummaryR\x05plans\"\xf1\x04\n" +
+	"\x05plans\x18\x01 \x03(\v2\x1c.nominal.plan.v1.PlanSummaryR\x05plans\"\x8b\b\n" +
 	"\x17CreatePlanCommitRequest\x12B\n" +
 	"\bplan_rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.plan.api.PlanRidR\aplanRid\x126\n" +
@@ -7236,14 +8076,66 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\x10is_working_state\x18\x05 \x01(\bR\x0eisWorkingState\x12i\n" +
 	"\x16expected_latest_commit\x18\x06 \x01(\tB.\x9a\xb2\x1a*\n" +
 	"(io.nominal.scout.versioning.api.CommitIdH\x01R\x14expectedLatestCommit\x88\x01\x01\x12.\n" +
-	"\x13import_asset_limits\x18\a \x01(\bR\x11importAssetLimits:|\xbaHy\x1aw\n" +
-	"\x1cplan.commit.message-required\x12*message is required for a permanent commit\x1a+this.is_working_state || this.message != ''B\t\n" +
+	"\x13import_asset_limits\x18\a \x01(\bR\x11importAssetLimits\x12a\n" +
+	"\x0erestore_commit\x18\b \x01(\tB5\xbaH\x04r\x02\x18(\x9a\xb2\x1a*\n" +
+	"(io.nominal.scout.versioning.api.CommitIdH\x02R\rrestoreCommit\x88\x01\x01:\x9f\x03\xbaH\x9b\x03\x1aw\n" +
+	"\x1cplan.commit.message-required\x12*message is required for a permanent commit\x1a+this.is_working_state || this.message != ''\x1a\x86\x01\n" +
+	"\x1eplan.commit.content-or-restore\x125exactly one of content and restore_commit must be set\x1a-has(this.content) != has(this.restore_commit)\x1a\x96\x01\n" +
+	" plan.commit.import-needs-content\x12:import_asset_limits cannot be combined with restore_commit\x1a6!this.import_asset_limits || !has(this.restore_commit)B\t\n" +
 	"\a_branchB\x19\n" +
-	"\x17_expected_latest_commit\"\xc0\x01\n" +
+	"\x17_expected_latest_commitB\x11\n" +
+	"\x0f_restore_commit\"\xc0\x01\n" +
 	"\x18CreatePlanCommitResponse\x12)\n" +
 	"\x04plan\x18\x01 \x01(\v2\x15.nominal.plan.v1.PlanR\x04plan\x12E\n" +
 	"\bwarnings\x18\x02 \x03(\v2\x1e.nominal.plan.v1.PlanViolationB\t\xbaH\x06\x92\x01\x03\x10\xc8\x01R\bwarnings\x122\n" +
-	"\x15is_warnings_truncated\x18\x03 \x01(\bR\x13isWarningsTruncated\"\xf4\x03\n" +
+	"\x15is_warnings_truncated\x18\x03 \x01(\bR\x13isWarningsTruncated\"\xc8\x04\n" +
+	"\x17PatchPlanContentRequest\x12B\n" +
+	"\bplan_rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
+	"!io.nominal.scout.plan.api.PlanRidR\aplanRid\x12M\n" +
+	"\x06branch\x18\x02 \x01(\tB0\x9a\xb2\x1a,\n" +
+	"*io.nominal.scout.versioning.api.BranchNameH\x00R\x06branch\x88\x01\x01\x12k\n" +
+	"\x16expected_latest_commit\x18\x03 \x01(\tB5\xbaH\x04r\x02\x10\x01\x9a\xb2\x1a*\n" +
+	"(io.nominal.scout.versioning.api.CommitIdR\x14expectedLatestCommit\x12\"\n" +
+	"\amessage\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\amessage\x12(\n" +
+	"\x10is_working_state\x18\x05 \x01(\bR\x0eisWorkingState\x12W\n" +
+	"\n" +
+	"operations\x18\x06 \x03(\v2*.nominal.plan.v1.PlanContentPatchOperationB\v\xbaH\b\x92\x01\x05\b\x01\x10\x90NR\n" +
+	"operations:{\xbaHx\x1av\n" +
+	"\x1bplan.patch.message-required\x12*message is required for a permanent commit\x1a+this.is_working_state || this.message != ''B\t\n" +
+	"\a_branch\"\xef\x01\n" +
+	"\x19PlanContentPatchOperation\x127\n" +
+	"\x03add\x18\x01 \x01(\v2#.nominal.plan.v1.PlanContentElementH\x00R\x03add\x12C\n" +
+	"\x06update\x18\x02 \x01(\v2).nominal.plan.v1.PlanContentElementUpdateH\x00R\x06update\x12@\n" +
+	"\x06remove\x18\x03 \x01(\v2&.nominal.plan.v1.PlanContentElementRefH\x00R\x06removeB\x12\n" +
+	"\toperation\x12\x05\xbaH\x02\b\x01\"\xd8\x03\n" +
+	"\x12PlanContentElement\x12:\n" +
+	"\tobjective\x18\x01 \x01(\v2\x1a.nominal.plan.v1.ObjectiveH\x00R\tobjective\x127\n" +
+	"\bactivity\x18\x02 \x01(\v2\x19.nominal.plan.v1.ActivityH\x00R\bactivity\x124\n" +
+	"\asegment\x18\x03 \x01(\v2\x18.nominal.plan.v1.SegmentH\x00R\asegment\x12>\n" +
+	"\vasset_group\x18\x04 \x01(\v2\x1b.nominal.plan.v1.AssetGroupH\x00R\n" +
+	"assetGroup\x12:\n" +
+	"\tmilestone\x18\x05 \x01(\v2\x1a.nominal.plan.v1.MilestoneH\x00R\tmilestone\x12=\n" +
+	"\n" +
+	"constraint\x18\x06 \x01(\v2\x1b.nominal.plan.v1.ConstraintH\x00R\n" +
+	"constraint\x12J\n" +
+	"\x0fobjective_group\x18\a \x01(\v2\x1f.nominal.plan.v1.ObjectiveGroupH\x00R\x0eobjectiveGroupB\x10\n" +
+	"\aelement\x12\x05\xbaH\x02\b\x01\"\x80\x04\n" +
+	"\x18PlanContentElementUpdate\x12E\n" +
+	"\aelement\x18\x01 \x01(\v2#.nominal.plan.v1.PlanContentElementB\x06\xbaH\x03\xd8\x01\x03R\aelement\x12\x9c\x03\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\xde\x02\xbaH\xda\x02\xba\x01N\n" +
+	"\x15update_mask.non_empty\x12\x1emust contain at least one path\x1a\x15this.paths.size() > 0\xba\x01Q\n" +
+	"\x15update_mask.max_paths\x12\x1emust contain at most 100 paths\x1a\x18this.paths.size() <= 100\xba\x01F\n" +
+	"\x18update_mask.unique_paths\x12\x15paths must not repeat\x1a\x13this.paths.unique()\xba\x01f\n" +
+	"\x17update_mask.path_length\x12(each path must be at most 256 characters\x1a!this.paths.all(p, size(p) <= 256)\xc8\x01\x01R\n" +
+	"updateMask\"\x81\x01\n" +
+	"\x15PlanContentElementRef\x12L\n" +
+	"\x04kind\x18\x01 \x01(\x0e2 .nominal.plan.v1.PlanElementKindB\x16\xbaH\x13\x82\x01\x10\x10\x01\x18\x02\x18\x03\x18\x04\x18\x05\x18\x06\x18\a\x18\tR\x04kind\x12\x1a\n" +
+	"\x02id\x18\x02 \x01(\tB\n" +
+	"\xbaH\ar\x05\x10\x01\x18\x80\x01R\x02id\"\xcc\x01\n" +
+	"\x18PatchPlanContentResponse\x125\n" +
+	"\x06commit\x18\x01 \x01(\v2\x1d.nominal.versioning.v1.CommitR\x06commit\x12E\n" +
+	"\bwarnings\x18\x02 \x03(\v2\x1e.nominal.plan.v1.PlanViolationB\t\xbaH\x06\x92\x01\x03\x10\xc8\x01R\bwarnings\x122\n" +
+	"\x15is_warnings_truncated\x18\x03 \x01(\bR\x13isWarningsTruncated\"\xf2\x04\n" +
 	"\x19UpdatePlanMetadataRequest\x12B\n" +
 	"\bplan_rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.plan.api.PlanRidR\aplanRid\x12#\n" +
@@ -7256,11 +8148,19 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\vis_archived\x18\x06 \x01(\bH\x02R\n" +
 	"isArchived\x88\x01\x01\x12&\n" +
 	"\fis_published\x18\a \x01(\bH\x03R\visPublished\x88\x01\x01\x123\n" +
-	"\x06status\x18\b \x01(\v2\x1b.nominal.plan.v1.PlanStatusR\x06statusB\b\n" +
+	"\x06status\x18\b \x01(\v2\x1b.nominal.plan.v1.PlanStatusR\x06status\x12K\n" +
+	"\x0fattachment_rids\x18\t \x01(\v2\".nominal.plan.v1.AttachmentRidListR\x0eattachmentRids\x12/\n" +
+	"\x05links\x18\n" +
+	" \x01(\v2\x19.nominal.plan.v1.LinkListR\x05linksB\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\x0e\n" +
 	"\f_is_archivedB\x0f\n" +
-	"\r_is_published\"W\n" +
+	"\r_is_published\"m\n" +
+	"\x11AttachmentRidList\x12X\n" +
+	"\x0fattachment_rids\x18\x01 \x03(\tB/\xbaH\x05\x92\x01\x02\x10d\x9a\xb2\x1a#\n" +
+	"!io.nominal.api.rids.AttachmentRidR\x0eattachmentRids\"A\n" +
+	"\bLinkList\x125\n" +
+	"\x05links\x18\x01 \x03(\v2\x15.nominal.plan.v1.LinkB\b\xbaH\x05\x92\x01\x02\x10dR\x05links\"W\n" +
 	"\x1aUpdatePlanMetadataResponse\x129\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x1d.nominal.plan.v1.PlanMetadataR\bmetadata\"\x89\a\n" +
 	"\x10SearchPlansQuery\x129\n" +
@@ -7335,13 +8235,15 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"violations\x18\x01 \x03(\v2\x1e.nominal.plan.v1.PlanViolationB\t\xbaH\x06\x92\x01\x03\x10\xc8\x01R\n" +
 	"violations\x12!\n" +
 	"\fis_truncated\x18\x02 \x01(\bR\visTruncated\x125\n" +
-	"\x06commit\x18\x03 \x01(\v2\x1d.nominal.versioning.v1.CommitR\x06commit\"\xa3\x02\n" +
+	"\x06commit\x18\x03 \x01(\v2\x1d.nominal.versioning.v1.CommitR\x06commit\"\x8c\x03\n" +
 	"\rPlanViolation\x12B\n" +
 	"\bseverity\x18\x01 \x01(\x0e2&.nominal.plan.v1.PlanViolationSeverityR\bseverity\x12\x1c\n" +
 	"\x04code\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80\x01R\x04code\x12\"\n" +
 	"\amessage\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\amessage\x12K\n" +
 	"\bsubjects\x18\x04 \x03(\v2%.nominal.plan.v1.PlanViolationSubjectB\b\xbaH\x05\x92\x01\x02\x10\x10R\bsubjects\x12?\n" +
-	"\adetails\x18\x06 \x01(\v2%.nominal.plan.v1.PlanViolationDetailsR\adetails\"\xb6\x04\n" +
+	"\adetails\x18\x06 \x01(\v2%.nominal.plan.v1.PlanViolationDetailsR\adetails\x12\x19\n" +
+	"\x03key\x18\a \x01(\tB\a\xbaH\x04r\x02\x18@R\x03key\x12L\n" +
+	"\x0fconstraint_kind\x18\b \x01(\x0e2#.nominal.plan.v1.PlanConstraintKindR\x0econstraintKind\"\xb6\x04\n" +
 	"\x14PlanViolationDetails\x12R\n" +
 	"\n" +
 	"comparison\x18\x01 \x01(\v20.nominal.plan.v1.PlanViolationDetails.ComparisonH\x00R\n" +
@@ -7391,12 +8293,21 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\tEDITED_AT\x10\x03\x12\x0e\n" +
 	"\n" +
 	"START_DATE\x10\x04\x12\f\n" +
-	"\bEND_DATE\x10\x05*\xaa\x01\n" +
+	"\bEND_DATE\x10\x05*\xcd\x01\n" +
 	"\x15PlanViolationSeverity\x12'\n" +
 	"#PLAN_VIOLATION_SEVERITY_UNSPECIFIED\x10\x00\x12!\n" +
-	"\x1dPLAN_VIOLATION_SEVERITY_ERROR\x10\x01\x12#\n" +
+	"\x1dPLAN_VIOLATION_SEVERITY_ERROR\x10\x01\x12!\n" +
+	"\x1dPLAN_VIOLATION_SEVERITY_MAJOR\x10\x04\x12#\n" +
 	"\x1fPLAN_VIOLATION_SEVERITY_WARNING\x10\x02\x12 \n" +
-	"\x1cPLAN_VIOLATION_SEVERITY_INFO\x10\x03*\xdd\x02\n" +
+	"\x1cPLAN_VIOLATION_SEVERITY_INFO\x10\x03*\xa0\x02\n" +
+	"\x12PlanConstraintKind\x12$\n" +
+	" PLAN_CONSTRAINT_KIND_UNSPECIFIED\x10\x00\x12(\n" +
+	"$PLAN_CONSTRAINT_KIND_ALLOWED_WINDOWS\x10\x01\x12!\n" +
+	"\x1dPLAN_CONSTRAINT_KIND_CAPACITY\x10\x02\x12\x1f\n" +
+	"\x1bPLAN_CONSTRAINT_KIND_BUFFER\x10\x03\x12&\n" +
+	"\"PLAN_CONSTRAINT_KIND_USAGE_CEILING\x10\x04\x12#\n" +
+	"\x1fPLAN_CONSTRAINT_KIND_PRECEDENCE\x10\x05\x12)\n" +
+	"%PLAN_CONSTRAINT_KIND_MUTUAL_EXCLUSION\x10\x06*\xdd\x02\n" +
 	"\x0fPlanElementKind\x12!\n" +
 	"\x1dPLAN_ELEMENT_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16PLAN_ELEMENT_KIND_PLAN\x10\x01\x12\x1f\n" +
@@ -7407,7 +8318,7 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\x1dPLAN_ELEMENT_KIND_ASSET_GROUP\x10\x06\x12 \n" +
 	"\x1cPLAN_ELEMENT_KIND_CONSTRAINT\x10\a\x12\x1e\n" +
 	"\x1aPLAN_ELEMENT_KIND_RESOURCE\x10\b\x12%\n" +
-	"!PLAN_ELEMENT_KIND_OBJECTIVE_GROUP\x10\t*\xb7\x02\n" +
+	"!PLAN_ELEMENT_KIND_OBJECTIVE_GROUP\x10\t*\xd6\x03\n" +
 	"\tPlanError\x12<\n" +
 	"\x19PLAN_ERROR_PLAN_NOT_FOUND\x10\x00\x1a\x1d\xb2\xb2\x1a\x19\n" +
 	"\tNOT_FOUND\x12\fPlanNotFound\x12V\n" +
@@ -7416,7 +8327,11 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\x1aPLAN_ERROR_COMMIT_CONFLICT\x10\x02\x1a-\xb2\xb2\x1a)\n" +
 	"\x13FAILED_PRECONDITION\x12\x12PlanCommitConflict\x12E\n" +
 	"\x18PLAN_ERROR_PLAN_ARCHIVED\x10\x03\x1a'\xb2\xb2\x1a#\n" +
-	"\x13FAILED_PRECONDITION\x12\fPlanArchived2\xef\v\n" +
+	"\x13FAILED_PRECONDITION\x12\fPlanArchived\x12F\n" +
+	"\x1cPLAN_ERROR_ELEMENT_NOT_FOUND\x10\x04\x1a$\xb2\xb2\x1a \n" +
+	"\tNOT_FOUND\x12\x13PlanElementNotFound\x12U\n" +
+	"!PLAN_ERROR_ELEMENT_ALREADY_EXISTS\x10\x05\x1a.\xb2\xb2\x1a*\n" +
+	"\x0eALREADY_EXISTS\x12\x18PlanElementAlreadyExists2\xab\r\n" +
 	"\vPlanService\x12\x8e\x01\n" +
 	"\n" +
 	"CreatePlan\x12\".nominal.plan.v1.CreatePlanRequest\x1a#.nominal.plan.v1.CreatePlanResponse\"7\xba\xb2\x1a\x1a\n" +
@@ -7433,7 +8348,10 @@ const file_nominal_protos_plan_v1_plan_proto_rawDesc = "" +
 	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02':\x01*\"\"/plan/v1/plans/batch-get-summaries\x12\xb3\x01\n" +
 	"\x10CreatePlanCommit\x12(.nominal.plan.v1.CreatePlanCommitRequest\x1a).nominal.plan.v1.CreatePlanCommitResponse\"J\xba\xb2\x1a\x1a\n" +
 	"\x18\n" +
-	"\x14workspace:edit_plans\"\x00\x82\xd3\xe4\x93\x02&:\x01*\"!/plan/v1/plans/{plan_rid}/commits\x12\xba\x01\n" +
+	"\x14workspace:edit_plans\"\x00\x82\xd3\xe4\x93\x02&:\x01*\"!/plan/v1/plans/{plan_rid}/commits\x12\xb9\x01\n" +
+	"\x10PatchPlanContent\x12(.nominal.plan.v1.PatchPlanContentRequest\x1a).nominal.plan.v1.PatchPlanContentResponse\"P\xba\xb2\x1a\x1a\n" +
+	"\x18\n" +
+	"\x14workspace:edit_plans\"\x00\x82\xd3\xe4\x93\x02,:\x01*\"'/plan/v1/plans/{plan_rid}/patch-content\x12\xba\x01\n" +
 	"\x12UpdatePlanMetadata\x12*.nominal.plan.v1.UpdatePlanMetadataRequest\x1a+.nominal.plan.v1.UpdatePlanMetadataResponse\"K\xba\xb2\x1a\x1a\n" +
 	"\x18\n" +
 	"\x14workspace:edit_plans\"\x00\x82\xd3\xe4\x93\x02':\x01*\x1a\"/plan/v1/plans/{plan_rid}/metadata\x12~\n" +
@@ -7458,283 +8376,316 @@ func file_nominal_protos_plan_v1_plan_proto_rawDescGZIP() []byte {
 	return file_nominal_protos_plan_v1_plan_proto_rawDescData
 }
 
-var file_nominal_protos_plan_v1_plan_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_nominal_protos_plan_v1_plan_proto_msgTypes = make([]protoimpl.MessageInfo, 97)
+var file_nominal_protos_plan_v1_plan_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_nominal_protos_plan_v1_plan_proto_msgTypes = make([]protoimpl.MessageInfo, 105)
 var file_nominal_protos_plan_v1_plan_proto_goTypes = []any{
 	(PlanSortField)(0),                            // 0: nominal.plan.v1.PlanSortField
 	(PlanViolationSeverity)(0),                    // 1: nominal.plan.v1.PlanViolationSeverity
-	(PlanElementKind)(0),                          // 2: nominal.plan.v1.PlanElementKind
-	(PlanError)(0),                                // 3: nominal.plan.v1.PlanError
-	(PlanViolationDetails_Comparison_Operator)(0), // 4: nominal.plan.v1.PlanViolationDetails.Comparison.Operator
-	(*Plan)(nil),                                  // 5: nominal.plan.v1.Plan
-	(*PlanSummary)(nil),                           // 6: nominal.plan.v1.PlanSummary
-	(*PlanMetadata)(nil),                          // 7: nominal.plan.v1.PlanMetadata
-	(*PlanStatus)(nil),                            // 8: nominal.plan.v1.PlanStatus
-	(*OpenPlan)(nil),                              // 9: nominal.plan.v1.OpenPlan
-	(*CompletedPlan)(nil),                         // 10: nominal.plan.v1.CompletedPlan
-	(*CancelledPlan)(nil),                         // 11: nominal.plan.v1.CancelledPlan
-	(*PlanContent)(nil),                           // 12: nominal.plan.v1.PlanContent
-	(*PlanContentV1)(nil),                         // 13: nominal.plan.v1.PlanContentV1
-	(*Milestone)(nil),                             // 14: nominal.plan.v1.Milestone
-	(*Activity)(nil),                              // 15: nominal.plan.v1.Activity
-	(*ActivityDetails)(nil),                       // 16: nominal.plan.v1.ActivityDetails
-	(*SingleActivity)(nil),                        // 17: nominal.plan.v1.SingleActivity
-	(*AssetAssignment)(nil),                       // 18: nominal.plan.v1.AssetAssignment
-	(*ActivityStatus)(nil),                        // 19: nominal.plan.v1.ActivityStatus
-	(*CreatedActivity)(nil),                       // 20: nominal.plan.v1.CreatedActivity
-	(*FinalizedActivity)(nil),                     // 21: nominal.plan.v1.FinalizedActivity
-	(*InProgressActivity)(nil),                    // 22: nominal.plan.v1.InProgressActivity
-	(*CompletedActivity)(nil),                     // 23: nominal.plan.v1.CompletedActivity
-	(*CancelledActivity)(nil),                     // 24: nominal.plan.v1.CancelledActivity
-	(*ActivityPin)(nil),                           // 25: nominal.plan.v1.ActivityPin
-	(*PinnedActivity)(nil),                        // 26: nominal.plan.v1.PinnedActivity
-	(*Objective)(nil),                             // 27: nominal.plan.v1.Objective
-	(*ObjectiveStatus)(nil),                       // 28: nominal.plan.v1.ObjectiveStatus
-	(*DraftObjective)(nil),                        // 29: nominal.plan.v1.DraftObjective
-	(*ProposedObjective)(nil),                     // 30: nominal.plan.v1.ProposedObjective
-	(*FinalizedObjective)(nil),                    // 31: nominal.plan.v1.FinalizedObjective
-	(*CompletedObjective)(nil),                    // 32: nominal.plan.v1.CompletedObjective
-	(*RejectedObjective)(nil),                     // 33: nominal.plan.v1.RejectedObjective
-	(*ObjectiveDisposition)(nil),                  // 34: nominal.plan.v1.ObjectiveDisposition
-	(*SuccessfulObjective)(nil),                   // 35: nominal.plan.v1.SuccessfulObjective
-	(*FailedObjective)(nil),                       // 36: nominal.plan.v1.FailedObjective
-	(*ObjectiveDetails)(nil),                      // 37: nominal.plan.v1.ObjectiveDetails
-	(*SimpleObjective)(nil),                       // 38: nominal.plan.v1.SimpleObjective
-	(*Resource)(nil),                              // 39: nominal.plan.v1.Resource
-	(*CandidateAssetGroup)(nil),                   // 40: nominal.plan.v1.CandidateAssetGroup
-	(*AssetSourceList)(nil),                       // 41: nominal.plan.v1.AssetSourceList
-	(*AssetGroup)(nil),                            // 42: nominal.plan.v1.AssetGroup
-	(*AssetSource)(nil),                           // 43: nominal.plan.v1.AssetSource
-	(*ObjectiveGroup)(nil),                        // 44: nominal.plan.v1.ObjectiveGroup
-	(*ObjectiveSource)(nil),                       // 45: nominal.plan.v1.ObjectiveSource
-	(*Segment)(nil),                               // 46: nominal.plan.v1.Segment
-	(*SegmentStatus)(nil),                         // 47: nominal.plan.v1.SegmentStatus
-	(*DraftSegment)(nil),                          // 48: nominal.plan.v1.DraftSegment
-	(*FinalizedSegment)(nil),                      // 49: nominal.plan.v1.FinalizedSegment
-	(*Link)(nil),                                  // 50: nominal.plan.v1.Link
-	(*MinuteDuration)(nil),                        // 51: nominal.plan.v1.MinuteDuration
-	(*Constraint)(nil),                            // 52: nominal.plan.v1.Constraint
-	(*ConstraintSubject)(nil),                     // 53: nominal.plan.v1.ConstraintSubject
-	(*PlanWide)(nil),                              // 54: nominal.plan.v1.PlanWide
-	(*ConstraintKind)(nil),                        // 55: nominal.plan.v1.ConstraintKind
-	(*AllowedWindowsConstraint)(nil),              // 56: nominal.plan.v1.AllowedWindowsConstraint
-	(*ExplicitWindows)(nil),                       // 57: nominal.plan.v1.ExplicitWindows
-	(*TimeRange)(nil),                             // 58: nominal.plan.v1.TimeRange
-	(*CapacityConstraint)(nil),                    // 59: nominal.plan.v1.CapacityConstraint
-	(*UniformCapacity)(nil),                       // 60: nominal.plan.v1.UniformCapacity
-	(*BufferConstraint)(nil),                      // 61: nominal.plan.v1.BufferConstraint
-	(*FixedBuffer)(nil),                           // 62: nominal.plan.v1.FixedBuffer
-	(*UsageCeilingConstraint)(nil),                // 63: nominal.plan.v1.UsageCeilingConstraint
-	(*DailyUsageCeiling)(nil),                     // 64: nominal.plan.v1.DailyUsageCeiling
-	(*PrecedenceConstraint)(nil),                  // 65: nominal.plan.v1.PrecedenceConstraint
-	(*MutualExclusionConstraint)(nil),             // 66: nominal.plan.v1.MutualExclusionConstraint
-	(*NoOverlap)(nil),                             // 67: nominal.plan.v1.NoOverlap
-	(*CreatePlanRequest)(nil),                     // 68: nominal.plan.v1.CreatePlanRequest
-	(*CreatePlanResponse)(nil),                    // 69: nominal.plan.v1.CreatePlanResponse
-	(*GetPlanRequest)(nil),                        // 70: nominal.plan.v1.GetPlanRequest
-	(*GetPlanResponse)(nil),                       // 71: nominal.plan.v1.GetPlanResponse
-	(*BatchGetPlansRequest)(nil),                  // 72: nominal.plan.v1.BatchGetPlansRequest
-	(*BatchGetPlansResponse)(nil),                 // 73: nominal.plan.v1.BatchGetPlansResponse
-	(*BatchGetPlanSummariesRequest)(nil),          // 74: nominal.plan.v1.BatchGetPlanSummariesRequest
-	(*BatchGetPlanSummariesResponse)(nil),         // 75: nominal.plan.v1.BatchGetPlanSummariesResponse
-	(*CreatePlanCommitRequest)(nil),               // 76: nominal.plan.v1.CreatePlanCommitRequest
-	(*CreatePlanCommitResponse)(nil),              // 77: nominal.plan.v1.CreatePlanCommitResponse
-	(*UpdatePlanMetadataRequest)(nil),             // 78: nominal.plan.v1.UpdatePlanMetadataRequest
-	(*UpdatePlanMetadataResponse)(nil),            // 79: nominal.plan.v1.UpdatePlanMetadataResponse
-	(*SearchPlansQuery)(nil),                      // 80: nominal.plan.v1.SearchPlansQuery
-	(*PlanDateRangeFilter)(nil),                   // 81: nominal.plan.v1.PlanDateRangeFilter
-	(*SearchPlansQueryList)(nil),                  // 82: nominal.plan.v1.SearchPlansQueryList
-	(*UserRidList)(nil),                           // 83: nominal.plan.v1.UserRidList
-	(*PlanSortOptions)(nil),                       // 84: nominal.plan.v1.PlanSortOptions
-	(*SearchPlansRequest)(nil),                    // 85: nominal.plan.v1.SearchPlansRequest
-	(*SearchPlansResponse)(nil),                   // 86: nominal.plan.v1.SearchPlansResponse
-	(*ValidatePlanRequest)(nil),                   // 87: nominal.plan.v1.ValidatePlanRequest
-	(*StoredPlanRevision)(nil),                    // 88: nominal.plan.v1.StoredPlanRevision
-	(*ValidatePlanResponse)(nil),                  // 89: nominal.plan.v1.ValidatePlanResponse
-	(*PlanViolation)(nil),                         // 90: nominal.plan.v1.PlanViolation
-	(*PlanViolationDetails)(nil),                  // 91: nominal.plan.v1.PlanViolationDetails
-	(*PlanViolationSubject)(nil),                  // 92: nominal.plan.v1.PlanViolationSubject
-	(*ListPlanAssetGroupSummariesRequest)(nil),    // 93: nominal.plan.v1.ListPlanAssetGroupSummariesRequest
-	(*ListPlanAssetGroupSummariesResponse)(nil),   // 94: nominal.plan.v1.ListPlanAssetGroupSummariesResponse
-	(*AssetGroupSummary)(nil),                     // 95: nominal.plan.v1.AssetGroupSummary
-	nil,                                           // 96: nominal.plan.v1.PlanMetadata.PropertiesEntry
-	nil,                                           // 97: nominal.plan.v1.Activity.PropertiesEntry
-	nil,                                           // 98: nominal.plan.v1.Objective.PropertiesEntry
-	nil,                                           // 99: nominal.plan.v1.Resource.PropertiesEntry
-	nil,                                           // 100: nominal.plan.v1.Segment.PropertiesEntry
-	(*PlanViolationDetails_Comparison)(nil),       // 101: nominal.plan.v1.PlanViolationDetails.Comparison
-	(*v1.Commit)(nil),                             // 102: nominal.versioning.v1.Commit
-	(*timestamppb.Timestamp)(nil),                 // 103: google.protobuf.Timestamp
-	(types.Priority)(0),                           // 104: nominal.types.Priority
-	(*v2.SearchAssetsQuery)(nil),                  // 105: nominal.asset.v2.SearchAssetsQuery
-	(*types.Duration)(nil),                        // 106: nominal.types.Duration
-	(*v1.BranchOrCommit)(nil),                     // 107: nominal.versioning.v1.BranchOrCommit
-	(*types.LabelUpdateWrapper)(nil),              // 108: nominal.types.LabelUpdateWrapper
-	(*types.PropertyUpdateWrapper)(nil),           // 109: nominal.types.PropertyUpdateWrapper
-	(*types.LabelsFilter)(nil),                    // 110: nominal.types.LabelsFilter
-	(*types.PropertiesFilter)(nil),                // 111: nominal.types.PropertiesFilter
+	(PlanConstraintKind)(0),                       // 2: nominal.plan.v1.PlanConstraintKind
+	(PlanElementKind)(0),                          // 3: nominal.plan.v1.PlanElementKind
+	(PlanError)(0),                                // 4: nominal.plan.v1.PlanError
+	(PlanViolationDetails_Comparison_Operator)(0), // 5: nominal.plan.v1.PlanViolationDetails.Comparison.Operator
+	(*Plan)(nil),                                  // 6: nominal.plan.v1.Plan
+	(*PlanSummary)(nil),                           // 7: nominal.plan.v1.PlanSummary
+	(*PlanMetadata)(nil),                          // 8: nominal.plan.v1.PlanMetadata
+	(*PlanStatus)(nil),                            // 9: nominal.plan.v1.PlanStatus
+	(*OpenPlan)(nil),                              // 10: nominal.plan.v1.OpenPlan
+	(*CompletedPlan)(nil),                         // 11: nominal.plan.v1.CompletedPlan
+	(*CancelledPlan)(nil),                         // 12: nominal.plan.v1.CancelledPlan
+	(*PlanContent)(nil),                           // 13: nominal.plan.v1.PlanContent
+	(*PlanContentV1)(nil),                         // 14: nominal.plan.v1.PlanContentV1
+	(*Milestone)(nil),                             // 15: nominal.plan.v1.Milestone
+	(*Activity)(nil),                              // 16: nominal.plan.v1.Activity
+	(*ActivityDetails)(nil),                       // 17: nominal.plan.v1.ActivityDetails
+	(*SingleActivity)(nil),                        // 18: nominal.plan.v1.SingleActivity
+	(*AssetAssignment)(nil),                       // 19: nominal.plan.v1.AssetAssignment
+	(*ActivityStatus)(nil),                        // 20: nominal.plan.v1.ActivityStatus
+	(*CreatedActivity)(nil),                       // 21: nominal.plan.v1.CreatedActivity
+	(*FinalizedActivity)(nil),                     // 22: nominal.plan.v1.FinalizedActivity
+	(*InProgressActivity)(nil),                    // 23: nominal.plan.v1.InProgressActivity
+	(*CompletedActivity)(nil),                     // 24: nominal.plan.v1.CompletedActivity
+	(*CancelledActivity)(nil),                     // 25: nominal.plan.v1.CancelledActivity
+	(*ActivityPin)(nil),                           // 26: nominal.plan.v1.ActivityPin
+	(*PinnedActivity)(nil),                        // 27: nominal.plan.v1.PinnedActivity
+	(*Objective)(nil),                             // 28: nominal.plan.v1.Objective
+	(*ObjectiveStatus)(nil),                       // 29: nominal.plan.v1.ObjectiveStatus
+	(*DraftObjective)(nil),                        // 30: nominal.plan.v1.DraftObjective
+	(*ProposedObjective)(nil),                     // 31: nominal.plan.v1.ProposedObjective
+	(*FinalizedObjective)(nil),                    // 32: nominal.plan.v1.FinalizedObjective
+	(*CompletedObjective)(nil),                    // 33: nominal.plan.v1.CompletedObjective
+	(*RejectedObjective)(nil),                     // 34: nominal.plan.v1.RejectedObjective
+	(*ObjectiveDisposition)(nil),                  // 35: nominal.plan.v1.ObjectiveDisposition
+	(*SuccessfulObjective)(nil),                   // 36: nominal.plan.v1.SuccessfulObjective
+	(*FailedObjective)(nil),                       // 37: nominal.plan.v1.FailedObjective
+	(*ObjectiveDetails)(nil),                      // 38: nominal.plan.v1.ObjectiveDetails
+	(*SimpleObjective)(nil),                       // 39: nominal.plan.v1.SimpleObjective
+	(*Resource)(nil),                              // 40: nominal.plan.v1.Resource
+	(*CandidateAssetGroup)(nil),                   // 41: nominal.plan.v1.CandidateAssetGroup
+	(*AssetSourceList)(nil),                       // 42: nominal.plan.v1.AssetSourceList
+	(*AssetGroup)(nil),                            // 43: nominal.plan.v1.AssetGroup
+	(*AssetSource)(nil),                           // 44: nominal.plan.v1.AssetSource
+	(*ObjectiveGroup)(nil),                        // 45: nominal.plan.v1.ObjectiveGroup
+	(*ObjectiveSource)(nil),                       // 46: nominal.plan.v1.ObjectiveSource
+	(*Segment)(nil),                               // 47: nominal.plan.v1.Segment
+	(*SegmentStatus)(nil),                         // 48: nominal.plan.v1.SegmentStatus
+	(*DraftSegment)(nil),                          // 49: nominal.plan.v1.DraftSegment
+	(*FinalizedSegment)(nil),                      // 50: nominal.plan.v1.FinalizedSegment
+	(*Link)(nil),                                  // 51: nominal.plan.v1.Link
+	(*MinuteDuration)(nil),                        // 52: nominal.plan.v1.MinuteDuration
+	(*Constraint)(nil),                            // 53: nominal.plan.v1.Constraint
+	(*ConstraintSubject)(nil),                     // 54: nominal.plan.v1.ConstraintSubject
+	(*PlanWide)(nil),                              // 55: nominal.plan.v1.PlanWide
+	(*ConstraintKind)(nil),                        // 56: nominal.plan.v1.ConstraintKind
+	(*AllowedWindowsConstraint)(nil),              // 57: nominal.plan.v1.AllowedWindowsConstraint
+	(*ExplicitWindows)(nil),                       // 58: nominal.plan.v1.ExplicitWindows
+	(*TimeRange)(nil),                             // 59: nominal.plan.v1.TimeRange
+	(*CapacityConstraint)(nil),                    // 60: nominal.plan.v1.CapacityConstraint
+	(*UniformCapacity)(nil),                       // 61: nominal.plan.v1.UniformCapacity
+	(*BufferConstraint)(nil),                      // 62: nominal.plan.v1.BufferConstraint
+	(*FixedBuffer)(nil),                           // 63: nominal.plan.v1.FixedBuffer
+	(*UsageCeilingConstraint)(nil),                // 64: nominal.plan.v1.UsageCeilingConstraint
+	(*DailyUsageCeiling)(nil),                     // 65: nominal.plan.v1.DailyUsageCeiling
+	(*PrecedenceConstraint)(nil),                  // 66: nominal.plan.v1.PrecedenceConstraint
+	(*MutualExclusionConstraint)(nil),             // 67: nominal.plan.v1.MutualExclusionConstraint
+	(*NoOverlap)(nil),                             // 68: nominal.plan.v1.NoOverlap
+	(*CreatePlanRequest)(nil),                     // 69: nominal.plan.v1.CreatePlanRequest
+	(*CreatePlanResponse)(nil),                    // 70: nominal.plan.v1.CreatePlanResponse
+	(*GetPlanRequest)(nil),                        // 71: nominal.plan.v1.GetPlanRequest
+	(*GetPlanResponse)(nil),                       // 72: nominal.plan.v1.GetPlanResponse
+	(*BatchGetPlansRequest)(nil),                  // 73: nominal.plan.v1.BatchGetPlansRequest
+	(*BatchGetPlansResponse)(nil),                 // 74: nominal.plan.v1.BatchGetPlansResponse
+	(*BatchGetPlanSummariesRequest)(nil),          // 75: nominal.plan.v1.BatchGetPlanSummariesRequest
+	(*BatchGetPlanSummariesResponse)(nil),         // 76: nominal.plan.v1.BatchGetPlanSummariesResponse
+	(*CreatePlanCommitRequest)(nil),               // 77: nominal.plan.v1.CreatePlanCommitRequest
+	(*CreatePlanCommitResponse)(nil),              // 78: nominal.plan.v1.CreatePlanCommitResponse
+	(*PatchPlanContentRequest)(nil),               // 79: nominal.plan.v1.PatchPlanContentRequest
+	(*PlanContentPatchOperation)(nil),             // 80: nominal.plan.v1.PlanContentPatchOperation
+	(*PlanContentElement)(nil),                    // 81: nominal.plan.v1.PlanContentElement
+	(*PlanContentElementUpdate)(nil),              // 82: nominal.plan.v1.PlanContentElementUpdate
+	(*PlanContentElementRef)(nil),                 // 83: nominal.plan.v1.PlanContentElementRef
+	(*PatchPlanContentResponse)(nil),              // 84: nominal.plan.v1.PatchPlanContentResponse
+	(*UpdatePlanMetadataRequest)(nil),             // 85: nominal.plan.v1.UpdatePlanMetadataRequest
+	(*AttachmentRidList)(nil),                     // 86: nominal.plan.v1.AttachmentRidList
+	(*LinkList)(nil),                              // 87: nominal.plan.v1.LinkList
+	(*UpdatePlanMetadataResponse)(nil),            // 88: nominal.plan.v1.UpdatePlanMetadataResponse
+	(*SearchPlansQuery)(nil),                      // 89: nominal.plan.v1.SearchPlansQuery
+	(*PlanDateRangeFilter)(nil),                   // 90: nominal.plan.v1.PlanDateRangeFilter
+	(*SearchPlansQueryList)(nil),                  // 91: nominal.plan.v1.SearchPlansQueryList
+	(*UserRidList)(nil),                           // 92: nominal.plan.v1.UserRidList
+	(*PlanSortOptions)(nil),                       // 93: nominal.plan.v1.PlanSortOptions
+	(*SearchPlansRequest)(nil),                    // 94: nominal.plan.v1.SearchPlansRequest
+	(*SearchPlansResponse)(nil),                   // 95: nominal.plan.v1.SearchPlansResponse
+	(*ValidatePlanRequest)(nil),                   // 96: nominal.plan.v1.ValidatePlanRequest
+	(*StoredPlanRevision)(nil),                    // 97: nominal.plan.v1.StoredPlanRevision
+	(*ValidatePlanResponse)(nil),                  // 98: nominal.plan.v1.ValidatePlanResponse
+	(*PlanViolation)(nil),                         // 99: nominal.plan.v1.PlanViolation
+	(*PlanViolationDetails)(nil),                  // 100: nominal.plan.v1.PlanViolationDetails
+	(*PlanViolationSubject)(nil),                  // 101: nominal.plan.v1.PlanViolationSubject
+	(*ListPlanAssetGroupSummariesRequest)(nil),    // 102: nominal.plan.v1.ListPlanAssetGroupSummariesRequest
+	(*ListPlanAssetGroupSummariesResponse)(nil),   // 103: nominal.plan.v1.ListPlanAssetGroupSummariesResponse
+	(*AssetGroupSummary)(nil),                     // 104: nominal.plan.v1.AssetGroupSummary
+	nil,                                           // 105: nominal.plan.v1.PlanMetadata.PropertiesEntry
+	nil,                                           // 106: nominal.plan.v1.Activity.PropertiesEntry
+	nil,                                           // 107: nominal.plan.v1.Objective.PropertiesEntry
+	nil,                                           // 108: nominal.plan.v1.Resource.PropertiesEntry
+	nil,                                           // 109: nominal.plan.v1.Segment.PropertiesEntry
+	(*PlanViolationDetails_Comparison)(nil),       // 110: nominal.plan.v1.PlanViolationDetails.Comparison
+	(*v1.Commit)(nil),                             // 111: nominal.versioning.v1.Commit
+	(*timestamppb.Timestamp)(nil),                 // 112: google.protobuf.Timestamp
+	(types.Priority)(0),                           // 113: nominal.types.Priority
+	(*v2.SearchAssetsQuery)(nil),                  // 114: nominal.asset.v2.SearchAssetsQuery
+	(*types.Duration)(nil),                        // 115: nominal.types.Duration
+	(*v1.BranchOrCommit)(nil),                     // 116: nominal.versioning.v1.BranchOrCommit
+	(*fieldmaskpb.FieldMask)(nil),                 // 117: google.protobuf.FieldMask
+	(*types.LabelUpdateWrapper)(nil),              // 118: nominal.types.LabelUpdateWrapper
+	(*types.PropertyUpdateWrapper)(nil),           // 119: nominal.types.PropertyUpdateWrapper
+	(*types.LabelsFilter)(nil),                    // 120: nominal.types.LabelsFilter
+	(*types.PropertiesFilter)(nil),                // 121: nominal.types.PropertiesFilter
 }
 var file_nominal_protos_plan_v1_plan_proto_depIdxs = []int32{
-	7,   // 0: nominal.plan.v1.Plan.metadata:type_name -> nominal.plan.v1.PlanMetadata
-	102, // 1: nominal.plan.v1.Plan.commit:type_name -> nominal.versioning.v1.Commit
-	12,  // 2: nominal.plan.v1.Plan.content:type_name -> nominal.plan.v1.PlanContent
-	7,   // 3: nominal.plan.v1.PlanSummary.metadata:type_name -> nominal.plan.v1.PlanMetadata
-	103, // 4: nominal.plan.v1.PlanSummary.start:type_name -> google.protobuf.Timestamp
-	103, // 5: nominal.plan.v1.PlanSummary.end:type_name -> google.protobuf.Timestamp
-	103, // 6: nominal.plan.v1.PlanSummary.earliest_scheduled_start:type_name -> google.protobuf.Timestamp
-	103, // 7: nominal.plan.v1.PlanSummary.latest_scheduled_end:type_name -> google.protobuf.Timestamp
-	96,  // 8: nominal.plan.v1.PlanMetadata.properties:type_name -> nominal.plan.v1.PlanMetadata.PropertiesEntry
-	103, // 9: nominal.plan.v1.PlanMetadata.created_at:type_name -> google.protobuf.Timestamp
-	103, // 10: nominal.plan.v1.PlanMetadata.updated_at:type_name -> google.protobuf.Timestamp
-	103, // 11: nominal.plan.v1.PlanMetadata.edited_at:type_name -> google.protobuf.Timestamp
-	8,   // 12: nominal.plan.v1.PlanMetadata.status:type_name -> nominal.plan.v1.PlanStatus
-	9,   // 13: nominal.plan.v1.PlanStatus.open:type_name -> nominal.plan.v1.OpenPlan
-	10,  // 14: nominal.plan.v1.PlanStatus.completed:type_name -> nominal.plan.v1.CompletedPlan
-	11,  // 15: nominal.plan.v1.PlanStatus.cancelled:type_name -> nominal.plan.v1.CancelledPlan
-	13,  // 16: nominal.plan.v1.PlanContent.v1:type_name -> nominal.plan.v1.PlanContentV1
-	103, // 17: nominal.plan.v1.PlanContentV1.start:type_name -> google.protobuf.Timestamp
-	103, // 18: nominal.plan.v1.PlanContentV1.end:type_name -> google.protobuf.Timestamp
-	27,  // 19: nominal.plan.v1.PlanContentV1.objectives:type_name -> nominal.plan.v1.Objective
-	15,  // 20: nominal.plan.v1.PlanContentV1.activities:type_name -> nominal.plan.v1.Activity
-	46,  // 21: nominal.plan.v1.PlanContentV1.segments:type_name -> nominal.plan.v1.Segment
-	42,  // 22: nominal.plan.v1.PlanContentV1.asset_groups:type_name -> nominal.plan.v1.AssetGroup
-	14,  // 23: nominal.plan.v1.PlanContentV1.milestones:type_name -> nominal.plan.v1.Milestone
-	52,  // 24: nominal.plan.v1.PlanContentV1.constraints:type_name -> nominal.plan.v1.Constraint
-	42,  // 25: nominal.plan.v1.PlanContentV1.base_asset_pool:type_name -> nominal.plan.v1.AssetGroup
-	44,  // 26: nominal.plan.v1.PlanContentV1.objective_groups:type_name -> nominal.plan.v1.ObjectiveGroup
-	16,  // 27: nominal.plan.v1.Activity.details:type_name -> nominal.plan.v1.ActivityDetails
-	51,  // 28: nominal.plan.v1.Activity.planned_duration:type_name -> nominal.plan.v1.MinuteDuration
-	97,  // 29: nominal.plan.v1.Activity.properties:type_name -> nominal.plan.v1.Activity.PropertiesEntry
-	50,  // 30: nominal.plan.v1.Activity.links:type_name -> nominal.plan.v1.Link
-	17,  // 31: nominal.plan.v1.ActivityDetails.single:type_name -> nominal.plan.v1.SingleActivity
-	103, // 32: nominal.plan.v1.SingleActivity.start:type_name -> google.protobuf.Timestamp
-	103, // 33: nominal.plan.v1.SingleActivity.end:type_name -> google.protobuf.Timestamp
-	19,  // 34: nominal.plan.v1.SingleActivity.status:type_name -> nominal.plan.v1.ActivityStatus
-	18,  // 35: nominal.plan.v1.SingleActivity.asset_assignments:type_name -> nominal.plan.v1.AssetAssignment
-	25,  // 36: nominal.plan.v1.SingleActivity.pin:type_name -> nominal.plan.v1.ActivityPin
-	20,  // 37: nominal.plan.v1.ActivityStatus.created:type_name -> nominal.plan.v1.CreatedActivity
-	21,  // 38: nominal.plan.v1.ActivityStatus.finalized:type_name -> nominal.plan.v1.FinalizedActivity
-	22,  // 39: nominal.plan.v1.ActivityStatus.in_progress:type_name -> nominal.plan.v1.InProgressActivity
-	23,  // 40: nominal.plan.v1.ActivityStatus.completed:type_name -> nominal.plan.v1.CompletedActivity
-	24,  // 41: nominal.plan.v1.ActivityStatus.cancelled:type_name -> nominal.plan.v1.CancelledActivity
-	26,  // 42: nominal.plan.v1.ActivityPin.pinned:type_name -> nominal.plan.v1.PinnedActivity
-	103, // 43: nominal.plan.v1.Objective.created_at:type_name -> google.protobuf.Timestamp
-	104, // 44: nominal.plan.v1.Objective.priority:type_name -> nominal.types.Priority
-	37,  // 45: nominal.plan.v1.Objective.details:type_name -> nominal.plan.v1.ObjectiveDetails
-	28,  // 46: nominal.plan.v1.Objective.status:type_name -> nominal.plan.v1.ObjectiveStatus
-	51,  // 47: nominal.plan.v1.Objective.planned_duration:type_name -> nominal.plan.v1.MinuteDuration
-	98,  // 48: nominal.plan.v1.Objective.properties:type_name -> nominal.plan.v1.Objective.PropertiesEntry
-	50,  // 49: nominal.plan.v1.Objective.links:type_name -> nominal.plan.v1.Link
-	29,  // 50: nominal.plan.v1.ObjectiveStatus.draft:type_name -> nominal.plan.v1.DraftObjective
-	30,  // 51: nominal.plan.v1.ObjectiveStatus.proposed:type_name -> nominal.plan.v1.ProposedObjective
-	31,  // 52: nominal.plan.v1.ObjectiveStatus.finalized:type_name -> nominal.plan.v1.FinalizedObjective
-	32,  // 53: nominal.plan.v1.ObjectiveStatus.completed:type_name -> nominal.plan.v1.CompletedObjective
-	33,  // 54: nominal.plan.v1.ObjectiveStatus.rejected:type_name -> nominal.plan.v1.RejectedObjective
-	34,  // 55: nominal.plan.v1.CompletedObjective.disposition:type_name -> nominal.plan.v1.ObjectiveDisposition
-	35,  // 56: nominal.plan.v1.ObjectiveDisposition.successful:type_name -> nominal.plan.v1.SuccessfulObjective
-	36,  // 57: nominal.plan.v1.ObjectiveDisposition.failed:type_name -> nominal.plan.v1.FailedObjective
-	38,  // 58: nominal.plan.v1.ObjectiveDetails.simple:type_name -> nominal.plan.v1.SimpleObjective
-	39,  // 59: nominal.plan.v1.SimpleObjective.resources:type_name -> nominal.plan.v1.Resource
-	40,  // 60: nominal.plan.v1.Resource.candidate_assets:type_name -> nominal.plan.v1.CandidateAssetGroup
-	99,  // 61: nominal.plan.v1.Resource.properties:type_name -> nominal.plan.v1.Resource.PropertiesEntry
-	41,  // 62: nominal.plan.v1.CandidateAssetGroup.sources:type_name -> nominal.plan.v1.AssetSourceList
-	43,  // 63: nominal.plan.v1.AssetSourceList.sources:type_name -> nominal.plan.v1.AssetSource
-	43,  // 64: nominal.plan.v1.AssetGroup.sources:type_name -> nominal.plan.v1.AssetSource
-	105, // 65: nominal.plan.v1.AssetSource.asset_search:type_name -> nominal.asset.v2.SearchAssetsQuery
-	45,  // 66: nominal.plan.v1.ObjectiveGroup.sources:type_name -> nominal.plan.v1.ObjectiveSource
-	103, // 67: nominal.plan.v1.Segment.start:type_name -> google.protobuf.Timestamp
-	103, // 68: nominal.plan.v1.Segment.end:type_name -> google.protobuf.Timestamp
-	47,  // 69: nominal.plan.v1.Segment.status:type_name -> nominal.plan.v1.SegmentStatus
-	100, // 70: nominal.plan.v1.Segment.properties:type_name -> nominal.plan.v1.Segment.PropertiesEntry
-	48,  // 71: nominal.plan.v1.SegmentStatus.draft:type_name -> nominal.plan.v1.DraftSegment
-	49,  // 72: nominal.plan.v1.SegmentStatus.finalized:type_name -> nominal.plan.v1.FinalizedSegment
-	106, // 73: nominal.plan.v1.MinuteDuration.value:type_name -> nominal.types.Duration
-	53,  // 74: nominal.plan.v1.Constraint.subjects:type_name -> nominal.plan.v1.ConstraintSubject
-	55,  // 75: nominal.plan.v1.Constraint.kind:type_name -> nominal.plan.v1.ConstraintKind
-	54,  // 76: nominal.plan.v1.ConstraintSubject.plan_wide:type_name -> nominal.plan.v1.PlanWide
-	56,  // 77: nominal.plan.v1.ConstraintKind.allowed_windows:type_name -> nominal.plan.v1.AllowedWindowsConstraint
-	59,  // 78: nominal.plan.v1.ConstraintKind.capacity:type_name -> nominal.plan.v1.CapacityConstraint
-	61,  // 79: nominal.plan.v1.ConstraintKind.buffer:type_name -> nominal.plan.v1.BufferConstraint
-	63,  // 80: nominal.plan.v1.ConstraintKind.usage_ceiling:type_name -> nominal.plan.v1.UsageCeilingConstraint
-	65,  // 81: nominal.plan.v1.ConstraintKind.precedence:type_name -> nominal.plan.v1.PrecedenceConstraint
-	66,  // 82: nominal.plan.v1.ConstraintKind.mutual_exclusion:type_name -> nominal.plan.v1.MutualExclusionConstraint
-	57,  // 83: nominal.plan.v1.AllowedWindowsConstraint.explicit:type_name -> nominal.plan.v1.ExplicitWindows
-	58,  // 84: nominal.plan.v1.ExplicitWindows.ranges:type_name -> nominal.plan.v1.TimeRange
-	103, // 85: nominal.plan.v1.TimeRange.start:type_name -> google.protobuf.Timestamp
-	103, // 86: nominal.plan.v1.TimeRange.end:type_name -> google.protobuf.Timestamp
-	60,  // 87: nominal.plan.v1.CapacityConstraint.uniform:type_name -> nominal.plan.v1.UniformCapacity
-	62,  // 88: nominal.plan.v1.BufferConstraint.fixed:type_name -> nominal.plan.v1.FixedBuffer
-	51,  // 89: nominal.plan.v1.FixedBuffer.min_gap:type_name -> nominal.plan.v1.MinuteDuration
-	64,  // 90: nominal.plan.v1.UsageCeilingConstraint.per_calendar_day:type_name -> nominal.plan.v1.DailyUsageCeiling
-	51,  // 91: nominal.plan.v1.DailyUsageCeiling.max_duration:type_name -> nominal.plan.v1.MinuteDuration
-	53,  // 92: nominal.plan.v1.PrecedenceConstraint.after:type_name -> nominal.plan.v1.ConstraintSubject
-	67,  // 93: nominal.plan.v1.MutualExclusionConstraint.no_overlap:type_name -> nominal.plan.v1.NoOverlap
-	5,   // 94: nominal.plan.v1.CreatePlanRequest.plan:type_name -> nominal.plan.v1.Plan
-	5,   // 95: nominal.plan.v1.CreatePlanResponse.plan:type_name -> nominal.plan.v1.Plan
-	90,  // 96: nominal.plan.v1.CreatePlanResponse.warnings:type_name -> nominal.plan.v1.PlanViolation
-	107, // 97: nominal.plan.v1.GetPlanRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
-	5,   // 98: nominal.plan.v1.GetPlanResponse.plan:type_name -> nominal.plan.v1.Plan
-	5,   // 99: nominal.plan.v1.BatchGetPlansResponse.plans:type_name -> nominal.plan.v1.Plan
-	6,   // 100: nominal.plan.v1.BatchGetPlanSummariesResponse.plans:type_name -> nominal.plan.v1.PlanSummary
-	12,  // 101: nominal.plan.v1.CreatePlanCommitRequest.content:type_name -> nominal.plan.v1.PlanContent
-	5,   // 102: nominal.plan.v1.CreatePlanCommitResponse.plan:type_name -> nominal.plan.v1.Plan
-	90,  // 103: nominal.plan.v1.CreatePlanCommitResponse.warnings:type_name -> nominal.plan.v1.PlanViolation
-	108, // 104: nominal.plan.v1.UpdatePlanMetadataRequest.labels:type_name -> nominal.types.LabelUpdateWrapper
-	109, // 105: nominal.plan.v1.UpdatePlanMetadataRequest.properties:type_name -> nominal.types.PropertyUpdateWrapper
-	8,   // 106: nominal.plan.v1.UpdatePlanMetadataRequest.status:type_name -> nominal.plan.v1.PlanStatus
-	7,   // 107: nominal.plan.v1.UpdatePlanMetadataResponse.metadata:type_name -> nominal.plan.v1.PlanMetadata
-	82,  // 108: nominal.plan.v1.SearchPlansQuery.and:type_name -> nominal.plan.v1.SearchPlansQueryList
-	82,  // 109: nominal.plan.v1.SearchPlansQuery.or:type_name -> nominal.plan.v1.SearchPlansQueryList
-	80,  // 110: nominal.plan.v1.SearchPlansQuery.not:type_name -> nominal.plan.v1.SearchPlansQuery
-	110, // 111: nominal.plan.v1.SearchPlansQuery.labels:type_name -> nominal.types.LabelsFilter
-	111, // 112: nominal.plan.v1.SearchPlansQuery.properties:type_name -> nominal.types.PropertiesFilter
-	83,  // 113: nominal.plan.v1.SearchPlansQuery.author_rids:type_name -> nominal.plan.v1.UserRidList
-	81,  // 114: nominal.plan.v1.SearchPlansQuery.date_range_overlaps:type_name -> nominal.plan.v1.PlanDateRangeFilter
-	8,   // 115: nominal.plan.v1.SearchPlansQuery.status:type_name -> nominal.plan.v1.PlanStatus
-	103, // 116: nominal.plan.v1.PlanDateRangeFilter.start:type_name -> google.protobuf.Timestamp
-	103, // 117: nominal.plan.v1.PlanDateRangeFilter.end:type_name -> google.protobuf.Timestamp
-	80,  // 118: nominal.plan.v1.SearchPlansQueryList.queries:type_name -> nominal.plan.v1.SearchPlansQuery
-	0,   // 119: nominal.plan.v1.PlanSortOptions.field:type_name -> nominal.plan.v1.PlanSortField
-	80,  // 120: nominal.plan.v1.SearchPlansRequest.query:type_name -> nominal.plan.v1.SearchPlansQuery
-	84,  // 121: nominal.plan.v1.SearchPlansRequest.sort:type_name -> nominal.plan.v1.PlanSortOptions
-	6,   // 122: nominal.plan.v1.SearchPlansResponse.results:type_name -> nominal.plan.v1.PlanSummary
-	88,  // 123: nominal.plan.v1.ValidatePlanRequest.plan:type_name -> nominal.plan.v1.StoredPlanRevision
-	12,  // 124: nominal.plan.v1.ValidatePlanRequest.content:type_name -> nominal.plan.v1.PlanContent
-	107, // 125: nominal.plan.v1.StoredPlanRevision.at:type_name -> nominal.versioning.v1.BranchOrCommit
-	90,  // 126: nominal.plan.v1.ValidatePlanResponse.violations:type_name -> nominal.plan.v1.PlanViolation
-	102, // 127: nominal.plan.v1.ValidatePlanResponse.commit:type_name -> nominal.versioning.v1.Commit
-	1,   // 128: nominal.plan.v1.PlanViolation.severity:type_name -> nominal.plan.v1.PlanViolationSeverity
-	92,  // 129: nominal.plan.v1.PlanViolation.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
-	91,  // 130: nominal.plan.v1.PlanViolation.details:type_name -> nominal.plan.v1.PlanViolationDetails
-	101, // 131: nominal.plan.v1.PlanViolationDetails.comparison:type_name -> nominal.plan.v1.PlanViolationDetails.Comparison
-	2,   // 132: nominal.plan.v1.PlanViolationSubject.kind:type_name -> nominal.plan.v1.PlanElementKind
-	107, // 133: nominal.plan.v1.ListPlanAssetGroupSummariesRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
-	95,  // 134: nominal.plan.v1.ListPlanAssetGroupSummariesResponse.asset_group_summaries:type_name -> nominal.plan.v1.AssetGroupSummary
-	102, // 135: nominal.plan.v1.ListPlanAssetGroupSummariesResponse.commit:type_name -> nominal.versioning.v1.Commit
-	4,   // 136: nominal.plan.v1.PlanViolationDetails.Comparison.operator:type_name -> nominal.plan.v1.PlanViolationDetails.Comparison.Operator
-	68,  // 137: nominal.plan.v1.PlanService.CreatePlan:input_type -> nominal.plan.v1.CreatePlanRequest
-	70,  // 138: nominal.plan.v1.PlanService.GetPlan:input_type -> nominal.plan.v1.GetPlanRequest
-	72,  // 139: nominal.plan.v1.PlanService.BatchGetPlans:input_type -> nominal.plan.v1.BatchGetPlansRequest
-	74,  // 140: nominal.plan.v1.PlanService.BatchGetPlanSummaries:input_type -> nominal.plan.v1.BatchGetPlanSummariesRequest
-	76,  // 141: nominal.plan.v1.PlanService.CreatePlanCommit:input_type -> nominal.plan.v1.CreatePlanCommitRequest
-	78,  // 142: nominal.plan.v1.PlanService.UpdatePlanMetadata:input_type -> nominal.plan.v1.UpdatePlanMetadataRequest
-	85,  // 143: nominal.plan.v1.PlanService.SearchPlans:input_type -> nominal.plan.v1.SearchPlansRequest
-	87,  // 144: nominal.plan.v1.PlanService.ValidatePlan:input_type -> nominal.plan.v1.ValidatePlanRequest
-	93,  // 145: nominal.plan.v1.PlanService.ListPlanAssetGroupSummaries:input_type -> nominal.plan.v1.ListPlanAssetGroupSummariesRequest
-	69,  // 146: nominal.plan.v1.PlanService.CreatePlan:output_type -> nominal.plan.v1.CreatePlanResponse
-	71,  // 147: nominal.plan.v1.PlanService.GetPlan:output_type -> nominal.plan.v1.GetPlanResponse
-	73,  // 148: nominal.plan.v1.PlanService.BatchGetPlans:output_type -> nominal.plan.v1.BatchGetPlansResponse
-	75,  // 149: nominal.plan.v1.PlanService.BatchGetPlanSummaries:output_type -> nominal.plan.v1.BatchGetPlanSummariesResponse
-	77,  // 150: nominal.plan.v1.PlanService.CreatePlanCommit:output_type -> nominal.plan.v1.CreatePlanCommitResponse
-	79,  // 151: nominal.plan.v1.PlanService.UpdatePlanMetadata:output_type -> nominal.plan.v1.UpdatePlanMetadataResponse
-	86,  // 152: nominal.plan.v1.PlanService.SearchPlans:output_type -> nominal.plan.v1.SearchPlansResponse
-	89,  // 153: nominal.plan.v1.PlanService.ValidatePlan:output_type -> nominal.plan.v1.ValidatePlanResponse
-	94,  // 154: nominal.plan.v1.PlanService.ListPlanAssetGroupSummaries:output_type -> nominal.plan.v1.ListPlanAssetGroupSummariesResponse
-	146, // [146:155] is the sub-list for method output_type
-	137, // [137:146] is the sub-list for method input_type
-	137, // [137:137] is the sub-list for extension type_name
-	137, // [137:137] is the sub-list for extension extendee
-	0,   // [0:137] is the sub-list for field type_name
+	8,   // 0: nominal.plan.v1.Plan.metadata:type_name -> nominal.plan.v1.PlanMetadata
+	111, // 1: nominal.plan.v1.Plan.commit:type_name -> nominal.versioning.v1.Commit
+	13,  // 2: nominal.plan.v1.Plan.content:type_name -> nominal.plan.v1.PlanContent
+	8,   // 3: nominal.plan.v1.PlanSummary.metadata:type_name -> nominal.plan.v1.PlanMetadata
+	112, // 4: nominal.plan.v1.PlanSummary.start:type_name -> google.protobuf.Timestamp
+	112, // 5: nominal.plan.v1.PlanSummary.end:type_name -> google.protobuf.Timestamp
+	112, // 6: nominal.plan.v1.PlanSummary.earliest_scheduled_start:type_name -> google.protobuf.Timestamp
+	112, // 7: nominal.plan.v1.PlanSummary.latest_scheduled_end:type_name -> google.protobuf.Timestamp
+	105, // 8: nominal.plan.v1.PlanMetadata.properties:type_name -> nominal.plan.v1.PlanMetadata.PropertiesEntry
+	112, // 9: nominal.plan.v1.PlanMetadata.created_at:type_name -> google.protobuf.Timestamp
+	112, // 10: nominal.plan.v1.PlanMetadata.updated_at:type_name -> google.protobuf.Timestamp
+	112, // 11: nominal.plan.v1.PlanMetadata.edited_at:type_name -> google.protobuf.Timestamp
+	9,   // 12: nominal.plan.v1.PlanMetadata.status:type_name -> nominal.plan.v1.PlanStatus
+	51,  // 13: nominal.plan.v1.PlanMetadata.links:type_name -> nominal.plan.v1.Link
+	10,  // 14: nominal.plan.v1.PlanStatus.open:type_name -> nominal.plan.v1.OpenPlan
+	11,  // 15: nominal.plan.v1.PlanStatus.completed:type_name -> nominal.plan.v1.CompletedPlan
+	12,  // 16: nominal.plan.v1.PlanStatus.cancelled:type_name -> nominal.plan.v1.CancelledPlan
+	14,  // 17: nominal.plan.v1.PlanContent.v1:type_name -> nominal.plan.v1.PlanContentV1
+	112, // 18: nominal.plan.v1.PlanContentV1.start:type_name -> google.protobuf.Timestamp
+	112, // 19: nominal.plan.v1.PlanContentV1.end:type_name -> google.protobuf.Timestamp
+	28,  // 20: nominal.plan.v1.PlanContentV1.objectives:type_name -> nominal.plan.v1.Objective
+	16,  // 21: nominal.plan.v1.PlanContentV1.activities:type_name -> nominal.plan.v1.Activity
+	47,  // 22: nominal.plan.v1.PlanContentV1.segments:type_name -> nominal.plan.v1.Segment
+	43,  // 23: nominal.plan.v1.PlanContentV1.asset_groups:type_name -> nominal.plan.v1.AssetGroup
+	15,  // 24: nominal.plan.v1.PlanContentV1.milestones:type_name -> nominal.plan.v1.Milestone
+	53,  // 25: nominal.plan.v1.PlanContentV1.constraints:type_name -> nominal.plan.v1.Constraint
+	43,  // 26: nominal.plan.v1.PlanContentV1.base_asset_pool:type_name -> nominal.plan.v1.AssetGroup
+	45,  // 27: nominal.plan.v1.PlanContentV1.objective_groups:type_name -> nominal.plan.v1.ObjectiveGroup
+	17,  // 28: nominal.plan.v1.Activity.details:type_name -> nominal.plan.v1.ActivityDetails
+	52,  // 29: nominal.plan.v1.Activity.planned_duration:type_name -> nominal.plan.v1.MinuteDuration
+	106, // 30: nominal.plan.v1.Activity.properties:type_name -> nominal.plan.v1.Activity.PropertiesEntry
+	51,  // 31: nominal.plan.v1.Activity.links:type_name -> nominal.plan.v1.Link
+	18,  // 32: nominal.plan.v1.ActivityDetails.single:type_name -> nominal.plan.v1.SingleActivity
+	112, // 33: nominal.plan.v1.SingleActivity.start:type_name -> google.protobuf.Timestamp
+	112, // 34: nominal.plan.v1.SingleActivity.end:type_name -> google.protobuf.Timestamp
+	20,  // 35: nominal.plan.v1.SingleActivity.status:type_name -> nominal.plan.v1.ActivityStatus
+	19,  // 36: nominal.plan.v1.SingleActivity.asset_assignments:type_name -> nominal.plan.v1.AssetAssignment
+	26,  // 37: nominal.plan.v1.SingleActivity.pin:type_name -> nominal.plan.v1.ActivityPin
+	21,  // 38: nominal.plan.v1.ActivityStatus.created:type_name -> nominal.plan.v1.CreatedActivity
+	22,  // 39: nominal.plan.v1.ActivityStatus.finalized:type_name -> nominal.plan.v1.FinalizedActivity
+	23,  // 40: nominal.plan.v1.ActivityStatus.in_progress:type_name -> nominal.plan.v1.InProgressActivity
+	24,  // 41: nominal.plan.v1.ActivityStatus.completed:type_name -> nominal.plan.v1.CompletedActivity
+	25,  // 42: nominal.plan.v1.ActivityStatus.cancelled:type_name -> nominal.plan.v1.CancelledActivity
+	27,  // 43: nominal.plan.v1.ActivityPin.pinned:type_name -> nominal.plan.v1.PinnedActivity
+	112, // 44: nominal.plan.v1.Objective.created_at:type_name -> google.protobuf.Timestamp
+	113, // 45: nominal.plan.v1.Objective.priority:type_name -> nominal.types.Priority
+	38,  // 46: nominal.plan.v1.Objective.details:type_name -> nominal.plan.v1.ObjectiveDetails
+	29,  // 47: nominal.plan.v1.Objective.status:type_name -> nominal.plan.v1.ObjectiveStatus
+	52,  // 48: nominal.plan.v1.Objective.planned_duration:type_name -> nominal.plan.v1.MinuteDuration
+	107, // 49: nominal.plan.v1.Objective.properties:type_name -> nominal.plan.v1.Objective.PropertiesEntry
+	51,  // 50: nominal.plan.v1.Objective.links:type_name -> nominal.plan.v1.Link
+	30,  // 51: nominal.plan.v1.ObjectiveStatus.draft:type_name -> nominal.plan.v1.DraftObjective
+	31,  // 52: nominal.plan.v1.ObjectiveStatus.proposed:type_name -> nominal.plan.v1.ProposedObjective
+	32,  // 53: nominal.plan.v1.ObjectiveStatus.finalized:type_name -> nominal.plan.v1.FinalizedObjective
+	33,  // 54: nominal.plan.v1.ObjectiveStatus.completed:type_name -> nominal.plan.v1.CompletedObjective
+	34,  // 55: nominal.plan.v1.ObjectiveStatus.rejected:type_name -> nominal.plan.v1.RejectedObjective
+	35,  // 56: nominal.plan.v1.CompletedObjective.disposition:type_name -> nominal.plan.v1.ObjectiveDisposition
+	36,  // 57: nominal.plan.v1.ObjectiveDisposition.successful:type_name -> nominal.plan.v1.SuccessfulObjective
+	37,  // 58: nominal.plan.v1.ObjectiveDisposition.failed:type_name -> nominal.plan.v1.FailedObjective
+	39,  // 59: nominal.plan.v1.ObjectiveDetails.simple:type_name -> nominal.plan.v1.SimpleObjective
+	40,  // 60: nominal.plan.v1.SimpleObjective.resources:type_name -> nominal.plan.v1.Resource
+	41,  // 61: nominal.plan.v1.Resource.candidate_assets:type_name -> nominal.plan.v1.CandidateAssetGroup
+	108, // 62: nominal.plan.v1.Resource.properties:type_name -> nominal.plan.v1.Resource.PropertiesEntry
+	42,  // 63: nominal.plan.v1.CandidateAssetGroup.sources:type_name -> nominal.plan.v1.AssetSourceList
+	44,  // 64: nominal.plan.v1.AssetSourceList.sources:type_name -> nominal.plan.v1.AssetSource
+	44,  // 65: nominal.plan.v1.AssetGroup.sources:type_name -> nominal.plan.v1.AssetSource
+	114, // 66: nominal.plan.v1.AssetSource.asset_search:type_name -> nominal.asset.v2.SearchAssetsQuery
+	46,  // 67: nominal.plan.v1.ObjectiveGroup.sources:type_name -> nominal.plan.v1.ObjectiveSource
+	112, // 68: nominal.plan.v1.Segment.start:type_name -> google.protobuf.Timestamp
+	112, // 69: nominal.plan.v1.Segment.end:type_name -> google.protobuf.Timestamp
+	48,  // 70: nominal.plan.v1.Segment.status:type_name -> nominal.plan.v1.SegmentStatus
+	109, // 71: nominal.plan.v1.Segment.properties:type_name -> nominal.plan.v1.Segment.PropertiesEntry
+	49,  // 72: nominal.plan.v1.SegmentStatus.draft:type_name -> nominal.plan.v1.DraftSegment
+	50,  // 73: nominal.plan.v1.SegmentStatus.finalized:type_name -> nominal.plan.v1.FinalizedSegment
+	115, // 74: nominal.plan.v1.MinuteDuration.value:type_name -> nominal.types.Duration
+	54,  // 75: nominal.plan.v1.Constraint.subjects:type_name -> nominal.plan.v1.ConstraintSubject
+	56,  // 76: nominal.plan.v1.Constraint.kind:type_name -> nominal.plan.v1.ConstraintKind
+	55,  // 77: nominal.plan.v1.ConstraintSubject.plan_wide:type_name -> nominal.plan.v1.PlanWide
+	57,  // 78: nominal.plan.v1.ConstraintKind.allowed_windows:type_name -> nominal.plan.v1.AllowedWindowsConstraint
+	60,  // 79: nominal.plan.v1.ConstraintKind.capacity:type_name -> nominal.plan.v1.CapacityConstraint
+	62,  // 80: nominal.plan.v1.ConstraintKind.buffer:type_name -> nominal.plan.v1.BufferConstraint
+	64,  // 81: nominal.plan.v1.ConstraintKind.usage_ceiling:type_name -> nominal.plan.v1.UsageCeilingConstraint
+	66,  // 82: nominal.plan.v1.ConstraintKind.precedence:type_name -> nominal.plan.v1.PrecedenceConstraint
+	67,  // 83: nominal.plan.v1.ConstraintKind.mutual_exclusion:type_name -> nominal.plan.v1.MutualExclusionConstraint
+	58,  // 84: nominal.plan.v1.AllowedWindowsConstraint.explicit:type_name -> nominal.plan.v1.ExplicitWindows
+	59,  // 85: nominal.plan.v1.ExplicitWindows.ranges:type_name -> nominal.plan.v1.TimeRange
+	112, // 86: nominal.plan.v1.TimeRange.start:type_name -> google.protobuf.Timestamp
+	112, // 87: nominal.plan.v1.TimeRange.end:type_name -> google.protobuf.Timestamp
+	61,  // 88: nominal.plan.v1.CapacityConstraint.uniform:type_name -> nominal.plan.v1.UniformCapacity
+	63,  // 89: nominal.plan.v1.BufferConstraint.fixed:type_name -> nominal.plan.v1.FixedBuffer
+	52,  // 90: nominal.plan.v1.FixedBuffer.min_gap:type_name -> nominal.plan.v1.MinuteDuration
+	65,  // 91: nominal.plan.v1.UsageCeilingConstraint.per_calendar_day:type_name -> nominal.plan.v1.DailyUsageCeiling
+	52,  // 92: nominal.plan.v1.DailyUsageCeiling.max_duration:type_name -> nominal.plan.v1.MinuteDuration
+	54,  // 93: nominal.plan.v1.PrecedenceConstraint.after:type_name -> nominal.plan.v1.ConstraintSubject
+	68,  // 94: nominal.plan.v1.MutualExclusionConstraint.no_overlap:type_name -> nominal.plan.v1.NoOverlap
+	6,   // 95: nominal.plan.v1.CreatePlanRequest.plan:type_name -> nominal.plan.v1.Plan
+	6,   // 96: nominal.plan.v1.CreatePlanResponse.plan:type_name -> nominal.plan.v1.Plan
+	99,  // 97: nominal.plan.v1.CreatePlanResponse.warnings:type_name -> nominal.plan.v1.PlanViolation
+	116, // 98: nominal.plan.v1.GetPlanRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
+	6,   // 99: nominal.plan.v1.GetPlanResponse.plan:type_name -> nominal.plan.v1.Plan
+	6,   // 100: nominal.plan.v1.BatchGetPlansResponse.plans:type_name -> nominal.plan.v1.Plan
+	7,   // 101: nominal.plan.v1.BatchGetPlanSummariesResponse.plans:type_name -> nominal.plan.v1.PlanSummary
+	13,  // 102: nominal.plan.v1.CreatePlanCommitRequest.content:type_name -> nominal.plan.v1.PlanContent
+	6,   // 103: nominal.plan.v1.CreatePlanCommitResponse.plan:type_name -> nominal.plan.v1.Plan
+	99,  // 104: nominal.plan.v1.CreatePlanCommitResponse.warnings:type_name -> nominal.plan.v1.PlanViolation
+	80,  // 105: nominal.plan.v1.PatchPlanContentRequest.operations:type_name -> nominal.plan.v1.PlanContentPatchOperation
+	81,  // 106: nominal.plan.v1.PlanContentPatchOperation.add:type_name -> nominal.plan.v1.PlanContentElement
+	82,  // 107: nominal.plan.v1.PlanContentPatchOperation.update:type_name -> nominal.plan.v1.PlanContentElementUpdate
+	83,  // 108: nominal.plan.v1.PlanContentPatchOperation.remove:type_name -> nominal.plan.v1.PlanContentElementRef
+	28,  // 109: nominal.plan.v1.PlanContentElement.objective:type_name -> nominal.plan.v1.Objective
+	16,  // 110: nominal.plan.v1.PlanContentElement.activity:type_name -> nominal.plan.v1.Activity
+	47,  // 111: nominal.plan.v1.PlanContentElement.segment:type_name -> nominal.plan.v1.Segment
+	43,  // 112: nominal.plan.v1.PlanContentElement.asset_group:type_name -> nominal.plan.v1.AssetGroup
+	15,  // 113: nominal.plan.v1.PlanContentElement.milestone:type_name -> nominal.plan.v1.Milestone
+	53,  // 114: nominal.plan.v1.PlanContentElement.constraint:type_name -> nominal.plan.v1.Constraint
+	45,  // 115: nominal.plan.v1.PlanContentElement.objective_group:type_name -> nominal.plan.v1.ObjectiveGroup
+	81,  // 116: nominal.plan.v1.PlanContentElementUpdate.element:type_name -> nominal.plan.v1.PlanContentElement
+	117, // 117: nominal.plan.v1.PlanContentElementUpdate.update_mask:type_name -> google.protobuf.FieldMask
+	3,   // 118: nominal.plan.v1.PlanContentElementRef.kind:type_name -> nominal.plan.v1.PlanElementKind
+	111, // 119: nominal.plan.v1.PatchPlanContentResponse.commit:type_name -> nominal.versioning.v1.Commit
+	99,  // 120: nominal.plan.v1.PatchPlanContentResponse.warnings:type_name -> nominal.plan.v1.PlanViolation
+	118, // 121: nominal.plan.v1.UpdatePlanMetadataRequest.labels:type_name -> nominal.types.LabelUpdateWrapper
+	119, // 122: nominal.plan.v1.UpdatePlanMetadataRequest.properties:type_name -> nominal.types.PropertyUpdateWrapper
+	9,   // 123: nominal.plan.v1.UpdatePlanMetadataRequest.status:type_name -> nominal.plan.v1.PlanStatus
+	86,  // 124: nominal.plan.v1.UpdatePlanMetadataRequest.attachment_rids:type_name -> nominal.plan.v1.AttachmentRidList
+	87,  // 125: nominal.plan.v1.UpdatePlanMetadataRequest.links:type_name -> nominal.plan.v1.LinkList
+	51,  // 126: nominal.plan.v1.LinkList.links:type_name -> nominal.plan.v1.Link
+	8,   // 127: nominal.plan.v1.UpdatePlanMetadataResponse.metadata:type_name -> nominal.plan.v1.PlanMetadata
+	91,  // 128: nominal.plan.v1.SearchPlansQuery.and:type_name -> nominal.plan.v1.SearchPlansQueryList
+	91,  // 129: nominal.plan.v1.SearchPlansQuery.or:type_name -> nominal.plan.v1.SearchPlansQueryList
+	89,  // 130: nominal.plan.v1.SearchPlansQuery.not:type_name -> nominal.plan.v1.SearchPlansQuery
+	120, // 131: nominal.plan.v1.SearchPlansQuery.labels:type_name -> nominal.types.LabelsFilter
+	121, // 132: nominal.plan.v1.SearchPlansQuery.properties:type_name -> nominal.types.PropertiesFilter
+	92,  // 133: nominal.plan.v1.SearchPlansQuery.author_rids:type_name -> nominal.plan.v1.UserRidList
+	90,  // 134: nominal.plan.v1.SearchPlansQuery.date_range_overlaps:type_name -> nominal.plan.v1.PlanDateRangeFilter
+	9,   // 135: nominal.plan.v1.SearchPlansQuery.status:type_name -> nominal.plan.v1.PlanStatus
+	112, // 136: nominal.plan.v1.PlanDateRangeFilter.start:type_name -> google.protobuf.Timestamp
+	112, // 137: nominal.plan.v1.PlanDateRangeFilter.end:type_name -> google.protobuf.Timestamp
+	89,  // 138: nominal.plan.v1.SearchPlansQueryList.queries:type_name -> nominal.plan.v1.SearchPlansQuery
+	0,   // 139: nominal.plan.v1.PlanSortOptions.field:type_name -> nominal.plan.v1.PlanSortField
+	89,  // 140: nominal.plan.v1.SearchPlansRequest.query:type_name -> nominal.plan.v1.SearchPlansQuery
+	93,  // 141: nominal.plan.v1.SearchPlansRequest.sort:type_name -> nominal.plan.v1.PlanSortOptions
+	7,   // 142: nominal.plan.v1.SearchPlansResponse.results:type_name -> nominal.plan.v1.PlanSummary
+	97,  // 143: nominal.plan.v1.ValidatePlanRequest.plan:type_name -> nominal.plan.v1.StoredPlanRevision
+	13,  // 144: nominal.plan.v1.ValidatePlanRequest.content:type_name -> nominal.plan.v1.PlanContent
+	116, // 145: nominal.plan.v1.StoredPlanRevision.at:type_name -> nominal.versioning.v1.BranchOrCommit
+	99,  // 146: nominal.plan.v1.ValidatePlanResponse.violations:type_name -> nominal.plan.v1.PlanViolation
+	111, // 147: nominal.plan.v1.ValidatePlanResponse.commit:type_name -> nominal.versioning.v1.Commit
+	1,   // 148: nominal.plan.v1.PlanViolation.severity:type_name -> nominal.plan.v1.PlanViolationSeverity
+	101, // 149: nominal.plan.v1.PlanViolation.subjects:type_name -> nominal.plan.v1.PlanViolationSubject
+	100, // 150: nominal.plan.v1.PlanViolation.details:type_name -> nominal.plan.v1.PlanViolationDetails
+	2,   // 151: nominal.plan.v1.PlanViolation.constraint_kind:type_name -> nominal.plan.v1.PlanConstraintKind
+	110, // 152: nominal.plan.v1.PlanViolationDetails.comparison:type_name -> nominal.plan.v1.PlanViolationDetails.Comparison
+	3,   // 153: nominal.plan.v1.PlanViolationSubject.kind:type_name -> nominal.plan.v1.PlanElementKind
+	116, // 154: nominal.plan.v1.ListPlanAssetGroupSummariesRequest.at:type_name -> nominal.versioning.v1.BranchOrCommit
+	104, // 155: nominal.plan.v1.ListPlanAssetGroupSummariesResponse.asset_group_summaries:type_name -> nominal.plan.v1.AssetGroupSummary
+	111, // 156: nominal.plan.v1.ListPlanAssetGroupSummariesResponse.commit:type_name -> nominal.versioning.v1.Commit
+	5,   // 157: nominal.plan.v1.PlanViolationDetails.Comparison.operator:type_name -> nominal.plan.v1.PlanViolationDetails.Comparison.Operator
+	69,  // 158: nominal.plan.v1.PlanService.CreatePlan:input_type -> nominal.plan.v1.CreatePlanRequest
+	71,  // 159: nominal.plan.v1.PlanService.GetPlan:input_type -> nominal.plan.v1.GetPlanRequest
+	73,  // 160: nominal.plan.v1.PlanService.BatchGetPlans:input_type -> nominal.plan.v1.BatchGetPlansRequest
+	75,  // 161: nominal.plan.v1.PlanService.BatchGetPlanSummaries:input_type -> nominal.plan.v1.BatchGetPlanSummariesRequest
+	77,  // 162: nominal.plan.v1.PlanService.CreatePlanCommit:input_type -> nominal.plan.v1.CreatePlanCommitRequest
+	79,  // 163: nominal.plan.v1.PlanService.PatchPlanContent:input_type -> nominal.plan.v1.PatchPlanContentRequest
+	85,  // 164: nominal.plan.v1.PlanService.UpdatePlanMetadata:input_type -> nominal.plan.v1.UpdatePlanMetadataRequest
+	94,  // 165: nominal.plan.v1.PlanService.SearchPlans:input_type -> nominal.plan.v1.SearchPlansRequest
+	96,  // 166: nominal.plan.v1.PlanService.ValidatePlan:input_type -> nominal.plan.v1.ValidatePlanRequest
+	102, // 167: nominal.plan.v1.PlanService.ListPlanAssetGroupSummaries:input_type -> nominal.plan.v1.ListPlanAssetGroupSummariesRequest
+	70,  // 168: nominal.plan.v1.PlanService.CreatePlan:output_type -> nominal.plan.v1.CreatePlanResponse
+	72,  // 169: nominal.plan.v1.PlanService.GetPlan:output_type -> nominal.plan.v1.GetPlanResponse
+	74,  // 170: nominal.plan.v1.PlanService.BatchGetPlans:output_type -> nominal.plan.v1.BatchGetPlansResponse
+	76,  // 171: nominal.plan.v1.PlanService.BatchGetPlanSummaries:output_type -> nominal.plan.v1.BatchGetPlanSummariesResponse
+	78,  // 172: nominal.plan.v1.PlanService.CreatePlanCommit:output_type -> nominal.plan.v1.CreatePlanCommitResponse
+	84,  // 173: nominal.plan.v1.PlanService.PatchPlanContent:output_type -> nominal.plan.v1.PatchPlanContentResponse
+	88,  // 174: nominal.plan.v1.PlanService.UpdatePlanMetadata:output_type -> nominal.plan.v1.UpdatePlanMetadataResponse
+	95,  // 175: nominal.plan.v1.PlanService.SearchPlans:output_type -> nominal.plan.v1.SearchPlansResponse
+	98,  // 176: nominal.plan.v1.PlanService.ValidatePlan:output_type -> nominal.plan.v1.ValidatePlanResponse
+	103, // 177: nominal.plan.v1.PlanService.ListPlanAssetGroupSummaries:output_type -> nominal.plan.v1.ListPlanAssetGroupSummariesResponse
+	168, // [168:178] is the sub-list for method output_type
+	158, // [158:168] is the sub-list for method input_type
+	158, // [158:158] is the sub-list for extension type_name
+	158, // [158:158] is the sub-list for extension extendee
+	0,   // [0:158] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_plan_v1_plan_proto_init() }
@@ -7847,7 +8798,22 @@ func file_nominal_protos_plan_v1_plan_proto_init() {
 	}
 	file_nominal_protos_plan_v1_plan_proto_msgTypes[71].OneofWrappers = []any{}
 	file_nominal_protos_plan_v1_plan_proto_msgTypes[73].OneofWrappers = []any{}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[74].OneofWrappers = []any{
+		(*PlanContentPatchOperation_Add)(nil),
+		(*PlanContentPatchOperation_Update)(nil),
+		(*PlanContentPatchOperation_Remove)(nil),
+	}
 	file_nominal_protos_plan_v1_plan_proto_msgTypes[75].OneofWrappers = []any{
+		(*PlanContentElement_Objective)(nil),
+		(*PlanContentElement_Activity)(nil),
+		(*PlanContentElement_Segment)(nil),
+		(*PlanContentElement_AssetGroup)(nil),
+		(*PlanContentElement_Milestone)(nil),
+		(*PlanContentElement_Constraint)(nil),
+		(*PlanContentElement_ObjectiveGroup)(nil),
+	}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[79].OneofWrappers = []any{}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[83].OneofWrappers = []any{
 		(*SearchPlansQuery_And)(nil),
 		(*SearchPlansQuery_Or)(nil),
 		(*SearchPlansQuery_Not)(nil),
@@ -7864,25 +8830,25 @@ func file_nominal_protos_plan_v1_plan_proto_init() {
 		(*SearchPlansQuery_DateRangeOverlaps)(nil),
 		(*SearchPlansQuery_Status)(nil),
 	}
-	file_nominal_protos_plan_v1_plan_proto_msgTypes[76].OneofWrappers = []any{}
-	file_nominal_protos_plan_v1_plan_proto_msgTypes[80].OneofWrappers = []any{}
-	file_nominal_protos_plan_v1_plan_proto_msgTypes[81].OneofWrappers = []any{}
-	file_nominal_protos_plan_v1_plan_proto_msgTypes[82].OneofWrappers = []any{
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[84].OneofWrappers = []any{}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[88].OneofWrappers = []any{}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[89].OneofWrappers = []any{}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[90].OneofWrappers = []any{
 		(*ValidatePlanRequest_Plan)(nil),
 		(*ValidatePlanRequest_Content)(nil),
 	}
-	file_nominal_protos_plan_v1_plan_proto_msgTypes[86].OneofWrappers = []any{
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[94].OneofWrappers = []any{
 		(*PlanViolationDetails_Comparison_)(nil),
 	}
-	file_nominal_protos_plan_v1_plan_proto_msgTypes[88].OneofWrappers = []any{}
 	file_nominal_protos_plan_v1_plan_proto_msgTypes[96].OneofWrappers = []any{}
+	file_nominal_protos_plan_v1_plan_proto_msgTypes[104].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_plan_v1_plan_proto_rawDesc), len(file_nominal_protos_plan_v1_plan_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   97,
+			NumEnums:      6,
+			NumMessages:   105,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

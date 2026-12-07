@@ -1245,6 +1245,7 @@ type IngestJobFilter struct {
 	//	*IngestJobFilter_Not
 	//	*IngestJobFilter_WorkspaceRid
 	//	*IngestJobFilter_TriggeringIngestRules
+	//	*IngestJobFilter_FileRevisions
 	Filter        isIngestJobFilter_Filter `protobuf_oneof:"filter"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1377,6 +1378,15 @@ func (x *IngestJobFilter) GetTriggeringIngestRules() *IngestJobTriggeringRuleRid
 	return nil
 }
 
+func (x *IngestJobFilter) GetFileRevisions() *IngestJobFileRevisionRidsFilter {
+	if x != nil {
+		if x, ok := x.Filter.(*IngestJobFilter_FileRevisions); ok {
+			return x.FileRevisions
+		}
+	}
+	return nil
+}
+
 type isIngestJobFilter_Filter interface {
 	isIngestJobFilter_Filter()
 }
@@ -1430,6 +1440,11 @@ type IngestJobFilter_TriggeringIngestRules struct {
 	TriggeringIngestRules *IngestJobTriggeringRuleRidsFilter `protobuf:"bytes,10,opt,name=triggering_ingest_rules,json=triggeringIngestRules,proto3,oneof"`
 }
 
+type IngestJobFilter_FileRevisions struct {
+	// Jobs that ingested any of the File Store file revisions.
+	FileRevisions *IngestJobFileRevisionRidsFilter `protobuf:"bytes,11,opt,name=file_revisions,json=fileRevisions,proto3,oneof"`
+}
+
 func (*IngestJobFilter_DatasetRids) isIngestJobFilter_Filter() {}
 
 func (*IngestJobFilter_CreatedBy) isIngestJobFilter_Filter() {}
@@ -1449,6 +1464,8 @@ func (*IngestJobFilter_Not) isIngestJobFilter_Filter() {}
 func (*IngestJobFilter_WorkspaceRid) isIngestJobFilter_Filter() {}
 
 func (*IngestJobFilter_TriggeringIngestRules) isIngestJobFilter_Filter() {}
+
+func (*IngestJobFilter_FileRevisions) isIngestJobFilter_Filter() {}
 
 type IngestJobFilterList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1670,6 +1687,51 @@ func (x *IngestJobTriggeringRuleRidsFilter) GetIngestRuleRids() []string {
 	return nil
 }
 
+type IngestJobFileRevisionRidsFilter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Sized so one search covers a full page of a drive's file listing.
+	FileRevisionRids []string `protobuf:"bytes,1,rep,name=file_revision_rids,json=fileRevisionRids,proto3" json:"file_revision_rids,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *IngestJobFileRevisionRidsFilter) Reset() {
+	*x = IngestJobFileRevisionRidsFilter{}
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *IngestJobFileRevisionRidsFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*IngestJobFileRevisionRidsFilter) ProtoMessage() {}
+
+func (x *IngestJobFileRevisionRidsFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use IngestJobFileRevisionRidsFilter.ProtoReflect.Descriptor instead.
+func (*IngestJobFileRevisionRidsFilter) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *IngestJobFileRevisionRidsFilter) GetFileRevisionRids() []string {
+	if x != nil {
+		return x.FileRevisionRids
+	}
+	return nil
+}
+
 // Selects jobs by the time they were created.
 type IngestJobCreateTimeRange struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1681,7 +1743,7 @@ type IngestJobCreateTimeRange struct {
 
 func (x *IngestJobCreateTimeRange) Reset() {
 	*x = IngestJobCreateTimeRange{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[21]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1693,7 +1755,7 @@ func (x *IngestJobCreateTimeRange) String() string {
 func (*IngestJobCreateTimeRange) ProtoMessage() {}
 
 func (x *IngestJobCreateTimeRange) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[21]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1706,7 +1768,7 @@ func (x *IngestJobCreateTimeRange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IngestJobCreateTimeRange.ProtoReflect.Descriptor instead.
 func (*IngestJobCreateTimeRange) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *IngestJobCreateTimeRange) GetAtOrAfter() *timestamppb.Timestamp {
@@ -1743,7 +1805,7 @@ type SearchIngestJobsRequest struct {
 
 func (x *SearchIngestJobsRequest) Reset() {
 	*x = SearchIngestJobsRequest{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[22]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1755,7 +1817,7 @@ func (x *SearchIngestJobsRequest) String() string {
 func (*SearchIngestJobsRequest) ProtoMessage() {}
 
 func (x *SearchIngestJobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[22]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1768,7 +1830,7 @@ func (x *SearchIngestJobsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchIngestJobsRequest.ProtoReflect.Descriptor instead.
 func (*SearchIngestJobsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *SearchIngestJobsRequest) GetPageSize() int32 {
@@ -1822,7 +1884,7 @@ type SearchIngestJobsResponse struct {
 
 func (x *SearchIngestJobsResponse) Reset() {
 	*x = SearchIngestJobsResponse{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[23]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1834,7 +1896,7 @@ func (x *SearchIngestJobsResponse) String() string {
 func (*SearchIngestJobsResponse) ProtoMessage() {}
 
 func (x *SearchIngestJobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[23]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1847,7 +1909,7 @@ func (x *SearchIngestJobsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchIngestJobsResponse.ProtoReflect.Descriptor instead.
 func (*SearchIngestJobsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *SearchIngestJobsResponse) GetIngestJobs() []*IngestJob {
@@ -1880,7 +1942,7 @@ type DeleteIngestJobRequest struct {
 
 func (x *DeleteIngestJobRequest) Reset() {
 	*x = DeleteIngestJobRequest{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[24]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1892,7 +1954,7 @@ func (x *DeleteIngestJobRequest) String() string {
 func (*DeleteIngestJobRequest) ProtoMessage() {}
 
 func (x *DeleteIngestJobRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[24]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1905,7 +1967,7 @@ func (x *DeleteIngestJobRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIngestJobRequest.ProtoReflect.Descriptor instead.
 func (*DeleteIngestJobRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{24}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *DeleteIngestJobRequest) GetIngestJobRid() string {
@@ -1923,7 +1985,7 @@ type DeleteIngestJobResponse struct {
 
 func (x *DeleteIngestJobResponse) Reset() {
 	*x = DeleteIngestJobResponse{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[25]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1935,7 +1997,7 @@ func (x *DeleteIngestJobResponse) String() string {
 func (*DeleteIngestJobResponse) ProtoMessage() {}
 
 func (x *DeleteIngestJobResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[25]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1948,7 +2010,7 @@ func (x *DeleteIngestJobResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteIngestJobResponse.ProtoReflect.Descriptor instead.
 func (*DeleteIngestJobResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{25}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{26}
 }
 
 type ListIngestJobOriginsRequest struct {
@@ -1966,7 +2028,7 @@ type ListIngestJobOriginsRequest struct {
 
 func (x *ListIngestJobOriginsRequest) Reset() {
 	*x = ListIngestJobOriginsRequest{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[26]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1978,7 +2040,7 @@ func (x *ListIngestJobOriginsRequest) String() string {
 func (*ListIngestJobOriginsRequest) ProtoMessage() {}
 
 func (x *ListIngestJobOriginsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[26]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1991,7 +2053,7 @@ func (x *ListIngestJobOriginsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngestJobOriginsRequest.ProtoReflect.Descriptor instead.
 func (*ListIngestJobOriginsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{26}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListIngestJobOriginsRequest) GetIngestJobRid() string {
@@ -2028,7 +2090,7 @@ type ListIngestJobOriginsResponse struct {
 
 func (x *ListIngestJobOriginsResponse) Reset() {
 	*x = ListIngestJobOriginsResponse{}
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[27]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2040,7 +2102,7 @@ func (x *ListIngestJobOriginsResponse) String() string {
 func (*ListIngestJobOriginsResponse) ProtoMessage() {}
 
 func (x *ListIngestJobOriginsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[27]
+	mi := &file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2053,7 +2115,7 @@ func (x *ListIngestJobOriginsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListIngestJobOriginsResponse.ProtoReflect.Descriptor instead.
 func (*ListIngestJobOriginsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{27}
+	return file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListIngestJobOriginsResponse) GetPaths() []string {
@@ -2150,7 +2212,7 @@ const file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDesc = "" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05field\x12\x1e\n" +
 	"\n" +
 	"descending\x18\x02 \x01(\bR\n" +
-	"descending\"\xc2\x06\n" +
+	"descending\"\xa3\a\n" +
 	"\x0fIngestJobFilter\x12V\n" +
 	"\fdataset_rids\x18\x01 \x01(\v21.nominal.ingestjobs.v1.IngestJobDatasetRidsFilterH\x00R\vdatasetRids\x12R\n" +
 	"\n" +
@@ -2164,7 +2226,8 @@ const file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDesc = "" +
 	"\rworkspace_rid\x18\t \x01(\tB.\xbaH\x05r\x03\x18\x80\x04\x9a\xb2\x1a\"\n" +
 	" io.nominal.api.rids.WorkspaceRidH\x00R\fworkspaceRid\x12r\n" +
 	"\x17triggering_ingest_rules\x18\n" +
-	" \x01(\v28.nominal.ingestjobs.v1.IngestJobTriggeringRuleRidsFilterH\x00R\x15triggeringIngestRulesB\x0f\n" +
+	" \x01(\v28.nominal.ingestjobs.v1.IngestJobTriggeringRuleRidsFilterH\x00R\x15triggeringIngestRules\x12_\n" +
+	"\x0efile_revisions\x18\v \x01(\v26.nominal.ingestjobs.v1.IngestJobFileRevisionRidsFilterH\x00R\rfileRevisionsB\x0f\n" +
 	"\x06filter\x12\x05\xbaH\x02\b\x01\"c\n" +
 	"\x13IngestJobFilterList\x12L\n" +
 	"\afilters\x18\x01 \x03(\v2&.nominal.ingestjobs.v1.IngestJobFilterB\n" +
@@ -2179,7 +2242,10 @@ const file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDesc = "" +
 	"\bstatuses\x18\x01 \x03(\x0e2&.nominal.ingestjobs.v1.IngestJobStatusB\x13\xbaH\x10\x92\x01\r\b\x01\x10\x10\"\a\x82\x01\x04\x10\x01 \x00R\bstatuses\"\x8e\x01\n" +
 	"!IngestJobTriggeringRuleRidsFilter\x12i\n" +
 	"\x10ingest_rule_rids\x18\x01 \x03(\tB?\xbaH\x10\x92\x01\r\b\x01\x10d\"\ar\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a(\n" +
-	"&io.nominal.api.rids.DriveIngestRuleRidR\x0eingestRuleRids\"\xfe\x01\n" +
+	"&io.nominal.api.rids.DriveIngestRuleRidR\x0eingestRuleRids\"\x93\x01\n" +
+	"\x1fIngestJobFileRevisionRidsFilter\x12p\n" +
+	"\x12file_revision_rids\x18\x01 \x03(\tBB\xbaH\x11\x92\x01\x0e\b\x01\x10\xe8\a\"\ar\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a*\n" +
+	"(io.nominal.api.rids.DriveFileRevisionRidR\x10fileRevisionRids\"\xfe\x01\n" +
 	"\x18IngestJobCreateTimeRange\x12:\n" +
 	"\vat_or_after\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\tatOrAfter\x122\n" +
 	"\x06before\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06before:r\xbaHo\x1am\n" +
@@ -2296,7 +2362,7 @@ func file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_goTypes = []any{
 	(IngestJobError)(0),                       // 0: nominal.ingestjobs.v1.IngestJobError
 	(IngestJobStatus)(0),                      // 1: nominal.ingestjobs.v1.IngestJobStatus
@@ -2324,23 +2390,24 @@ var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_goTypes = []any{
 	(*IngestJobCreatorRidsFilter)(nil),        // 23: nominal.ingestjobs.v1.IngestJobCreatorRidsFilter
 	(*IngestJobStatusFilter)(nil),             // 24: nominal.ingestjobs.v1.IngestJobStatusFilter
 	(*IngestJobTriggeringRuleRidsFilter)(nil), // 25: nominal.ingestjobs.v1.IngestJobTriggeringRuleRidsFilter
-	(*IngestJobCreateTimeRange)(nil),          // 26: nominal.ingestjobs.v1.IngestJobCreateTimeRange
-	(*SearchIngestJobsRequest)(nil),           // 27: nominal.ingestjobs.v1.SearchIngestJobsRequest
-	(*SearchIngestJobsResponse)(nil),          // 28: nominal.ingestjobs.v1.SearchIngestJobsResponse
-	(*DeleteIngestJobRequest)(nil),            // 29: nominal.ingestjobs.v1.DeleteIngestJobRequest
-	(*DeleteIngestJobResponse)(nil),           // 30: nominal.ingestjobs.v1.DeleteIngestJobResponse
-	(*ListIngestJobOriginsRequest)(nil),       // 31: nominal.ingestjobs.v1.ListIngestJobOriginsRequest
-	(*ListIngestJobOriginsResponse)(nil),      // 32: nominal.ingestjobs.v1.ListIngestJobOriginsResponse
-	(*timestamppb.Timestamp)(nil),             // 33: google.protobuf.Timestamp
+	(*IngestJobFileRevisionRidsFilter)(nil),   // 26: nominal.ingestjobs.v1.IngestJobFileRevisionRidsFilter
+	(*IngestJobCreateTimeRange)(nil),          // 27: nominal.ingestjobs.v1.IngestJobCreateTimeRange
+	(*SearchIngestJobsRequest)(nil),           // 28: nominal.ingestjobs.v1.SearchIngestJobsRequest
+	(*SearchIngestJobsResponse)(nil),          // 29: nominal.ingestjobs.v1.SearchIngestJobsResponse
+	(*DeleteIngestJobRequest)(nil),            // 30: nominal.ingestjobs.v1.DeleteIngestJobRequest
+	(*DeleteIngestJobResponse)(nil),           // 31: nominal.ingestjobs.v1.DeleteIngestJobResponse
+	(*ListIngestJobOriginsRequest)(nil),       // 32: nominal.ingestjobs.v1.ListIngestJobOriginsRequest
+	(*ListIngestJobOriginsResponse)(nil),      // 33: nominal.ingestjobs.v1.ListIngestJobOriginsResponse
+	(*timestamppb.Timestamp)(nil),             // 34: google.protobuf.Timestamp
 }
 var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_depIdxs = []int32{
 	7,  // 0: nominal.ingestjobs.v1.IngestJob.source:type_name -> nominal.ingestjobs.v1.IngestJobSource
 	1,  // 1: nominal.ingestjobs.v1.IngestJob.status:type_name -> nominal.ingestjobs.v1.IngestJobStatus
 	2,  // 2: nominal.ingestjobs.v1.IngestJob.type:type_name -> nominal.ingestjobs.v1.IngestJobType
 	6,  // 3: nominal.ingestjobs.v1.IngestJob.origins:type_name -> nominal.ingestjobs.v1.IngestJobOrigins
-	33, // 4: nominal.ingestjobs.v1.IngestJob.create_time:type_name -> google.protobuf.Timestamp
-	33, // 5: nominal.ingestjobs.v1.IngestJob.start_time:type_name -> google.protobuf.Timestamp
-	33, // 6: nominal.ingestjobs.v1.IngestJob.end_time:type_name -> google.protobuf.Timestamp
+	34, // 4: nominal.ingestjobs.v1.IngestJob.create_time:type_name -> google.protobuf.Timestamp
+	34, // 5: nominal.ingestjobs.v1.IngestJob.start_time:type_name -> google.protobuf.Timestamp
+	34, // 6: nominal.ingestjobs.v1.IngestJob.end_time:type_name -> google.protobuf.Timestamp
 	8,  // 7: nominal.ingestjobs.v1.IngestJobSource.replay:type_name -> nominal.ingestjobs.v1.ReplayIngestJobSource
 	5,  // 8: nominal.ingestjobs.v1.CreateIngestJobRequest.ingest_job:type_name -> nominal.ingestjobs.v1.IngestJob
 	5,  // 9: nominal.ingestjobs.v1.CreateIngestJobResponse.ingest_job:type_name -> nominal.ingestjobs.v1.IngestJob
@@ -2354,37 +2421,38 @@ var file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_depIdxs = []int32{
 	22, // 17: nominal.ingestjobs.v1.IngestJobFilter.dataset_rids:type_name -> nominal.ingestjobs.v1.IngestJobDatasetRidsFilter
 	23, // 18: nominal.ingestjobs.v1.IngestJobFilter.created_by:type_name -> nominal.ingestjobs.v1.IngestJobCreatorRidsFilter
 	24, // 19: nominal.ingestjobs.v1.IngestJobFilter.statuses:type_name -> nominal.ingestjobs.v1.IngestJobStatusFilter
-	26, // 20: nominal.ingestjobs.v1.IngestJobFilter.create_time_range:type_name -> nominal.ingestjobs.v1.IngestJobCreateTimeRange
+	27, // 20: nominal.ingestjobs.v1.IngestJobFilter.create_time_range:type_name -> nominal.ingestjobs.v1.IngestJobCreateTimeRange
 	21, // 21: nominal.ingestjobs.v1.IngestJobFilter.and:type_name -> nominal.ingestjobs.v1.IngestJobFilterList
 	21, // 22: nominal.ingestjobs.v1.IngestJobFilter.or:type_name -> nominal.ingestjobs.v1.IngestJobFilterList
 	20, // 23: nominal.ingestjobs.v1.IngestJobFilter.not:type_name -> nominal.ingestjobs.v1.IngestJobFilter
 	25, // 24: nominal.ingestjobs.v1.IngestJobFilter.triggering_ingest_rules:type_name -> nominal.ingestjobs.v1.IngestJobTriggeringRuleRidsFilter
-	20, // 25: nominal.ingestjobs.v1.IngestJobFilterList.filters:type_name -> nominal.ingestjobs.v1.IngestJobFilter
-	1,  // 26: nominal.ingestjobs.v1.IngestJobStatusFilter.statuses:type_name -> nominal.ingestjobs.v1.IngestJobStatus
-	33, // 27: nominal.ingestjobs.v1.IngestJobCreateTimeRange.at_or_after:type_name -> google.protobuf.Timestamp
-	33, // 28: nominal.ingestjobs.v1.IngestJobCreateTimeRange.before:type_name -> google.protobuf.Timestamp
-	20, // 29: nominal.ingestjobs.v1.SearchIngestJobsRequest.filter:type_name -> nominal.ingestjobs.v1.IngestJobFilter
-	19, // 30: nominal.ingestjobs.v1.SearchIngestJobsRequest.sort:type_name -> nominal.ingestjobs.v1.IngestJobSort
-	5,  // 31: nominal.ingestjobs.v1.SearchIngestJobsResponse.ingest_jobs:type_name -> nominal.ingestjobs.v1.IngestJob
-	11, // 32: nominal.ingestjobs.v1.IngestJobService.GetIngestJob:input_type -> nominal.ingestjobs.v1.GetIngestJobRequest
-	31, // 33: nominal.ingestjobs.v1.IngestJobService.ListIngestJobOrigins:input_type -> nominal.ingestjobs.v1.ListIngestJobOriginsRequest
-	9,  // 34: nominal.ingestjobs.v1.IngestJobService.CreateIngestJob:input_type -> nominal.ingestjobs.v1.CreateIngestJobRequest
-	13, // 35: nominal.ingestjobs.v1.IngestJobService.CancelIngestJob:input_type -> nominal.ingestjobs.v1.CancelIngestJobRequest
-	15, // 36: nominal.ingestjobs.v1.IngestJobService.BatchCancelIngestJobs:input_type -> nominal.ingestjobs.v1.BatchCancelIngestJobsRequest
-	27, // 37: nominal.ingestjobs.v1.IngestJobService.SearchIngestJobs:input_type -> nominal.ingestjobs.v1.SearchIngestJobsRequest
-	29, // 38: nominal.ingestjobs.v1.IngestJobService.DeleteIngestJob:input_type -> nominal.ingestjobs.v1.DeleteIngestJobRequest
-	12, // 39: nominal.ingestjobs.v1.IngestJobService.GetIngestJob:output_type -> nominal.ingestjobs.v1.GetIngestJobResponse
-	32, // 40: nominal.ingestjobs.v1.IngestJobService.ListIngestJobOrigins:output_type -> nominal.ingestjobs.v1.ListIngestJobOriginsResponse
-	10, // 41: nominal.ingestjobs.v1.IngestJobService.CreateIngestJob:output_type -> nominal.ingestjobs.v1.CreateIngestJobResponse
-	14, // 42: nominal.ingestjobs.v1.IngestJobService.CancelIngestJob:output_type -> nominal.ingestjobs.v1.CancelIngestJobResponse
-	16, // 43: nominal.ingestjobs.v1.IngestJobService.BatchCancelIngestJobs:output_type -> nominal.ingestjobs.v1.BatchCancelIngestJobsResponse
-	28, // 44: nominal.ingestjobs.v1.IngestJobService.SearchIngestJobs:output_type -> nominal.ingestjobs.v1.SearchIngestJobsResponse
-	30, // 45: nominal.ingestjobs.v1.IngestJobService.DeleteIngestJob:output_type -> nominal.ingestjobs.v1.DeleteIngestJobResponse
-	39, // [39:46] is the sub-list for method output_type
-	32, // [32:39] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	26, // 25: nominal.ingestjobs.v1.IngestJobFilter.file_revisions:type_name -> nominal.ingestjobs.v1.IngestJobFileRevisionRidsFilter
+	20, // 26: nominal.ingestjobs.v1.IngestJobFilterList.filters:type_name -> nominal.ingestjobs.v1.IngestJobFilter
+	1,  // 27: nominal.ingestjobs.v1.IngestJobStatusFilter.statuses:type_name -> nominal.ingestjobs.v1.IngestJobStatus
+	34, // 28: nominal.ingestjobs.v1.IngestJobCreateTimeRange.at_or_after:type_name -> google.protobuf.Timestamp
+	34, // 29: nominal.ingestjobs.v1.IngestJobCreateTimeRange.before:type_name -> google.protobuf.Timestamp
+	20, // 30: nominal.ingestjobs.v1.SearchIngestJobsRequest.filter:type_name -> nominal.ingestjobs.v1.IngestJobFilter
+	19, // 31: nominal.ingestjobs.v1.SearchIngestJobsRequest.sort:type_name -> nominal.ingestjobs.v1.IngestJobSort
+	5,  // 32: nominal.ingestjobs.v1.SearchIngestJobsResponse.ingest_jobs:type_name -> nominal.ingestjobs.v1.IngestJob
+	11, // 33: nominal.ingestjobs.v1.IngestJobService.GetIngestJob:input_type -> nominal.ingestjobs.v1.GetIngestJobRequest
+	32, // 34: nominal.ingestjobs.v1.IngestJobService.ListIngestJobOrigins:input_type -> nominal.ingestjobs.v1.ListIngestJobOriginsRequest
+	9,  // 35: nominal.ingestjobs.v1.IngestJobService.CreateIngestJob:input_type -> nominal.ingestjobs.v1.CreateIngestJobRequest
+	13, // 36: nominal.ingestjobs.v1.IngestJobService.CancelIngestJob:input_type -> nominal.ingestjobs.v1.CancelIngestJobRequest
+	15, // 37: nominal.ingestjobs.v1.IngestJobService.BatchCancelIngestJobs:input_type -> nominal.ingestjobs.v1.BatchCancelIngestJobsRequest
+	28, // 38: nominal.ingestjobs.v1.IngestJobService.SearchIngestJobs:input_type -> nominal.ingestjobs.v1.SearchIngestJobsRequest
+	30, // 39: nominal.ingestjobs.v1.IngestJobService.DeleteIngestJob:input_type -> nominal.ingestjobs.v1.DeleteIngestJobRequest
+	12, // 40: nominal.ingestjobs.v1.IngestJobService.GetIngestJob:output_type -> nominal.ingestjobs.v1.GetIngestJobResponse
+	33, // 41: nominal.ingestjobs.v1.IngestJobService.ListIngestJobOrigins:output_type -> nominal.ingestjobs.v1.ListIngestJobOriginsResponse
+	10, // 42: nominal.ingestjobs.v1.IngestJobService.CreateIngestJob:output_type -> nominal.ingestjobs.v1.CreateIngestJobResponse
+	14, // 43: nominal.ingestjobs.v1.IngestJobService.CancelIngestJob:output_type -> nominal.ingestjobs.v1.CancelIngestJobResponse
+	16, // 44: nominal.ingestjobs.v1.IngestJobService.BatchCancelIngestJobs:output_type -> nominal.ingestjobs.v1.BatchCancelIngestJobsResponse
+	29, // 45: nominal.ingestjobs.v1.IngestJobService.SearchIngestJobs:output_type -> nominal.ingestjobs.v1.SearchIngestJobsResponse
+	31, // 46: nominal.ingestjobs.v1.IngestJobService.DeleteIngestJob:output_type -> nominal.ingestjobs.v1.DeleteIngestJobResponse
+	40, // [40:47] is the sub-list for method output_type
+	33, // [33:40] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_init() }
@@ -2412,17 +2480,18 @@ func file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_init() {
 		(*IngestJobFilter_Not)(nil),
 		(*IngestJobFilter_WorkspaceRid)(nil),
 		(*IngestJobFilter_TriggeringIngestRules)(nil),
+		(*IngestJobFilter_FileRevisions)(nil),
 	}
-	file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[22].OneofWrappers = []any{}
 	file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[23].OneofWrappers = []any{}
-	file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[26].OneofWrappers = []any{}
+	file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[24].OneofWrappers = []any{}
+	file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_msgTypes[27].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDesc), len(file_nominal_protos_ingestjobs_v1_ingest_jobs_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   28,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

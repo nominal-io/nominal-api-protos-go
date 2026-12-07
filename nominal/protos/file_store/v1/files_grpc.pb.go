@@ -23,6 +23,7 @@ const (
 	FilesService_GetFileByIdentity_FullMethodName   = "/nominal.file_store.v1.FilesService/GetFileByIdentity"
 	FilesService_ResolveFileRevision_FullMethodName = "/nominal.file_store.v1.FilesService/ResolveFileRevision"
 	FilesService_ListFiles_FullMethodName           = "/nominal.file_store.v1.FilesService/ListFiles"
+	FilesService_SearchFiles_FullMethodName         = "/nominal.file_store.v1.FilesService/SearchFiles"
 	FilesService_ApplyFileChanges_FullMethodName    = "/nominal.file_store.v1.FilesService/ApplyFileChanges"
 	FilesService_ListFileRevisions_FullMethodName   = "/nominal.file_store.v1.FilesService/ListFileRevisions"
 	FilesService_PurgeFile_FullMethodName           = "/nominal.file_store.v1.FilesService/PurgeFile"
@@ -105,6 +106,17 @@ type FilesServiceClient interface {
 	//     the upstream storage is unusable.
 	//   - UNAVAILABLE: on a virtual drive, the upstream provider is unreachable or failing.
 	ListFiles(ctx context.Context, in *ListFilesRequest, opts ...grpc.CallOption) (*ListFilesResponse, error)
+	// Searches the current files of managed and virtual drives by path. A file matches when the query's characters appear in its
+	// path in order, ignoring case and any whitespace in the query, so "gpsman" finds "gps-receiver-manual.pdf".
+	//
+	// Searches the active drives the request's scope selects, among those the caller can read files in. A virtual
+	// drive has the files its listings have recorded, as virtual files with their recorded revision. Removed files
+	// are not searched. Results come in the order the request names. A page token
+	// continues the order its first page chose, and is valid only with the scope and query that produced it.
+	//
+	// Errors:
+	// - INVALID_ARGUMENT: the query has no characters other than whitespace, or the page token is invalid.
+	SearchFiles(ctx context.Context, in *SearchFilesRequest, opts ...grpc.CallOption) (*SearchFilesResponse, error)
 	// Applies a batch of changes to the files of a managed drive: put an uploaded object, move or remove a file,
 	// restore a revision, or move a folder. Returns one result per change, in order.
 	//
@@ -218,6 +230,16 @@ func (c *filesServiceClient) ListFiles(ctx context.Context, in *ListFilesRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListFilesResponse)
 	err := c.cc.Invoke(ctx, FilesService_ListFiles_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *filesServiceClient) SearchFiles(ctx context.Context, in *SearchFilesRequest, opts ...grpc.CallOption) (*SearchFilesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SearchFilesResponse)
+	err := c.cc.Invoke(ctx, FilesService_SearchFiles_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -340,6 +362,17 @@ type FilesServiceServer interface {
 	//     the upstream storage is unusable.
 	//   - UNAVAILABLE: on a virtual drive, the upstream provider is unreachable or failing.
 	ListFiles(context.Context, *ListFilesRequest) (*ListFilesResponse, error)
+	// Searches the current files of managed and virtual drives by path. A file matches when the query's characters appear in its
+	// path in order, ignoring case and any whitespace in the query, so "gpsman" finds "gps-receiver-manual.pdf".
+	//
+	// Searches the active drives the request's scope selects, among those the caller can read files in. A virtual
+	// drive has the files its listings have recorded, as virtual files with their recorded revision. Removed files
+	// are not searched. Results come in the order the request names. A page token
+	// continues the order its first page chose, and is valid only with the scope and query that produced it.
+	//
+	// Errors:
+	// - INVALID_ARGUMENT: the query has no characters other than whitespace, or the page token is invalid.
+	SearchFiles(context.Context, *SearchFilesRequest) (*SearchFilesResponse, error)
 	// Applies a batch of changes to the files of a managed drive: put an uploaded object, move or remove a file,
 	// restore a revision, or move a folder. Returns one result per change, in order.
 	//
@@ -430,6 +463,9 @@ func (UnimplementedFilesServiceServer) ResolveFileRevision(context.Context, *Res
 }
 func (UnimplementedFilesServiceServer) ListFiles(context.Context, *ListFilesRequest) (*ListFilesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListFiles not implemented")
+}
+func (UnimplementedFilesServiceServer) SearchFiles(context.Context, *SearchFilesRequest) (*SearchFilesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchFiles not implemented")
 }
 func (UnimplementedFilesServiceServer) ApplyFileChanges(context.Context, *ApplyFileChangesRequest) (*ApplyFileChangesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyFileChanges not implemented")
@@ -536,6 +572,24 @@ func _FilesService_ListFiles_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _FilesService_SearchFiles_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchFilesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FilesServiceServer).SearchFiles(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FilesService_SearchFiles_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FilesServiceServer).SearchFiles(ctx, req.(*SearchFilesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _FilesService_ApplyFileChanges_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ApplyFileChangesRequest)
 	if err := dec(in); err != nil {
@@ -630,6 +684,10 @@ var FilesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListFiles",
 			Handler:    _FilesService_ListFiles_Handler,
+		},
+		{
+			MethodName: "SearchFiles",
+			Handler:    _FilesService_SearchFiles_Handler,
 		},
 		{
 			MethodName: "ApplyFileChanges",

@@ -9,6 +9,7 @@ package uploadsv1
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/validate/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -1245,16 +1246,16 @@ var File_nominal_protos_uploads_v1_uploads_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_uploads_v1_uploads_proto_rawDesc = "" +
 	"\n" +
-	"'nominal/protos/uploads/v1/uploads.proto\x12\x12nominal.uploads.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\"\xc9\x05\n" +
+	"'nominal/protos/uploads/v1/uploads.proto\x12\x12nominal.uploads.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a$nominal/protos/validate/v1/rid.proto\"\x95\x04\n" +
 	"\x0fMultipartUpload\x12&\n" +
 	"\tupload_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x01R\buploadId\x12'\n" +
 	"\n" +
 	"object_key\x18\x02 \x01(\tB\b\xbaH\x05r\x03\x18\x80@R\tobjectKey\x12%\n" +
 	"\tfile_name\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\bfileName\x12+\n" +
-	"\fcontent_type\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\vcontentType\x12\xda\x01\n" +
-	"\rworkspace_rid\x18\x05 \x01(\tB\xaf\x01\xbaH\x85\x01r\x82\x01\x18\x80\b2}^ri\\.security\\.([a-z0-9][a-z0-9-]*)?\\.workspace\\.[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\x9a\xb2\x1a\"\n" +
-	" io.nominal.api.rids.WorkspaceRidH\x00R\fworkspaceRid\x88\x01\x01\x12\xb6\x01\n" +
-	"\x13target_resource_rid\x18\x06 \x01(\tB\x80\x01\xbaHUrS\x18\x80\b2N^ri\\.[a-z][a-z0-9-]*\\.([a-z0-9][a-z0-9-]*)?\\.[a-z][a-z0-9-]*\\.[a-zA-Z0-9._-]+$\x9a\xb2\x1a$\n" +
+	"\fcontent_type\x18\x04 \x01(\tB\b\xbaH\x05r\x03\x18\x80\bR\vcontentType\x12u\n" +
+	"\rworkspace_rid\x18\x05 \x01(\tBK\xbaH\"r \x8a\xe2\t\bsecurity\x92\xe2\t\tworkspace\x98\xe2\t\x01\x18\x80\b\x9a\xb2\x1a\"\n" +
+	" io.nominal.api.rids.WorkspaceRidH\x00R\fworkspaceRid\x88\x01\x01\x12i\n" +
+	"\x13target_resource_rid\x18\x06 \x01(\tB4\xbaH\tr\a\x80\xe2\t\x01\x18\x80\b\x9a\xb2\x1a$\n" +
 	"\"com.palantir.ri.ResourceIdentifierH\x01R\x11targetResourceRid\x88\x01\x01\x12Q\n" +
 	"\vdestination\x18\a \x01(\x0e2%.nominal.uploads.v1.UploadDestinationB\b\xbaH\x05\x82\x01\x02\x10\x01R\vdestinationB\x10\n" +
 	"\x0e_workspace_ridB\x16\n" +
@@ -1308,13 +1309,13 @@ const file_nominal_protos_uploads_v1_uploads_proto_rawDesc = "" +
 	"\x18CreateDownloadUrlRequest\x12J\n" +
 	"\fdownload_url\x18\x01 \x01(\v2\x1f.nominal.uploads.v1.DownloadUrlB\x06\xbaH\x03\xc8\x01\x01R\vdownloadUrl\"_\n" +
 	"\x19CreateDownloadUrlResponse\x12B\n" +
-	"\fdownload_url\x18\x01 \x01(\v2\x1f.nominal.uploads.v1.DownloadUrlR\vdownloadUrl\"\xec\x02\n" +
+	"\fdownload_url\x18\x01 \x01(\v2\x1f.nominal.uploads.v1.DownloadUrlR\vdownloadUrl\"\x86\x02\n" +
 	"\x12UploadFileMetadata\x12%\n" +
 	"\tfile_name\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\bfileName\x121\n" +
 	"\n" +
 	"size_bytes\x18\x02 \x01(\x03B\r\xbaH\n" +
-	"\"\b\x10\x80ȯ\xa0% \x00H\x00R\tsizeBytes\x88\x01\x01\x12\xda\x01\n" +
-	"\rworkspace_rid\x18\x03 \x01(\tB\xaf\x01\xbaH\x85\x01r\x82\x01\x18\x80\b2}^ri\\.security\\.([a-z0-9][a-z0-9-]*)?\\.workspace\\.[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$\x9a\xb2\x1a\"\n" +
+	"\"\b\x10\x80ȯ\xa0% \x00H\x00R\tsizeBytes\x88\x01\x01\x12u\n" +
+	"\rworkspace_rid\x18\x03 \x01(\tBK\xbaH\"r \x8a\xe2\t\bsecurity\x92\xe2\t\tworkspace\x98\xe2\t\x01\x18\x80\b\x9a\xb2\x1a\"\n" +
 	" io.nominal.api.rids.WorkspaceRidH\x01R\fworkspaceRid\x88\x01\x01B\r\n" +
 	"\v_size_bytesB\x10\n" +
 	"\x0e_workspace_rid\"U\n" +

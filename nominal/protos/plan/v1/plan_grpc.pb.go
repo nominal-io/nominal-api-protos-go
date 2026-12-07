@@ -26,6 +26,7 @@ const (
 	PlanService_BatchGetPlans_FullMethodName               = "/nominal.plan.v1.PlanService/BatchGetPlans"
 	PlanService_BatchGetPlanSummaries_FullMethodName       = "/nominal.plan.v1.PlanService/BatchGetPlanSummaries"
 	PlanService_CreatePlanCommit_FullMethodName            = "/nominal.plan.v1.PlanService/CreatePlanCommit"
+	PlanService_PatchPlanContent_FullMethodName            = "/nominal.plan.v1.PlanService/PatchPlanContent"
 	PlanService_UpdatePlanMetadata_FullMethodName          = "/nominal.plan.v1.PlanService/UpdatePlanMetadata"
 	PlanService_SearchPlans_FullMethodName                 = "/nominal.plan.v1.PlanService/SearchPlans"
 	PlanService_ValidatePlan_FullMethodName                = "/nominal.plan.v1.PlanService/ValidatePlan"
@@ -39,13 +40,14 @@ const (
 // PlanService manages plans, which are collections of objectives and activities for future execution.
 type PlanServiceClient interface {
 	// Creates a plan, which holds objectives, activities, segments, and asset groups for future execution, in a
-	// workspace with its first commit. Returns the plan and any WARNING findings on its content.
+	// workspace with its first commit. Returns the plan and any MAJOR or WARNING findings on its content.
 	//
 	// The server assigns the RID. plan.metadata.workspace_rid and plan.content are required, and the workspace cannot
 	// change later. The published flag defaults to true and the status to open when unset. The caller needs permission
 	// to edit plans in the workspace. Content with an ERROR finding is rejected, and the error names each finding;
-	// WARNING findings are returned and do not block the create. Set import_asset_limits to copy the scheduling limits
-	// of the assets the plan uses into the plan's constraints. To change content later, use CreatePlanCommit.
+	// MAJOR and WARNING findings are returned and do not block the create. Set import_asset_limits to copy the
+	// scheduling limits of the assets the plan uses into the plan's constraints. To change content later, use
+	// CreatePlanCommit.
 	//
 	// Errors:
 	//   - INVALID_ARGUMENT: plan, plan.metadata, plan.content, or plan.metadata.workspace_rid is missing or malformed,
@@ -82,26 +84,50 @@ type PlanServiceClient interface {
 	// Errors:
 	// - INVALID_ARGUMENT: a plan RID is malformed or is not a plan RID.
 	BatchGetPlanSummaries(ctx context.Context, in *BatchGetPlanSummariesRequest, opts ...grpc.CallOption) (*BatchGetPlanSummariesResponse, error)
-	// Writes a plan's content by creating a commit on one of its branches. Returns the plan and any WARNING findings
-	// on the content.
+	// Writes a plan's content by creating a commit on one of its branches. Also restores an earlier commit. Returns the
+	// plan and any MAJOR or WARNING findings on the content.
 	//
-	// The branch defaults to "main". The caller needs permission to edit plans in the plan's workspace. Content with
-	// an ERROR finding is rejected, and the error names each finding. A working-state commit ignores the message and
-	// returns no findings. A commit to "main", permanent or working-state, advances the plan's edited time and
-	// refreshes the dates in its summary; a commit to another branch does neither. If the commit omits
-	// inherit_asset_limits and expected_latest_commit is set, the plan keeps the setting of that commit.
-	// import_asset_limits needs a permanent commit and expected_latest_commit.
+	// The branch defaults to "main". Send content, or restore_commit to copy an earlier commit's content. The caller
+	// needs permission to edit plans in the plan's workspace. Content with an ERROR finding is rejected, and the error
+	// names each finding. A working-state commit ignores the message and returns no findings. A commit to "main",
+	// permanent or working-state, advances the plan's edited time and refreshes the dates in its summary; a commit to
+	// another branch does neither. If the commit omits inherit_asset_limits and expected_latest_commit is set, the plan
+	// keeps the setting of that commit. import_asset_limits needs a permanent commit and expected_latest_commit. To
+	// change some elements by id without resending the whole document, use PatchPlanContent.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: plan_rid is malformed or is not a plan RID, content is missing or has an ERROR finding, a
-	//     permanent commit has no message, or import_asset_limits is set without a permanent commit and
-	//     expected_latest_commit or cannot be applied.
+	//   - INVALID_ARGUMENT: plan_rid is malformed or is not a plan RID, both or neither of content and restore_commit are
+	//     set, the content has an ERROR finding, a permanent commit has no message, or import_asset_limits is set without
+	//     a permanent commit and expected_latest_commit, is combined with restore_commit, or cannot be applied.
 	//   - NOT_FOUND (PlanNotFound): the plan does not exist, or the caller cannot edit plans in its workspace.
-	//   - NOT_FOUND (PlanBranchOrCommitNotFound): the branch does not exist.
+	//   - NOT_FOUND (PlanBranchOrCommitNotFound): the branch or restore_commit does not exist.
 	//   - FAILED_PRECONDITION (PlanArchived): the plan is archived.
 	//   - FAILED_PRECONDITION (PlanCommitConflict): expected_latest_commit is not the latest commit on the branch.
 	//   - PERMISSION_DENIED: the workspace's edition does not include plans.
 	CreatePlanCommit(ctx context.Context, in *CreatePlanCommitRequest, opts ...grpc.CallOption) (*CreatePlanCommitResponse, error)
+	// Adds, changes or removes a plan's objectives, activities, segments, asset groups, milestones, constraints and
+	// objective groups, and commits the result on one of its branches. Returns the new commit and any MAJOR or
+	// WARNING findings.
+	//
+	// The operations apply in order to the content at expected_latest_commit, which must be the branch's latest
+	// commit; the branch defaults to "main". The result is written as CreatePlanCommit writes content, with its
+	// permission, validation and working-state rules. To write a whole document or change start, end, timezone, base
+	// asset pool or asset-limit policy, use CreatePlanCommit.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT: plan_rid is not a plan RID, an operation is malformed, an update mask names `id`, an
+	//     objective's `creator` or `created_at`, or a path that is not a field of the element, or a permanent commit
+	//     has no message.
+	//   - NOT_FOUND (PlanNotFound): the plan does not exist, or the caller cannot edit plans in its workspace.
+	//   - FAILED_PRECONDITION (PlanArchived): the plan is archived.
+	//   - NOT_FOUND (PlanBranchOrCommitNotFound): the branch does not exist.
+	//   - FAILED_PRECONDITION (PlanCommitConflict): expected_latest_commit is not the latest commit on the branch.
+	//   - NOT_FOUND (PlanElementNotFound): an update or remove names an id not in its collection.
+	//   - ALREADY_EXISTS (PlanElementAlreadyExists): an add uses an id already in its collection, or an asset group uses
+	//     the base asset pool's id. Element errors' metadata names the operation, kind and id.
+	//   - INVALID_ARGUMENT: the patched content breaks a field rule or has an ERROR finding.
+	//   - PERMISSION_DENIED: the workspace's edition does not include plans.
+	PatchPlanContent(ctx context.Context, in *PatchPlanContentRequest, opts ...grpc.CallOption) (*PatchPlanContentResponse, error)
 	// Updates a plan's title, description, labels, properties, published flag, archived flag, or lifecycle status.
 	// Returns the updated metadata.
 	//
@@ -127,17 +153,19 @@ type PlanServiceClient interface {
 	//     date_range_overlaps window has no bound or a start after its end, or the page token is invalid.
 	SearchPlans(ctx context.Context, in *SearchPlansRequest, opts ...grpc.CallOption) (*SearchPlansResponse, error)
 	// Checks a plan's content for rule violations without writing. Reads a stored plan revision or inline content,
-	// and returns findings with ERROR or WARNING severity.
+	// and returns its findings.
 	//
-	// The call succeeds on invalid content: an ERROR finding is one CreatePlanCommit would reject, a WARNING one it
-	// would accept. An assigned asset is checked against the pool of each resource it names, or every pool of its
-	// activity's objectives when it names none, and only when that pool lists its assets explicitly; so is the base
-	// asset pool. Asset capacity and turnaround come from a constraint on the asset,
-	// then its properties (read only while inherit_asset_limits is unset or true), then the defaults. A capacity on a
-	// group, a resource, or the plan is pooled across its assets. A stored plan, or content sent with workspace_rid,
-	// has its scheduled assets read in that workspace, and a searching pool only as far as it holds them; when that
-	// read is cut short, is_truncated is set. Daily usage ceilings from asset properties are not checked; explicit
-	// usage_ceiling constraints are.
+	// The call succeeds on invalid content: an ERROR finding is one CreatePlanCommit would reject, any other
+	// severity one it would accept. An assigned asset is checked against the pool of each resource it names, or every
+	// pool of its activity's objectives when it names none, only where that pool lists its assets explicitly; so is
+	// the base asset pool. Asset capacity and turnaround come from a constraint on the asset, then its properties
+	// unless inherit_asset_limits is false, then the defaults. A capacity on a group, a resource, or the plan is
+	// pooled across its assets.
+	//
+	// A stored plan, or content with workspace_rid, has its scheduled assets read in that workspace, and a searching
+	// pool only as far as it holds them; a read cut short sets is_truncated. The read also checks an asset's
+	// max_hours_per_day property where no usage_ceiling constraint sets its daily duration
+	// (asset.daily-limit-exceeded); usage_ceiling constraints are checked either way.
 	//
 	// The caller needs to view the stored plan's workspace, or workspace_rid when set. Inline content without
 	// workspace_rid needs no permission.
@@ -221,6 +249,16 @@ func (c *planServiceClient) CreatePlanCommit(ctx context.Context, in *CreatePlan
 	return out, nil
 }
 
+func (c *planServiceClient) PatchPlanContent(ctx context.Context, in *PatchPlanContentRequest, opts ...grpc.CallOption) (*PatchPlanContentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PatchPlanContentResponse)
+	err := c.cc.Invoke(ctx, PlanService_PatchPlanContent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *planServiceClient) UpdatePlanMetadata(ctx context.Context, in *UpdatePlanMetadataRequest, opts ...grpc.CallOption) (*UpdatePlanMetadataResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UpdatePlanMetadataResponse)
@@ -268,13 +306,14 @@ func (c *planServiceClient) ListPlanAssetGroupSummaries(ctx context.Context, in 
 // PlanService manages plans, which are collections of objectives and activities for future execution.
 type PlanServiceServer interface {
 	// Creates a plan, which holds objectives, activities, segments, and asset groups for future execution, in a
-	// workspace with its first commit. Returns the plan and any WARNING findings on its content.
+	// workspace with its first commit. Returns the plan and any MAJOR or WARNING findings on its content.
 	//
 	// The server assigns the RID. plan.metadata.workspace_rid and plan.content are required, and the workspace cannot
 	// change later. The published flag defaults to true and the status to open when unset. The caller needs permission
 	// to edit plans in the workspace. Content with an ERROR finding is rejected, and the error names each finding;
-	// WARNING findings are returned and do not block the create. Set import_asset_limits to copy the scheduling limits
-	// of the assets the plan uses into the plan's constraints. To change content later, use CreatePlanCommit.
+	// MAJOR and WARNING findings are returned and do not block the create. Set import_asset_limits to copy the
+	// scheduling limits of the assets the plan uses into the plan's constraints. To change content later, use
+	// CreatePlanCommit.
 	//
 	// Errors:
 	//   - INVALID_ARGUMENT: plan, plan.metadata, plan.content, or plan.metadata.workspace_rid is missing or malformed,
@@ -311,26 +350,50 @@ type PlanServiceServer interface {
 	// Errors:
 	// - INVALID_ARGUMENT: a plan RID is malformed or is not a plan RID.
 	BatchGetPlanSummaries(context.Context, *BatchGetPlanSummariesRequest) (*BatchGetPlanSummariesResponse, error)
-	// Writes a plan's content by creating a commit on one of its branches. Returns the plan and any WARNING findings
-	// on the content.
+	// Writes a plan's content by creating a commit on one of its branches. Also restores an earlier commit. Returns the
+	// plan and any MAJOR or WARNING findings on the content.
 	//
-	// The branch defaults to "main". The caller needs permission to edit plans in the plan's workspace. Content with
-	// an ERROR finding is rejected, and the error names each finding. A working-state commit ignores the message and
-	// returns no findings. A commit to "main", permanent or working-state, advances the plan's edited time and
-	// refreshes the dates in its summary; a commit to another branch does neither. If the commit omits
-	// inherit_asset_limits and expected_latest_commit is set, the plan keeps the setting of that commit.
-	// import_asset_limits needs a permanent commit and expected_latest_commit.
+	// The branch defaults to "main". Send content, or restore_commit to copy an earlier commit's content. The caller
+	// needs permission to edit plans in the plan's workspace. Content with an ERROR finding is rejected, and the error
+	// names each finding. A working-state commit ignores the message and returns no findings. A commit to "main",
+	// permanent or working-state, advances the plan's edited time and refreshes the dates in its summary; a commit to
+	// another branch does neither. If the commit omits inherit_asset_limits and expected_latest_commit is set, the plan
+	// keeps the setting of that commit. import_asset_limits needs a permanent commit and expected_latest_commit. To
+	// change some elements by id without resending the whole document, use PatchPlanContent.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: plan_rid is malformed or is not a plan RID, content is missing or has an ERROR finding, a
-	//     permanent commit has no message, or import_asset_limits is set without a permanent commit and
-	//     expected_latest_commit or cannot be applied.
+	//   - INVALID_ARGUMENT: plan_rid is malformed or is not a plan RID, both or neither of content and restore_commit are
+	//     set, the content has an ERROR finding, a permanent commit has no message, or import_asset_limits is set without
+	//     a permanent commit and expected_latest_commit, is combined with restore_commit, or cannot be applied.
 	//   - NOT_FOUND (PlanNotFound): the plan does not exist, or the caller cannot edit plans in its workspace.
-	//   - NOT_FOUND (PlanBranchOrCommitNotFound): the branch does not exist.
+	//   - NOT_FOUND (PlanBranchOrCommitNotFound): the branch or restore_commit does not exist.
 	//   - FAILED_PRECONDITION (PlanArchived): the plan is archived.
 	//   - FAILED_PRECONDITION (PlanCommitConflict): expected_latest_commit is not the latest commit on the branch.
 	//   - PERMISSION_DENIED: the workspace's edition does not include plans.
 	CreatePlanCommit(context.Context, *CreatePlanCommitRequest) (*CreatePlanCommitResponse, error)
+	// Adds, changes or removes a plan's objectives, activities, segments, asset groups, milestones, constraints and
+	// objective groups, and commits the result on one of its branches. Returns the new commit and any MAJOR or
+	// WARNING findings.
+	//
+	// The operations apply in order to the content at expected_latest_commit, which must be the branch's latest
+	// commit; the branch defaults to "main". The result is written as CreatePlanCommit writes content, with its
+	// permission, validation and working-state rules. To write a whole document or change start, end, timezone, base
+	// asset pool or asset-limit policy, use CreatePlanCommit.
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT: plan_rid is not a plan RID, an operation is malformed, an update mask names `id`, an
+	//     objective's `creator` or `created_at`, or a path that is not a field of the element, or a permanent commit
+	//     has no message.
+	//   - NOT_FOUND (PlanNotFound): the plan does not exist, or the caller cannot edit plans in its workspace.
+	//   - FAILED_PRECONDITION (PlanArchived): the plan is archived.
+	//   - NOT_FOUND (PlanBranchOrCommitNotFound): the branch does not exist.
+	//   - FAILED_PRECONDITION (PlanCommitConflict): expected_latest_commit is not the latest commit on the branch.
+	//   - NOT_FOUND (PlanElementNotFound): an update or remove names an id not in its collection.
+	//   - ALREADY_EXISTS (PlanElementAlreadyExists): an add uses an id already in its collection, or an asset group uses
+	//     the base asset pool's id. Element errors' metadata names the operation, kind and id.
+	//   - INVALID_ARGUMENT: the patched content breaks a field rule or has an ERROR finding.
+	//   - PERMISSION_DENIED: the workspace's edition does not include plans.
+	PatchPlanContent(context.Context, *PatchPlanContentRequest) (*PatchPlanContentResponse, error)
 	// Updates a plan's title, description, labels, properties, published flag, archived flag, or lifecycle status.
 	// Returns the updated metadata.
 	//
@@ -356,17 +419,19 @@ type PlanServiceServer interface {
 	//     date_range_overlaps window has no bound or a start after its end, or the page token is invalid.
 	SearchPlans(context.Context, *SearchPlansRequest) (*SearchPlansResponse, error)
 	// Checks a plan's content for rule violations without writing. Reads a stored plan revision or inline content,
-	// and returns findings with ERROR or WARNING severity.
+	// and returns its findings.
 	//
-	// The call succeeds on invalid content: an ERROR finding is one CreatePlanCommit would reject, a WARNING one it
-	// would accept. An assigned asset is checked against the pool of each resource it names, or every pool of its
-	// activity's objectives when it names none, and only when that pool lists its assets explicitly; so is the base
-	// asset pool. Asset capacity and turnaround come from a constraint on the asset,
-	// then its properties (read only while inherit_asset_limits is unset or true), then the defaults. A capacity on a
-	// group, a resource, or the plan is pooled across its assets. A stored plan, or content sent with workspace_rid,
-	// has its scheduled assets read in that workspace, and a searching pool only as far as it holds them; when that
-	// read is cut short, is_truncated is set. Daily usage ceilings from asset properties are not checked; explicit
-	// usage_ceiling constraints are.
+	// The call succeeds on invalid content: an ERROR finding is one CreatePlanCommit would reject, any other
+	// severity one it would accept. An assigned asset is checked against the pool of each resource it names, or every
+	// pool of its activity's objectives when it names none, only where that pool lists its assets explicitly; so is
+	// the base asset pool. Asset capacity and turnaround come from a constraint on the asset, then its properties
+	// unless inherit_asset_limits is false, then the defaults. A capacity on a group, a resource, or the plan is
+	// pooled across its assets.
+	//
+	// A stored plan, or content with workspace_rid, has its scheduled assets read in that workspace, and a searching
+	// pool only as far as it holds them; a read cut short sets is_truncated. The read also checks an asset's
+	// max_hours_per_day property where no usage_ceiling constraint sets its daily duration
+	// (asset.daily-limit-exceeded); usage_ceiling constraints are checked either way.
 	//
 	// The caller needs to view the stored plan's workspace, or workspace_rid when set. Inline content without
 	// workspace_rid needs no permission.
@@ -414,6 +479,9 @@ func (UnimplementedPlanServiceServer) BatchGetPlanSummaries(context.Context, *Ba
 }
 func (UnimplementedPlanServiceServer) CreatePlanCommit(context.Context, *CreatePlanCommitRequest) (*CreatePlanCommitResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreatePlanCommit not implemented")
+}
+func (UnimplementedPlanServiceServer) PatchPlanContent(context.Context, *PatchPlanContentRequest) (*PatchPlanContentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PatchPlanContent not implemented")
 }
 func (UnimplementedPlanServiceServer) UpdatePlanMetadata(context.Context, *UpdatePlanMetadataRequest) (*UpdatePlanMetadataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdatePlanMetadata not implemented")
@@ -538,6 +606,24 @@ func _PlanService_CreatePlanCommit_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlanService_PatchPlanContent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PatchPlanContentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlanServiceServer).PatchPlanContent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlanService_PatchPlanContent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlanServiceServer).PatchPlanContent(ctx, req.(*PatchPlanContentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PlanService_UpdatePlanMetadata_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdatePlanMetadataRequest)
 	if err := dec(in); err != nil {
@@ -636,6 +722,10 @@ var PlanService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreatePlanCommit",
 			Handler:    _PlanService_CreatePlanCommit_Handler,
+		},
+		{
+			MethodName: "PatchPlanContent",
+			Handler:    _PlanService_PatchPlanContent_Handler,
 		},
 		{
 			MethodName: "UpdatePlanMetadata",

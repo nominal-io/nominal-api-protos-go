@@ -198,6 +198,13 @@ const (
 	AssetSortField_NAME                         AssetSortField = 1
 	AssetSortField_CREATED_AT                   AssetSortField = 2
 	AssetSortField_MOST_RECENT_RUN_START        AssetSortField = 3
+	// Orders the assets the query matches, best first whatever is_descending says, by how well the asset title matches
+	// the query's search_text and exact_substring text: the same title ignoring case and punctuation first, then a title
+	// whose words start with the text's words in order, then a title with every word of the text as a whole word, then a
+	// title holding every word, then title and description together holding every word, each ordered by trigram
+	// similarity. It does not change which assets match. Ties order by CREATED_AT descending.
+	// Without text in the query, orders like CREATED_AT.
+	AssetSortField_RELEVANCE AssetSortField = 4
 )
 
 // Enum value maps for AssetSortField.
@@ -207,12 +214,14 @@ var (
 		1: "NAME",
 		2: "CREATED_AT",
 		3: "MOST_RECENT_RUN_START",
+		4: "RELEVANCE",
 	}
 	AssetSortField_value = map[string]int32{
 		"ASSET_SORT_FIELD_UNSPECIFIED": 0,
 		"NAME":                         1,
 		"CREATED_AT":                   2,
 		"MOST_RECENT_RUN_START":        3,
+		"RELEVANCE":                    4,
 	}
 )
 
@@ -303,8 +312,8 @@ const (
 	// Return the existing asset unchanged.
 	IfAssetExists_RETURN_EXISTING IfAssetExists = 1
 	// Replace the existing asset's title, description, properties, labels, links, and types with the request's values,
-	// and its data scopes unless the request sets dataset_rid or data. Attachments, the asset's data, the workspace, and
-	// the primary key are unchanged.
+	// and its data scopes unless the request sets dataset_rid or data, and write the request's relation_instances
+	// entries. Attachments, the asset's data, the workspace, and the primary key are unchanged.
 	IfAssetExists_UPDATE_EXISTING IfAssetExists = 2
 )
 
@@ -833,9 +842,13 @@ type Type struct {
 	// to an asset; later data or definition changes are not rechecked.
 	DataRequirements *DataRequirements `protobuf:"bytes,10,opt,name=data_requirements,json=dataRequirements,proto3" json:"data_requirements,omitempty"`
 	// Links this type declares, oldest first.
+	//
+	// Deprecated: Marked as deprecated in nominal/protos/asset/v2/asset.proto.
 	OutgoingLinks []*LinkDefinition `protobuf:"bytes,11,rep,name=outgoing_links,json=outgoingLinks,proto3" json:"outgoing_links,omitempty"`
 	// Links other types declare that target this type, including this type's links to itself, oldest first.
 	// Read-only: a link is changed through its source type.
+	//
+	// Deprecated: Marked as deprecated in nominal/protos/asset/v2/asset.proto.
 	IncomingLinks []*LinkDefinition `protobuf:"bytes,12,rep,name=incoming_links,json=incomingLinks,proto3" json:"incoming_links,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -934,6 +947,7 @@ func (x *Type) GetDataRequirements() *DataRequirements {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in nominal/protos/asset/v2/asset.proto.
 func (x *Type) GetOutgoingLinks() []*LinkDefinition {
 	if x != nil {
 		return x.OutgoingLinks
@@ -941,6 +955,7 @@ func (x *Type) GetOutgoingLinks() []*LinkDefinition {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in nominal/protos/asset/v2/asset.proto.
 func (x *Type) GetIncomingLinks() []*LinkDefinition {
 	if x != nil {
 		return x.IncomingLinks
@@ -3506,9 +3521,13 @@ type CreateAssetRequest struct {
 	// The pipeline or raw dataset the asset reads. Mutually exclusive with dataset_rid and nonempty data_scopes; omit
 	// all three for scope-based creation. The caller must be able to view it, and it must be unarchived, in the asset's
 	// workspace, and not already read by another asset.
-	Data          *AssetData `protobuf:"bytes,13,opt,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Data *AssetData `protobuf:"bytes,13,opt,name=data,proto3" json:"data,omitempty"`
+	// Relation instances to write as part of the create. Each entry fully replaces the instances at its relation end at
+	// the asset's primary key. The create checks the cardinality requirements of the asset types' relations, so the
+	// entries must satisfy them.
+	RelationInstances []*ReplaceRelationInstances `protobuf:"bytes,14,rep,name=relation_instances,json=relationInstances,proto3" json:"relation_instances,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *CreateAssetRequest) Reset() {
@@ -3623,6 +3642,13 @@ func (x *CreateAssetRequest) GetTypes() []string {
 func (x *CreateAssetRequest) GetData() *AssetData {
 	if x != nil {
 		return x.Data
+	}
+	return nil
+}
+
+func (x *CreateAssetRequest) GetRelationInstances() []*ReplaceRelationInstances {
+	if x != nil {
+		return x.RelationInstances
 	}
 	return nil
 }
@@ -3804,16 +3830,22 @@ type UpdateAssetRequest struct {
 	DataScopes      *CreateAssetDataScopeList         `protobuf:"bytes,7,opt,name=data_scopes,json=dataScopes,proto3" json:"data_scopes,omitempty"`
 	IsStaged        *bool                             `protobuf:"varint,9,opt,name=is_staged,json=isStaged,proto3,oneof" json:"is_staged,omitempty"`
 	TypedProperties *types.TypedPropertyUpdateWrapper `protobuf:"bytes,10,opt,name=typed_properties,json=typedProperties,proto3" json:"typed_properties,omitempty"`
-	// Absent leaves memberships unchanged. Present, including empty, replaces them.
+	// Absent leaves memberships unchanged. Present, including empty, replaces them. A type can only be removed once no
+	// relation instances remain at the asset's primary key in it; relation_instances can empty those ends in the same
+	// update.
 	Types *TypeRidList `protobuf:"bytes,11,opt,name=types,proto3,oneof" json:"types,omitempty"`
 	// Absent leaves the asset's data unchanged. Present relinks the asset to this pipeline or raw dataset, on the same
 	// conditions as CreateAssetRequest.data, and checks every type the asset will have against it. Mutually exclusive
 	// with nonempty data_scopes. An asset with data scopes is relinked only when data_scopes is present and empty, which
 	// clears them; the caller must be able to read each scope's data source. The pipeline or dataset the asset read
 	// before, including one built from its scopes, is left unchanged.
-	Data          *AssetData `protobuf:"bytes,12,opt,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Data *AssetData `protobuf:"bytes,12,opt,name=data,proto3" json:"data,omitempty"`
+	// Relation instances to write, as in CreateAssetRequest.relation_instances: each entry fully replaces the
+	// instances at its relation end at the asset's primary key. Relation instances are edited here rather than as a
+	// sub-resource so that they change atomically with the asset's types.
+	RelationInstances []*ReplaceRelationInstances `protobuf:"bytes,13,rep,name=relation_instances,json=relationInstances,proto3" json:"relation_instances,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UpdateAssetRequest) Reset() {
@@ -3920,6 +3952,13 @@ func (x *UpdateAssetRequest) GetTypes() *TypeRidList {
 func (x *UpdateAssetRequest) GetData() *AssetData {
 	if x != nil {
 		return x.Data
+	}
+	return nil
+}
+
+func (x *UpdateAssetRequest) GetRelationInstances() []*ReplaceRelationInstances {
+	if x != nil {
+		return x.RelationInstances
 	}
 	return nil
 }
@@ -4605,8 +4644,8 @@ func (x *GetAssetsByDataSourceResponse) GetAssets() []*Asset {
 type ArchiveRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	AssetRid string                 `protobuf:"bytes,1,opt,name=asset_rid,json=assetRid,proto3" json:"asset_rid,omitempty"`
-	// If true, all workbooks that are linked to the asset and associated runs will be archived as well.
-	// Defaults to false.
+	// If true, the workbooks linked to the asset and its runs are archived as well, except drafts, workbooks the caller
+	// cannot edit, and workbooks outside the workspaces the caller can view. Defaults to false.
 	IncludeLinkedWorkbooks *bool `protobuf:"varint,2,opt,name=include_linked_workbooks,json=includeLinkedWorkbooks,proto3,oneof" json:"include_linked_workbooks,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -4695,8 +4734,8 @@ func (*ArchiveResponse) Descriptor() ([]byte, []int) {
 type UnarchiveRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	AssetRid string                 `protobuf:"bytes,1,opt,name=asset_rid,json=assetRid,proto3" json:"asset_rid,omitempty"`
-	// If true, all auto-archived workbooks that are linked to the asset and associated runs will be unarchived as well.
-	// Defaults to false.
+	// If true, the auto-archived workbooks linked to the asset and its runs are unarchived as well, except drafts,
+	// workbooks the caller cannot edit, and workbooks outside the workspaces the caller can view. Defaults to false.
 	IncludeLinkedWorkbooks *bool `protobuf:"varint,2,opt,name=include_linked_workbooks,json=includeLinkedWorkbooks,proto3,oneof" json:"include_linked_workbooks,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -5002,8 +5041,9 @@ type BatchEditAssetMetadataResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// RIDs for assets that were modified by the batch edit.
 	ModifiedAssetRids []string `protobuf:"bytes,1,rep,name=modified_asset_rids,json=modifiedAssetRids,proto3" json:"modified_asset_rids,omitempty"`
-	// RIDs for assets that matched the source filter but already had the target property key and were skipped
-	// (SkipOnConflict behavior). Empty for operations without conflict semantics or when using OverwriteOnConflict.
+	// RIDs for assets the caller can edit that matched the source filter but were skipped because they already had the
+	// target property key or more than one source key (SkipOnConflict). Empty for operations without conflict semantics
+	// or with OverwriteOnConflict.
 	ConflictingAssetRids []string `protobuf:"bytes,2,rep,name=conflicting_asset_rids,json=conflictingAssetRids,proto3" json:"conflicting_asset_rids,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
@@ -6286,7 +6326,7 @@ var File_nominal_protos_asset_v2_asset_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\n" +
-	"#nominal/protos/asset/v2/asset.proto\x12\x10nominal.asset.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a\x1fnominal/protos/run/v1/run.proto\x1a!nominal/protos/types/common.proto\x1a nominal/protos/types/types.proto\"\xe3\n" +
+	"#nominal/protos/asset/v2/asset.proto\x12\x10nominal.asset.v2\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a&nominal/protos/asset/v2/relation.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\x1a\x1fnominal/protos/run/v1/run.proto\x1a!nominal/protos/types/common.proto\x1a nominal/protos/types/types.proto\"\xe3\n" +
 	"\n" +
 	"\x05Asset\x12:\n" +
 	"\x03rid\x18\x01 \x01(\tB(\x9a\xb2\x1a$\n" +
@@ -6342,7 +6382,7 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\vdataset_rid\x18\x02 \x01(\tB.\xbaH\ar\x05\x10\x01(\x80\x02\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.DatasetRidH\x00R\n" +
 	"datasetRidB\r\n" +
-	"\x04data\x12\x05\xbaH\x02\b\x01\"\xa0\x06\n" +
+	"\x04data\x12\x05\xbaH\x02\b\x01\"\xa8\x06\n" +
 	"\x04Type\x129\n" +
 	"\x03rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.rids.api.TypeRidR\x03rid\x12\x12\n" +
@@ -6358,9 +6398,9 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\vis_archived\x18\t \x01(\bR\n" +
 	"isArchived\x12O\n" +
 	"\x11data_requirements\x18\n" +
-	" \x01(\v2\".nominal.asset.v2.DataRequirementsR\x10dataRequirements\x12G\n" +
-	"\x0eoutgoing_links\x18\v \x03(\v2 .nominal.asset.v2.LinkDefinitionR\routgoingLinks\x12G\n" +
-	"\x0eincoming_links\x18\f \x03(\v2 .nominal.asset.v2.LinkDefinitionR\rincomingLinks\x1ad\n" +
+	" \x01(\v2\".nominal.asset.v2.DataRequirementsR\x10dataRequirements\x12K\n" +
+	"\x0eoutgoing_links\x18\v \x03(\v2 .nominal.asset.v2.LinkDefinitionB\x02\x18\x01R\routgoingLinks\x12K\n" +
+	"\x0eincoming_links\x18\f \x03(\v2 .nominal.asset.v2.LinkDefinitionB\x02\x18\x01R\rincomingLinks\x1ad\n" +
 	"\x14PropertyConfigsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x126\n" +
 	"\x05value\x18\x02 \x01(\v2 .nominal.asset.v2.PropertyConfigR\x05value:\x028\x01B\x0e\n" +
@@ -6592,7 +6632,7 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\blink_rid\x18\x01 \x01(\tB'\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.rids.api.LinkRidR\alinkRid\x12I\n" +
 	"\tdirection\x18\x02 \x01(\x0e2\x1f.nominal.asset.v2.LinkDirectionB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\tdirection\"\xda\b\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\tdirection\"\xbf\t\n" +
 	"\x12CreateAssetRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12%\n" +
 	"\vdescription\x18\x02 \x01(\tH\x00R\vdescription\x88\x01\x01\x12\x97\x01\n" +
@@ -6616,7 +6656,8 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\x05types\x18\f \x03(\tB/\xbaH\x05\x92\x01\x02\x10\n" +
 	"\x9a\xb2\x1a#\n" +
 	"!io.nominal.scout.rids.api.TypeRidR\x05types\x12/\n" +
-	"\x04data\x18\r \x01(\v2\x1b.nominal.asset.v2.AssetDataR\x04data\x1a=\n" +
+	"\x04data\x18\r \x01(\v2\x1b.nominal.asset.v2.AssetDataR\x04data\x12c\n" +
+	"\x12relation_instances\x18\x0e \x03(\v2*.nominal.asset.v2.ReplaceRelationInstancesB\b\xbaH\x05\x92\x01\x02\x10dR\x11relationInstances\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1ae\n" +
@@ -6636,7 +6677,7 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\tif_exists\x18\x03 \x01(\x0e2\x1f.nominal.asset.v2.IfAssetExistsR\bifExists\"r\n" +
 	"'CreateOrUpdateAssetByPrimaryKeyResponse\x12-\n" +
 	"\x05asset\x18\x01 \x01(\v2\x17.nominal.asset.v2.AssetR\x05asset\x12\x18\n" +
-	"\acreated\x18\x02 \x01(\bR\acreated\"\xb6\x05\n" +
+	"\acreated\x18\x02 \x01(\bR\acreated\"\x9b\x06\n" +
 	"\x12UpdateAssetRequest\x12E\n" +
 	"\tasset_rid\x18\x01 \x01(\tB(\x9a\xb2\x1a$\n" +
 	"\"io.nominal.scout.rids.api.AssetRidR\bassetRid\x12\x19\n" +
@@ -6653,7 +6694,8 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\x10typed_properties\x18\n" +
 	" \x01(\v2).nominal.types.TypedPropertyUpdateWrapperR\x0ftypedProperties\x128\n" +
 	"\x05types\x18\v \x01(\v2\x1d.nominal.asset.v2.TypeRidListH\x03R\x05types\x88\x01\x01\x12/\n" +
-	"\x04data\x18\f \x01(\v2\x1b.nominal.asset.v2.AssetDataR\x04dataB\b\n" +
+	"\x04data\x18\f \x01(\v2\x1b.nominal.asset.v2.AssetDataR\x04data\x12c\n" +
+	"\x12relation_instances\x18\r \x03(\v2*.nominal.asset.v2.ReplaceRelationInstancesB\b\xbaH\x05\x92\x01\x02\x10dR\x11relationInstancesB\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\f\n" +
 	"\n" +
@@ -6883,13 +6925,14 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\vSetOperator\x12\x1c\n" +
 	"\x18SET_OPERATOR_UNSPECIFIED\x10\x00\x12\a\n" +
 	"\x03AND\x10\x01\x12\x06\n" +
-	"\x02OR\x10\x02*g\n" +
+	"\x02OR\x10\x02*v\n" +
 	"\x0eAssetSortField\x12 \n" +
 	"\x1cASSET_SORT_FIELD_UNSPECIFIED\x10\x00\x12\b\n" +
 	"\x04NAME\x10\x01\x12\x0e\n" +
 	"\n" +
 	"CREATED_AT\x10\x02\x12\x19\n" +
-	"\x15MOST_RECENT_RUN_START\x10\x03*g\n" +
+	"\x15MOST_RECENT_RUN_START\x10\x03\x12\r\n" +
+	"\tRELEVANCE\x10\x04*g\n" +
 	"\rLinkDirection\x12\x1e\n" +
 	"\x1aLINK_DIRECTION_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16LINK_DIRECTION_FORWARD\x10\x01\x12\x1a\n" +
@@ -6905,7 +6948,7 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\x1dASSET_ERROR_PERMISSION_DENIED\x10\x01\x1a.\xb2\xb2\x1a*\n" +
 	"\x11PERMISSION_DENIED\x12\x15AssetPermissionDenied\x12=\n" +
 	"\x1aASSET_ERROR_LINK_NOT_FOUND\x10\x02\x1a\x1d\xb2\xb2\x1a\x19\n" +
-	"\tNOT_FOUND\x12\fLinkNotFound2\x82\x1c\n" +
+	"\tNOT_FOUND\x12\fLinkNotFound2\xf1\x1b\n" +
 	"\fAssetService\x12\x97\x01\n" +
 	"\vCreateAsset\x12$.nominal.asset.v2.CreateAssetRequest\x1a%.nominal.asset.v2.CreateAssetResponse\";\xba\xb2\x1a\x1c\n" +
 	"\x1a\n" +
@@ -6939,10 +6982,8 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\n" +
 	"asset:edit\x12\v\n" +
 	"\tasset_rid\x82\xd3\xe4\x93\x02+:\x01*\"&/asset/v2/assets/{asset_rid}/unarchive\x12\x85\x01\n" +
-	"\fSearchAssets\x12%.nominal.asset.v2.SearchAssetsRequest\x1a&.nominal.asset.v2.SearchAssetsResponse\"&\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/asset/v2/assets/search\x12\xc4\x01\n" +
-	"\x16BatchEditAssetMetadata\x12/.nominal.asset.v2.BatchEditAssetMetadataRequest\x1a0.nominal.asset.v2.BatchEditAssetMetadataResponse\"G\xba\xb2\x1a\x14\n" +
-	"\x12\n" +
-	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02):\x01*\"$/asset/v2/assets/metadata/batch-edit\x12\x81\x01\n" +
+	"\fSearchAssets\x12%.nominal.asset.v2.SearchAssetsRequest\x1a&.nominal.asset.v2.SearchAssetsResponse\"&\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/asset/v2/assets/search\x12\xb0\x01\n" +
+	"\x16BatchEditAssetMetadata\x12/.nominal.asset.v2.BatchEditAssetMetadataRequest\x1a0.nominal.asset.v2.BatchEditAssetMetadataResponse\"3\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02):\x01*\"$/asset/v2/assets/metadata/batch-edit\x12\x81\x01\n" +
 	"\vSearchTypes\x12$.nominal.asset.v2.SearchTypesRequest\x1a%.nominal.asset.v2.SearchTypesResponse\"%\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/asset/v2/types/search\x12\xcf\x01\n" +
 	"\x16UpdateAssetAttachments\x12/.nominal.asset.v2.UpdateAssetAttachmentsRequest\x1a0.nominal.asset.v2.UpdateAssetAttachmentsResponse\"R\xba\xb2\x1a\x1b\n" +
 	"\x19\n" +
@@ -6972,8 +7013,8 @@ const file_nominal_protos_asset_v2_asset_proto_rawDesc = "" +
 	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02$\"\"/asset/v2/types/{type_rid}/archive\x12\xa6\x01\n" +
 	"\rUnarchiveType\x12&.nominal.asset.v2.UnarchiveTypeRequest\x1a'.nominal.asset.v2.UnarchiveTypeResponse\"D\xba\xb2\x1a\x14\n" +
 	"\x12\n" +
-	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02&\"$/asset/v2/types/{type_rid}/unarchive\x12\x90\x01\n" +
-	"\rTraverseLinks\x12&.nominal.asset.v2.TraverseLinksRequest\x1a'.nominal.asset.v2.TraverseLinksResponse\".\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/asset/v2/assets/traverse-linksB\xd1\x01\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02&\"$/asset/v2/types/{type_rid}/unarchive\x12\x93\x01\n" +
+	"\rTraverseLinks\x12&.nominal.asset.v2.TraverseLinksRequest\x1a'.nominal.asset.v2.TraverseLinksResponse\"1\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02$:\x01*\"\x1f/asset/v2/assets/traverse-links\x88\x02\x01B\xd1\x01\n" +
 	"\x14com.nominal.asset.v2B\n" +
 	"AssetProtoP\x01ZKgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/asset/v2;assetv2\xa2\x02\x03NAX\xaa\x02\x10Nominal.Asset.V2\xca\x02\x10Nominal\\Asset\\V2\xe2\x02\x1cNominal\\Asset\\V2\\GPBMetadata\xea\x02\x12Nominal::Asset::V2b\x06proto3"
 
@@ -7110,10 +7151,11 @@ var file_nominal_protos_asset_v2_asset_proto_goTypes = []any{
 	(*types.NumericPropertyPredicate)(nil),          // 115: nominal.types.NumericPropertyPredicate
 	(*types.NumericPropertyRangePredicate)(nil),     // 116: nominal.types.NumericPropertyRangePredicate
 	(types.ArchivedStatus)(0),                       // 117: nominal.types.ArchivedStatus
-	(*types.PropertyUpdateWrapper)(nil),             // 118: nominal.types.PropertyUpdateWrapper
-	(*types.LabelUpdateWrapper)(nil),                // 119: nominal.types.LabelUpdateWrapper
-	(*types.TypedPropertyUpdateWrapper)(nil),        // 120: nominal.types.TypedPropertyUpdateWrapper
-	(*types.TypedPropertyValue)(nil),                // 121: nominal.types.TypedPropertyValue
+	(*ReplaceRelationInstances)(nil),                // 118: nominal.asset.v2.ReplaceRelationInstances
+	(*types.PropertyUpdateWrapper)(nil),             // 119: nominal.types.PropertyUpdateWrapper
+	(*types.LabelUpdateWrapper)(nil),                // 120: nominal.types.LabelUpdateWrapper
+	(*types.TypedPropertyUpdateWrapper)(nil),        // 121: nominal.types.TypedPropertyUpdateWrapper
+	(*types.TypedPropertyValue)(nil),                // 122: nominal.types.TypedPropertyValue
 }
 var file_nominal_protos_asset_v2_asset_proto_depIdxs = []int32{
 	97,  // 0: nominal.asset.v2.Asset.properties:type_name -> nominal.asset.v2.Asset.PropertiesEntry
@@ -7179,107 +7221,109 @@ var file_nominal_protos_asset_v2_asset_proto_depIdxs = []int32{
 	19,  // 60: nominal.asset.v2.CreateAssetRequest.data_scopes:type_name -> nominal.asset.v2.CreateAssetDataScope
 	104, // 61: nominal.asset.v2.CreateAssetRequest.typed_properties:type_name -> nominal.asset.v2.CreateAssetRequest.TypedPropertiesEntry
 	10,  // 62: nominal.asset.v2.CreateAssetRequest.data:type_name -> nominal.asset.v2.AssetData
-	9,   // 63: nominal.asset.v2.CreateAssetResponse.asset:type_name -> nominal.asset.v2.Asset
-	48,  // 64: nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyRequest.asset:type_name -> nominal.asset.v2.CreateAssetRequest
-	5,   // 65: nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyRequest.if_exists:type_name -> nominal.asset.v2.IfAssetExists
-	9,   // 66: nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyResponse.asset:type_name -> nominal.asset.v2.Asset
-	118, // 67: nominal.asset.v2.UpdateAssetRequest.properties:type_name -> nominal.types.PropertyUpdateWrapper
-	119, // 68: nominal.asset.v2.UpdateAssetRequest.labels:type_name -> nominal.types.LabelUpdateWrapper
-	41,  // 69: nominal.asset.v2.UpdateAssetRequest.links:type_name -> nominal.asset.v2.LinkList
-	43,  // 70: nominal.asset.v2.UpdateAssetRequest.data_scopes:type_name -> nominal.asset.v2.CreateAssetDataScopeList
-	120, // 71: nominal.asset.v2.UpdateAssetRequest.typed_properties:type_name -> nominal.types.TypedPropertyUpdateWrapper
-	42,  // 72: nominal.asset.v2.UpdateAssetRequest.types:type_name -> nominal.asset.v2.TypeRidList
-	10,  // 73: nominal.asset.v2.UpdateAssetRequest.data:type_name -> nominal.asset.v2.AssetData
-	9,   // 74: nominal.asset.v2.UpdateAssetResponse.asset:type_name -> nominal.asset.v2.Asset
-	19,  // 75: nominal.asset.v2.AddDataScopesToAssetRequest.data_scopes:type_name -> nominal.asset.v2.CreateAssetDataScope
-	9,   // 76: nominal.asset.v2.AddDataScopesToAssetResponse.asset:type_name -> nominal.asset.v2.Asset
-	105, // 77: nominal.asset.v2.GetAssetsResponse.responses:type_name -> nominal.asset.v2.GetAssetsResponse.ResponsesEntry
-	106, // 78: nominal.asset.v2.GetAssetDataConformanceResponse.assets:type_name -> nominal.asset.v2.GetAssetDataConformanceResponse.AssetsEntry
-	107, // 79: nominal.asset.v2.AssetDataConformance.types:type_name -> nominal.asset.v2.AssetDataConformance.TypesEntry
-	62,  // 80: nominal.asset.v2.TypeDataConformance.met:type_name -> nominal.asset.v2.DataRequirementsMet
-	63,  // 81: nominal.asset.v2.TypeDataConformance.unmet:type_name -> nominal.asset.v2.DataRequirementsUnmet
-	64,  // 82: nominal.asset.v2.TypeDataConformance.unknown:type_name -> nominal.asset.v2.DataRequirementsUnknown
-	16,  // 83: nominal.asset.v2.DataRequirementsUnmet.missing_series:type_name -> nominal.asset.v2.SeriesRequirement
-	9,   // 84: nominal.asset.v2.GetAssetsByDataSourceResponse.assets:type_name -> nominal.asset.v2.Asset
-	26,  // 85: nominal.asset.v2.SearchAssetsRequest.sort:type_name -> nominal.asset.v2.AssetSortOptions
-	30,  // 86: nominal.asset.v2.SearchAssetsRequest.query:type_name -> nominal.asset.v2.SearchAssetsQuery
-	45,  // 87: nominal.asset.v2.SearchAssetsRequest.archived_statuses:type_name -> nominal.asset.v2.ArchivedStatusSet
-	9,   // 88: nominal.asset.v2.SearchAssetsResponse.results:type_name -> nominal.asset.v2.Asset
-	30,  // 89: nominal.asset.v2.BatchEditAssetMetadataRequest.asset_search_query:type_name -> nominal.asset.v2.SearchAssetsQuery
-	34,  // 90: nominal.asset.v2.BatchEditAssetMetadataRequest.operation:type_name -> nominal.asset.v2.MetadataChange
-	29,  // 91: nominal.asset.v2.SearchTypesRequest.sort:type_name -> nominal.asset.v2.TypeSortOptions
-	32,  // 92: nominal.asset.v2.SearchTypesRequest.query:type_name -> nominal.asset.v2.SearchTypesQuery
-	45,  // 93: nominal.asset.v2.SearchTypesRequest.archived_statuses:type_name -> nominal.asset.v2.ArchivedStatusSet
-	11,  // 94: nominal.asset.v2.SearchTypesResponse.results:type_name -> nominal.asset.v2.Type
-	108, // 95: nominal.asset.v2.UpdateAssetRefNamesRequest.data_scope_ref_name_updates:type_name -> nominal.asset.v2.UpdateAssetRefNamesRequest.DataScopeRefNameUpdatesEntry
-	109, // 96: nominal.asset.v2.CreateTypeRequest.property_configs:type_name -> nominal.asset.v2.CreateTypeRequest.PropertyConfigsEntry
-	14,  // 97: nominal.asset.v2.CreateTypeRequest.data_requirements:type_name -> nominal.asset.v2.DataRequirements
-	12,  // 98: nominal.asset.v2.CreateTypeRequest.links:type_name -> nominal.asset.v2.LinkDefinition
-	11,  // 99: nominal.asset.v2.CreateTypeResponse.type:type_name -> nominal.asset.v2.Type
-	44,  // 100: nominal.asset.v2.UpdateTypeRequest.property_configs:type_name -> nominal.asset.v2.PropertyConfigMap
-	14,  // 101: nominal.asset.v2.UpdateTypeRequest.data_requirements:type_name -> nominal.asset.v2.DataRequirements
-	46,  // 102: nominal.asset.v2.UpdateTypeRequest.links:type_name -> nominal.asset.v2.LinkDefinitionList
-	11,  // 103: nominal.asset.v2.UpdateTypeResponse.type:type_name -> nominal.asset.v2.Type
-	110, // 104: nominal.asset.v2.GetTypesResponse.responses:type_name -> nominal.asset.v2.GetTypesResponse.ResponsesEntry
-	47,  // 105: nominal.asset.v2.TraverseLinksRequest.link:type_name -> nominal.asset.v2.LinkRef
-	95,  // 106: nominal.asset.v2.TraverseLinksResponse.edges:type_name -> nominal.asset.v2.LinkEdge
-	96,  // 107: nominal.asset.v2.LinkEdge.linked_asset:type_name -> nominal.asset.v2.LinkedAsset
-	121, // 108: nominal.asset.v2.Asset.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
-	17,  // 109: nominal.asset.v2.Type.PropertyConfigsEntry.value:type_name -> nominal.asset.v2.PropertyConfig
-	17,  // 110: nominal.asset.v2.PropertyConfigMap.PropertyConfigsEntry.value:type_name -> nominal.asset.v2.PropertyConfig
-	121, // 111: nominal.asset.v2.CreateAssetRequest.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
-	9,   // 112: nominal.asset.v2.GetAssetsResponse.ResponsesEntry.value:type_name -> nominal.asset.v2.Asset
-	60,  // 113: nominal.asset.v2.GetAssetDataConformanceResponse.AssetsEntry.value:type_name -> nominal.asset.v2.AssetDataConformance
-	61,  // 114: nominal.asset.v2.AssetDataConformance.TypesEntry.value:type_name -> nominal.asset.v2.TypeDataConformance
-	17,  // 115: nominal.asset.v2.CreateTypeRequest.PropertyConfigsEntry.value:type_name -> nominal.asset.v2.PropertyConfig
-	11,  // 116: nominal.asset.v2.GetTypesResponse.ResponsesEntry.value:type_name -> nominal.asset.v2.Type
-	48,  // 117: nominal.asset.v2.AssetService.CreateAsset:input_type -> nominal.asset.v2.CreateAssetRequest
-	50,  // 118: nominal.asset.v2.AssetService.CreateOrUpdateAssetByPrimaryKey:input_type -> nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyRequest
-	52,  // 119: nominal.asset.v2.AssetService.UpdateAsset:input_type -> nominal.asset.v2.UpdateAssetRequest
-	54,  // 120: nominal.asset.v2.AssetService.AddDataScopesToAsset:input_type -> nominal.asset.v2.AddDataScopesToAssetRequest
-	56,  // 121: nominal.asset.v2.AssetService.GetAssets:input_type -> nominal.asset.v2.GetAssetsRequest
-	58,  // 122: nominal.asset.v2.AssetService.GetAssetDataConformance:input_type -> nominal.asset.v2.GetAssetDataConformanceRequest
-	65,  // 123: nominal.asset.v2.AssetService.GetAssetsByDataSource:input_type -> nominal.asset.v2.GetAssetsByDataSourceRequest
-	67,  // 124: nominal.asset.v2.AssetService.Archive:input_type -> nominal.asset.v2.ArchiveRequest
-	69,  // 125: nominal.asset.v2.AssetService.Unarchive:input_type -> nominal.asset.v2.UnarchiveRequest
-	71,  // 126: nominal.asset.v2.AssetService.SearchAssets:input_type -> nominal.asset.v2.SearchAssetsRequest
-	73,  // 127: nominal.asset.v2.AssetService.BatchEditAssetMetadata:input_type -> nominal.asset.v2.BatchEditAssetMetadataRequest
-	75,  // 128: nominal.asset.v2.AssetService.SearchTypes:input_type -> nominal.asset.v2.SearchTypesRequest
-	77,  // 129: nominal.asset.v2.AssetService.UpdateAssetAttachments:input_type -> nominal.asset.v2.UpdateAssetAttachmentsRequest
-	79,  // 130: nominal.asset.v2.AssetService.UpdateAssetRefNames:input_type -> nominal.asset.v2.UpdateAssetRefNamesRequest
-	81,  // 131: nominal.asset.v2.AssetService.CreateType:input_type -> nominal.asset.v2.CreateTypeRequest
-	83,  // 132: nominal.asset.v2.AssetService.UpdateType:input_type -> nominal.asset.v2.UpdateTypeRequest
-	85,  // 133: nominal.asset.v2.AssetService.GetTypes:input_type -> nominal.asset.v2.GetTypesRequest
-	87,  // 134: nominal.asset.v2.AssetService.DeleteType:input_type -> nominal.asset.v2.DeleteTypeRequest
-	89,  // 135: nominal.asset.v2.AssetService.ArchiveType:input_type -> nominal.asset.v2.ArchiveTypeRequest
-	91,  // 136: nominal.asset.v2.AssetService.UnarchiveType:input_type -> nominal.asset.v2.UnarchiveTypeRequest
-	93,  // 137: nominal.asset.v2.AssetService.TraverseLinks:input_type -> nominal.asset.v2.TraverseLinksRequest
-	49,  // 138: nominal.asset.v2.AssetService.CreateAsset:output_type -> nominal.asset.v2.CreateAssetResponse
-	51,  // 139: nominal.asset.v2.AssetService.CreateOrUpdateAssetByPrimaryKey:output_type -> nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyResponse
-	53,  // 140: nominal.asset.v2.AssetService.UpdateAsset:output_type -> nominal.asset.v2.UpdateAssetResponse
-	55,  // 141: nominal.asset.v2.AssetService.AddDataScopesToAsset:output_type -> nominal.asset.v2.AddDataScopesToAssetResponse
-	57,  // 142: nominal.asset.v2.AssetService.GetAssets:output_type -> nominal.asset.v2.GetAssetsResponse
-	59,  // 143: nominal.asset.v2.AssetService.GetAssetDataConformance:output_type -> nominal.asset.v2.GetAssetDataConformanceResponse
-	66,  // 144: nominal.asset.v2.AssetService.GetAssetsByDataSource:output_type -> nominal.asset.v2.GetAssetsByDataSourceResponse
-	68,  // 145: nominal.asset.v2.AssetService.Archive:output_type -> nominal.asset.v2.ArchiveResponse
-	70,  // 146: nominal.asset.v2.AssetService.Unarchive:output_type -> nominal.asset.v2.UnarchiveResponse
-	72,  // 147: nominal.asset.v2.AssetService.SearchAssets:output_type -> nominal.asset.v2.SearchAssetsResponse
-	74,  // 148: nominal.asset.v2.AssetService.BatchEditAssetMetadata:output_type -> nominal.asset.v2.BatchEditAssetMetadataResponse
-	76,  // 149: nominal.asset.v2.AssetService.SearchTypes:output_type -> nominal.asset.v2.SearchTypesResponse
-	78,  // 150: nominal.asset.v2.AssetService.UpdateAssetAttachments:output_type -> nominal.asset.v2.UpdateAssetAttachmentsResponse
-	80,  // 151: nominal.asset.v2.AssetService.UpdateAssetRefNames:output_type -> nominal.asset.v2.UpdateAssetRefNamesResponse
-	82,  // 152: nominal.asset.v2.AssetService.CreateType:output_type -> nominal.asset.v2.CreateTypeResponse
-	84,  // 153: nominal.asset.v2.AssetService.UpdateType:output_type -> nominal.asset.v2.UpdateTypeResponse
-	86,  // 154: nominal.asset.v2.AssetService.GetTypes:output_type -> nominal.asset.v2.GetTypesResponse
-	88,  // 155: nominal.asset.v2.AssetService.DeleteType:output_type -> nominal.asset.v2.DeleteTypeResponse
-	90,  // 156: nominal.asset.v2.AssetService.ArchiveType:output_type -> nominal.asset.v2.ArchiveTypeResponse
-	92,  // 157: nominal.asset.v2.AssetService.UnarchiveType:output_type -> nominal.asset.v2.UnarchiveTypeResponse
-	94,  // 158: nominal.asset.v2.AssetService.TraverseLinks:output_type -> nominal.asset.v2.TraverseLinksResponse
-	138, // [138:159] is the sub-list for method output_type
-	117, // [117:138] is the sub-list for method input_type
-	117, // [117:117] is the sub-list for extension type_name
-	117, // [117:117] is the sub-list for extension extendee
-	0,   // [0:117] is the sub-list for field type_name
+	118, // 63: nominal.asset.v2.CreateAssetRequest.relation_instances:type_name -> nominal.asset.v2.ReplaceRelationInstances
+	9,   // 64: nominal.asset.v2.CreateAssetResponse.asset:type_name -> nominal.asset.v2.Asset
+	48,  // 65: nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyRequest.asset:type_name -> nominal.asset.v2.CreateAssetRequest
+	5,   // 66: nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyRequest.if_exists:type_name -> nominal.asset.v2.IfAssetExists
+	9,   // 67: nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyResponse.asset:type_name -> nominal.asset.v2.Asset
+	119, // 68: nominal.asset.v2.UpdateAssetRequest.properties:type_name -> nominal.types.PropertyUpdateWrapper
+	120, // 69: nominal.asset.v2.UpdateAssetRequest.labels:type_name -> nominal.types.LabelUpdateWrapper
+	41,  // 70: nominal.asset.v2.UpdateAssetRequest.links:type_name -> nominal.asset.v2.LinkList
+	43,  // 71: nominal.asset.v2.UpdateAssetRequest.data_scopes:type_name -> nominal.asset.v2.CreateAssetDataScopeList
+	121, // 72: nominal.asset.v2.UpdateAssetRequest.typed_properties:type_name -> nominal.types.TypedPropertyUpdateWrapper
+	42,  // 73: nominal.asset.v2.UpdateAssetRequest.types:type_name -> nominal.asset.v2.TypeRidList
+	10,  // 74: nominal.asset.v2.UpdateAssetRequest.data:type_name -> nominal.asset.v2.AssetData
+	118, // 75: nominal.asset.v2.UpdateAssetRequest.relation_instances:type_name -> nominal.asset.v2.ReplaceRelationInstances
+	9,   // 76: nominal.asset.v2.UpdateAssetResponse.asset:type_name -> nominal.asset.v2.Asset
+	19,  // 77: nominal.asset.v2.AddDataScopesToAssetRequest.data_scopes:type_name -> nominal.asset.v2.CreateAssetDataScope
+	9,   // 78: nominal.asset.v2.AddDataScopesToAssetResponse.asset:type_name -> nominal.asset.v2.Asset
+	105, // 79: nominal.asset.v2.GetAssetsResponse.responses:type_name -> nominal.asset.v2.GetAssetsResponse.ResponsesEntry
+	106, // 80: nominal.asset.v2.GetAssetDataConformanceResponse.assets:type_name -> nominal.asset.v2.GetAssetDataConformanceResponse.AssetsEntry
+	107, // 81: nominal.asset.v2.AssetDataConformance.types:type_name -> nominal.asset.v2.AssetDataConformance.TypesEntry
+	62,  // 82: nominal.asset.v2.TypeDataConformance.met:type_name -> nominal.asset.v2.DataRequirementsMet
+	63,  // 83: nominal.asset.v2.TypeDataConformance.unmet:type_name -> nominal.asset.v2.DataRequirementsUnmet
+	64,  // 84: nominal.asset.v2.TypeDataConformance.unknown:type_name -> nominal.asset.v2.DataRequirementsUnknown
+	16,  // 85: nominal.asset.v2.DataRequirementsUnmet.missing_series:type_name -> nominal.asset.v2.SeriesRequirement
+	9,   // 86: nominal.asset.v2.GetAssetsByDataSourceResponse.assets:type_name -> nominal.asset.v2.Asset
+	26,  // 87: nominal.asset.v2.SearchAssetsRequest.sort:type_name -> nominal.asset.v2.AssetSortOptions
+	30,  // 88: nominal.asset.v2.SearchAssetsRequest.query:type_name -> nominal.asset.v2.SearchAssetsQuery
+	45,  // 89: nominal.asset.v2.SearchAssetsRequest.archived_statuses:type_name -> nominal.asset.v2.ArchivedStatusSet
+	9,   // 90: nominal.asset.v2.SearchAssetsResponse.results:type_name -> nominal.asset.v2.Asset
+	30,  // 91: nominal.asset.v2.BatchEditAssetMetadataRequest.asset_search_query:type_name -> nominal.asset.v2.SearchAssetsQuery
+	34,  // 92: nominal.asset.v2.BatchEditAssetMetadataRequest.operation:type_name -> nominal.asset.v2.MetadataChange
+	29,  // 93: nominal.asset.v2.SearchTypesRequest.sort:type_name -> nominal.asset.v2.TypeSortOptions
+	32,  // 94: nominal.asset.v2.SearchTypesRequest.query:type_name -> nominal.asset.v2.SearchTypesQuery
+	45,  // 95: nominal.asset.v2.SearchTypesRequest.archived_statuses:type_name -> nominal.asset.v2.ArchivedStatusSet
+	11,  // 96: nominal.asset.v2.SearchTypesResponse.results:type_name -> nominal.asset.v2.Type
+	108, // 97: nominal.asset.v2.UpdateAssetRefNamesRequest.data_scope_ref_name_updates:type_name -> nominal.asset.v2.UpdateAssetRefNamesRequest.DataScopeRefNameUpdatesEntry
+	109, // 98: nominal.asset.v2.CreateTypeRequest.property_configs:type_name -> nominal.asset.v2.CreateTypeRequest.PropertyConfigsEntry
+	14,  // 99: nominal.asset.v2.CreateTypeRequest.data_requirements:type_name -> nominal.asset.v2.DataRequirements
+	12,  // 100: nominal.asset.v2.CreateTypeRequest.links:type_name -> nominal.asset.v2.LinkDefinition
+	11,  // 101: nominal.asset.v2.CreateTypeResponse.type:type_name -> nominal.asset.v2.Type
+	44,  // 102: nominal.asset.v2.UpdateTypeRequest.property_configs:type_name -> nominal.asset.v2.PropertyConfigMap
+	14,  // 103: nominal.asset.v2.UpdateTypeRequest.data_requirements:type_name -> nominal.asset.v2.DataRequirements
+	46,  // 104: nominal.asset.v2.UpdateTypeRequest.links:type_name -> nominal.asset.v2.LinkDefinitionList
+	11,  // 105: nominal.asset.v2.UpdateTypeResponse.type:type_name -> nominal.asset.v2.Type
+	110, // 106: nominal.asset.v2.GetTypesResponse.responses:type_name -> nominal.asset.v2.GetTypesResponse.ResponsesEntry
+	47,  // 107: nominal.asset.v2.TraverseLinksRequest.link:type_name -> nominal.asset.v2.LinkRef
+	95,  // 108: nominal.asset.v2.TraverseLinksResponse.edges:type_name -> nominal.asset.v2.LinkEdge
+	96,  // 109: nominal.asset.v2.LinkEdge.linked_asset:type_name -> nominal.asset.v2.LinkedAsset
+	122, // 110: nominal.asset.v2.Asset.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
+	17,  // 111: nominal.asset.v2.Type.PropertyConfigsEntry.value:type_name -> nominal.asset.v2.PropertyConfig
+	17,  // 112: nominal.asset.v2.PropertyConfigMap.PropertyConfigsEntry.value:type_name -> nominal.asset.v2.PropertyConfig
+	122, // 113: nominal.asset.v2.CreateAssetRequest.TypedPropertiesEntry.value:type_name -> nominal.types.TypedPropertyValue
+	9,   // 114: nominal.asset.v2.GetAssetsResponse.ResponsesEntry.value:type_name -> nominal.asset.v2.Asset
+	60,  // 115: nominal.asset.v2.GetAssetDataConformanceResponse.AssetsEntry.value:type_name -> nominal.asset.v2.AssetDataConformance
+	61,  // 116: nominal.asset.v2.AssetDataConformance.TypesEntry.value:type_name -> nominal.asset.v2.TypeDataConformance
+	17,  // 117: nominal.asset.v2.CreateTypeRequest.PropertyConfigsEntry.value:type_name -> nominal.asset.v2.PropertyConfig
+	11,  // 118: nominal.asset.v2.GetTypesResponse.ResponsesEntry.value:type_name -> nominal.asset.v2.Type
+	48,  // 119: nominal.asset.v2.AssetService.CreateAsset:input_type -> nominal.asset.v2.CreateAssetRequest
+	50,  // 120: nominal.asset.v2.AssetService.CreateOrUpdateAssetByPrimaryKey:input_type -> nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyRequest
+	52,  // 121: nominal.asset.v2.AssetService.UpdateAsset:input_type -> nominal.asset.v2.UpdateAssetRequest
+	54,  // 122: nominal.asset.v2.AssetService.AddDataScopesToAsset:input_type -> nominal.asset.v2.AddDataScopesToAssetRequest
+	56,  // 123: nominal.asset.v2.AssetService.GetAssets:input_type -> nominal.asset.v2.GetAssetsRequest
+	58,  // 124: nominal.asset.v2.AssetService.GetAssetDataConformance:input_type -> nominal.asset.v2.GetAssetDataConformanceRequest
+	65,  // 125: nominal.asset.v2.AssetService.GetAssetsByDataSource:input_type -> nominal.asset.v2.GetAssetsByDataSourceRequest
+	67,  // 126: nominal.asset.v2.AssetService.Archive:input_type -> nominal.asset.v2.ArchiveRequest
+	69,  // 127: nominal.asset.v2.AssetService.Unarchive:input_type -> nominal.asset.v2.UnarchiveRequest
+	71,  // 128: nominal.asset.v2.AssetService.SearchAssets:input_type -> nominal.asset.v2.SearchAssetsRequest
+	73,  // 129: nominal.asset.v2.AssetService.BatchEditAssetMetadata:input_type -> nominal.asset.v2.BatchEditAssetMetadataRequest
+	75,  // 130: nominal.asset.v2.AssetService.SearchTypes:input_type -> nominal.asset.v2.SearchTypesRequest
+	77,  // 131: nominal.asset.v2.AssetService.UpdateAssetAttachments:input_type -> nominal.asset.v2.UpdateAssetAttachmentsRequest
+	79,  // 132: nominal.asset.v2.AssetService.UpdateAssetRefNames:input_type -> nominal.asset.v2.UpdateAssetRefNamesRequest
+	81,  // 133: nominal.asset.v2.AssetService.CreateType:input_type -> nominal.asset.v2.CreateTypeRequest
+	83,  // 134: nominal.asset.v2.AssetService.UpdateType:input_type -> nominal.asset.v2.UpdateTypeRequest
+	85,  // 135: nominal.asset.v2.AssetService.GetTypes:input_type -> nominal.asset.v2.GetTypesRequest
+	87,  // 136: nominal.asset.v2.AssetService.DeleteType:input_type -> nominal.asset.v2.DeleteTypeRequest
+	89,  // 137: nominal.asset.v2.AssetService.ArchiveType:input_type -> nominal.asset.v2.ArchiveTypeRequest
+	91,  // 138: nominal.asset.v2.AssetService.UnarchiveType:input_type -> nominal.asset.v2.UnarchiveTypeRequest
+	93,  // 139: nominal.asset.v2.AssetService.TraverseLinks:input_type -> nominal.asset.v2.TraverseLinksRequest
+	49,  // 140: nominal.asset.v2.AssetService.CreateAsset:output_type -> nominal.asset.v2.CreateAssetResponse
+	51,  // 141: nominal.asset.v2.AssetService.CreateOrUpdateAssetByPrimaryKey:output_type -> nominal.asset.v2.CreateOrUpdateAssetByPrimaryKeyResponse
+	53,  // 142: nominal.asset.v2.AssetService.UpdateAsset:output_type -> nominal.asset.v2.UpdateAssetResponse
+	55,  // 143: nominal.asset.v2.AssetService.AddDataScopesToAsset:output_type -> nominal.asset.v2.AddDataScopesToAssetResponse
+	57,  // 144: nominal.asset.v2.AssetService.GetAssets:output_type -> nominal.asset.v2.GetAssetsResponse
+	59,  // 145: nominal.asset.v2.AssetService.GetAssetDataConformance:output_type -> nominal.asset.v2.GetAssetDataConformanceResponse
+	66,  // 146: nominal.asset.v2.AssetService.GetAssetsByDataSource:output_type -> nominal.asset.v2.GetAssetsByDataSourceResponse
+	68,  // 147: nominal.asset.v2.AssetService.Archive:output_type -> nominal.asset.v2.ArchiveResponse
+	70,  // 148: nominal.asset.v2.AssetService.Unarchive:output_type -> nominal.asset.v2.UnarchiveResponse
+	72,  // 149: nominal.asset.v2.AssetService.SearchAssets:output_type -> nominal.asset.v2.SearchAssetsResponse
+	74,  // 150: nominal.asset.v2.AssetService.BatchEditAssetMetadata:output_type -> nominal.asset.v2.BatchEditAssetMetadataResponse
+	76,  // 151: nominal.asset.v2.AssetService.SearchTypes:output_type -> nominal.asset.v2.SearchTypesResponse
+	78,  // 152: nominal.asset.v2.AssetService.UpdateAssetAttachments:output_type -> nominal.asset.v2.UpdateAssetAttachmentsResponse
+	80,  // 153: nominal.asset.v2.AssetService.UpdateAssetRefNames:output_type -> nominal.asset.v2.UpdateAssetRefNamesResponse
+	82,  // 154: nominal.asset.v2.AssetService.CreateType:output_type -> nominal.asset.v2.CreateTypeResponse
+	84,  // 155: nominal.asset.v2.AssetService.UpdateType:output_type -> nominal.asset.v2.UpdateTypeResponse
+	86,  // 156: nominal.asset.v2.AssetService.GetTypes:output_type -> nominal.asset.v2.GetTypesResponse
+	88,  // 157: nominal.asset.v2.AssetService.DeleteType:output_type -> nominal.asset.v2.DeleteTypeResponse
+	90,  // 158: nominal.asset.v2.AssetService.ArchiveType:output_type -> nominal.asset.v2.ArchiveTypeResponse
+	92,  // 159: nominal.asset.v2.AssetService.UnarchiveType:output_type -> nominal.asset.v2.UnarchiveTypeResponse
+	94,  // 160: nominal.asset.v2.AssetService.TraverseLinks:output_type -> nominal.asset.v2.TraverseLinksResponse
+	140, // [140:161] is the sub-list for method output_type
+	119, // [119:140] is the sub-list for method input_type
+	119, // [119:119] is the sub-list for extension type_name
+	119, // [119:119] is the sub-list for extension extendee
+	0,   // [0:119] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_asset_v2_asset_proto_init() }
@@ -7287,6 +7331,7 @@ func file_nominal_protos_asset_v2_asset_proto_init() {
 	if File_nominal_protos_asset_v2_asset_proto != nil {
 		return
 	}
+	file_nominal_protos_asset_v2_relation_proto_init()
 	file_nominal_protos_asset_v2_asset_proto_msgTypes[0].OneofWrappers = []any{}
 	file_nominal_protos_asset_v2_asset_proto_msgTypes[1].OneofWrappers = []any{
 		(*AssetData_PipelineRid)(nil),

@@ -19,20 +19,22 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DrivesService_CreateDrive_FullMethodName                = "/nominal.file_store.v1.DrivesService/CreateDrive"
-	DrivesService_CreateVirtualDrive_FullMethodName         = "/nominal.file_store.v1.DrivesService/CreateVirtualDrive"
-	DrivesService_GetDrive_FullMethodName                   = "/nominal.file_store.v1.DrivesService/GetDrive"
-	DrivesService_GetVirtualDriveDetails_FullMethodName     = "/nominal.file_store.v1.DrivesService/GetVirtualDriveDetails"
-	DrivesService_GetVirtualDriveStatus_FullMethodName      = "/nominal.file_store.v1.DrivesService/GetVirtualDriveStatus"
-	DrivesService_GetDriveById_FullMethodName               = "/nominal.file_store.v1.DrivesService/GetDriveById"
-	DrivesService_GetVirtualDriveDetailsById_FullMethodName = "/nominal.file_store.v1.DrivesService/GetVirtualDriveDetailsById"
-	DrivesService_GetVirtualDriveStatusById_FullMethodName  = "/nominal.file_store.v1.DrivesService/GetVirtualDriveStatusById"
-	DrivesService_ListDrives_FullMethodName                 = "/nominal.file_store.v1.DrivesService/ListDrives"
-	DrivesService_UpdateVirtualDrive_FullMethodName         = "/nominal.file_store.v1.DrivesService/UpdateVirtualDrive"
-	DrivesService_UpdateDriveDetails_FullMethodName         = "/nominal.file_store.v1.DrivesService/UpdateDriveDetails"
-	DrivesService_ArchiveDrive_FullMethodName               = "/nominal.file_store.v1.DrivesService/ArchiveDrive"
-	DrivesService_UnarchiveDrive_FullMethodName             = "/nominal.file_store.v1.DrivesService/UnarchiveDrive"
-	DrivesService_NotifyVirtualDriveFiles_FullMethodName    = "/nominal.file_store.v1.DrivesService/NotifyVirtualDriveFiles"
+	DrivesService_CreateDrive_FullMethodName                    = "/nominal.file_store.v1.DrivesService/CreateDrive"
+	DrivesService_CreateVirtualDrive_FullMethodName             = "/nominal.file_store.v1.DrivesService/CreateVirtualDrive"
+	DrivesService_GetDrive_FullMethodName                       = "/nominal.file_store.v1.DrivesService/GetDrive"
+	DrivesService_GetVirtualDriveDetails_FullMethodName         = "/nominal.file_store.v1.DrivesService/GetVirtualDriveDetails"
+	DrivesService_GetVirtualDriveStatus_FullMethodName          = "/nominal.file_store.v1.DrivesService/GetVirtualDriveStatus"
+	DrivesService_GetDriveById_FullMethodName                   = "/nominal.file_store.v1.DrivesService/GetDriveById"
+	DrivesService_GetVirtualDriveDetailsById_FullMethodName     = "/nominal.file_store.v1.DrivesService/GetVirtualDriveDetailsById"
+	DrivesService_GetVirtualDriveStatusById_FullMethodName      = "/nominal.file_store.v1.DrivesService/GetVirtualDriveStatusById"
+	DrivesService_ListDrives_FullMethodName                     = "/nominal.file_store.v1.DrivesService/ListDrives"
+	DrivesService_UpdateVirtualDrive_FullMethodName             = "/nominal.file_store.v1.DrivesService/UpdateVirtualDrive"
+	DrivesService_UpdateVirtualDriveAllowedPaths_FullMethodName = "/nominal.file_store.v1.DrivesService/UpdateVirtualDriveAllowedPaths"
+	DrivesService_UpdateDriveDetails_FullMethodName             = "/nominal.file_store.v1.DrivesService/UpdateDriveDetails"
+	DrivesService_ArchiveDrive_FullMethodName                   = "/nominal.file_store.v1.DrivesService/ArchiveDrive"
+	DrivesService_UnarchiveDrive_FullMethodName                 = "/nominal.file_store.v1.DrivesService/UnarchiveDrive"
+	DrivesService_NotifyVirtualDriveFiles_FullMethodName        = "/nominal.file_store.v1.DrivesService/NotifyVirtualDriveFiles"
+	DrivesService_GetGcpFederationIdentity_FullMethodName       = "/nominal.file_store.v1.DrivesService/GetGcpFederationIdentity"
 )
 
 // DrivesServiceClient is the client API for DrivesService service.
@@ -50,7 +52,11 @@ type DrivesServiceClient interface {
 	// and no drive is created.
 	//
 	// Errors: FileStoreCommonError (PERMISSION_DENIED), DriveAdminError (DRIVE_ID_ALREADY_EXISTS,
-	// INVALID_VIRTUAL_DRIVE_CONFIGURATION), VirtualDriveUpstreamError (from the probe).
+	// INVALID_VIRTUAL_DRIVE_CONFIGURATION, GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED), VirtualDriveUpstreamError (from the
+	// probe).
+	//
+	// Creating a virtual drive binds a caller-supplied secret to an outbound endpoint, so it requires
+	// workspace:attach_secret rather than the managed-drive create action.
 	CreateVirtualDrive(ctx context.Context, in *CreateVirtualDriveRequest, opts ...grpc.CallOption) (*CreateVirtualDriveResponse, error)
 	// Gets one drive (a workspace-scoped namespace for files) by RID, including an archived one. A drive the caller
 	// cannot read is reported as not found.
@@ -125,10 +131,32 @@ type DrivesServiceClient interface {
 	// valid credentials. If the endpoint is unreachable or the credentials are rejected, the request fails
 	// and the existing configuration is unchanged.
 	//
+	// For an S3 drive, an empty allowed_paths keeps the stored list. A different list is rejected with
+	// INVALID_VIRTUAL_DRIVE_CONFIGURATION, unless the bucket or prefix also changes: the patterns are relative
+	// to the prefix, so a list sent with a new target replaces the stored one. Otherwise edit the list with
+	// UpdateVirtualDriveAllowedPaths.
+	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), DriveAdminError
-	// (VIRTUAL_DRIVE_NOT_FOUND, INVALID_VIRTUAL_DRIVE_CONFIGURATION), VirtualDriveUpstreamError
-	// (from the probe).
+	// (VIRTUAL_DRIVE_NOT_FOUND, INVALID_VIRTUAL_DRIVE_CONFIGURATION, GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED),
+	// VirtualDriveUpstreamError (from the probe), ABORTED (the allowed_paths list changed while this update ran;
+	// re-read the drive and retry).
+	//
+	// workspace:attach_secret is checked on the drive's workspace, which the handler resolves from the drive.
 	UpdateVirtualDrive(ctx context.Context, in *UpdateVirtualDriveRequest, opts ...grpc.CallOption) (*UpdateVirtualDriveResponse, error)
+	// Sets the folders an S3 virtual drive exposes, leaving its credentials and endpoint as stored. An empty list
+	// exposes the whole drive.
+	//
+	// Outside a bucket or prefix change on UpdateVirtualDrive, this is the only way to change the list after create.
+	// No connectivity probe runs, since credentials are unchanged. Files in a newly allowed folder are discovered on
+	// the drive's next listing pass and reach its active ingest rules like any other new file. Narrowing the list can
+	// take a few minutes to reach every reader, because other pods keep a cached provider for up to 5 minutes.
+	//
+	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), DriveAdminError
+	// (VIRTUAL_DRIVE_NOT_FOUND, INVALID_VIRTUAL_DRIVE_CONFIGURATION), FAILED_PRECONDITION (the drive is
+	// archived or is not an S3 virtual drive).
+	//
+	// workspace:attach_secret is checked on the drive's workspace, which the handler resolves from the drive.
+	UpdateVirtualDriveAllowedPaths(ctx context.Context, in *UpdateVirtualDriveAllowedPathsRequest, opts ...grpc.CallOption) (*UpdateVirtualDriveAllowedPathsResponse, error)
 	// Currently admin-only: updates a drive's mutable details (its id and description).
 	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), DriveAdminError
@@ -145,6 +173,16 @@ type DrivesServiceClient interface {
 	// Tells an S3 virtual drive that objects were created in its bucket, so they are picked up before the next scrape.
 	// Skipped objects are counted, not errors; repeats are harmless. On UNAVAILABLE, retry the whole call.
 	NotifyVirtualDriveFiles(ctx context.Context, in *NotifyVirtualDriveFilesRequest, opts ...grpc.CallOption) (*NotifyVirtualDriveFilesResponse, error)
+	// Gets the AWS identity this deployment presents to Google Cloud when a GCS or Google Drive virtual drive in the
+	// workspace uses workload identity federation. The customer's workload identity pool provider must trust the
+	// account and admit only this identity, so drives in other workspaces cannot read the same data.
+	//
+	// A deployment without federation returns not_configured. The identity depends only on the deployment and the
+	// workspace, so it is available before any drive exists.
+	//
+	// Errors:
+	// - NOT_FOUND: the workspace does not exist or the caller cannot view it.
+	GetGcpFederationIdentity(ctx context.Context, in *GetGcpFederationIdentityRequest, opts ...grpc.CallOption) (*GetGcpFederationIdentityResponse, error)
 }
 
 type drivesServiceClient struct {
@@ -255,6 +293,16 @@ func (c *drivesServiceClient) UpdateVirtualDrive(ctx context.Context, in *Update
 	return out, nil
 }
 
+func (c *drivesServiceClient) UpdateVirtualDriveAllowedPaths(ctx context.Context, in *UpdateVirtualDriveAllowedPathsRequest, opts ...grpc.CallOption) (*UpdateVirtualDriveAllowedPathsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateVirtualDriveAllowedPathsResponse)
+	err := c.cc.Invoke(ctx, DrivesService_UpdateVirtualDriveAllowedPaths_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *drivesServiceClient) UpdateDriveDetails(ctx context.Context, in *UpdateDriveDetailsRequest, opts ...grpc.CallOption) (*UpdateDriveDetailsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UpdateDriveDetailsResponse)
@@ -295,6 +343,16 @@ func (c *drivesServiceClient) NotifyVirtualDriveFiles(ctx context.Context, in *N
 	return out, nil
 }
 
+func (c *drivesServiceClient) GetGcpFederationIdentity(ctx context.Context, in *GetGcpFederationIdentityRequest, opts ...grpc.CallOption) (*GetGcpFederationIdentityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetGcpFederationIdentityResponse)
+	err := c.cc.Invoke(ctx, DrivesService_GetGcpFederationIdentity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DrivesServiceServer is the server API for DrivesService service.
 // All implementations must embed UnimplementedDrivesServiceServer
 // for forward compatibility.
@@ -310,7 +368,11 @@ type DrivesServiceServer interface {
 	// and no drive is created.
 	//
 	// Errors: FileStoreCommonError (PERMISSION_DENIED), DriveAdminError (DRIVE_ID_ALREADY_EXISTS,
-	// INVALID_VIRTUAL_DRIVE_CONFIGURATION), VirtualDriveUpstreamError (from the probe).
+	// INVALID_VIRTUAL_DRIVE_CONFIGURATION, GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED), VirtualDriveUpstreamError (from the
+	// probe).
+	//
+	// Creating a virtual drive binds a caller-supplied secret to an outbound endpoint, so it requires
+	// workspace:attach_secret rather than the managed-drive create action.
 	CreateVirtualDrive(context.Context, *CreateVirtualDriveRequest) (*CreateVirtualDriveResponse, error)
 	// Gets one drive (a workspace-scoped namespace for files) by RID, including an archived one. A drive the caller
 	// cannot read is reported as not found.
@@ -385,10 +447,32 @@ type DrivesServiceServer interface {
 	// valid credentials. If the endpoint is unreachable or the credentials are rejected, the request fails
 	// and the existing configuration is unchanged.
 	//
+	// For an S3 drive, an empty allowed_paths keeps the stored list. A different list is rejected with
+	// INVALID_VIRTUAL_DRIVE_CONFIGURATION, unless the bucket or prefix also changes: the patterns are relative
+	// to the prefix, so a list sent with a new target replaces the stored one. Otherwise edit the list with
+	// UpdateVirtualDriveAllowedPaths.
+	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), DriveAdminError
-	// (VIRTUAL_DRIVE_NOT_FOUND, INVALID_VIRTUAL_DRIVE_CONFIGURATION), VirtualDriveUpstreamError
-	// (from the probe).
+	// (VIRTUAL_DRIVE_NOT_FOUND, INVALID_VIRTUAL_DRIVE_CONFIGURATION, GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED),
+	// VirtualDriveUpstreamError (from the probe), ABORTED (the allowed_paths list changed while this update ran;
+	// re-read the drive and retry).
+	//
+	// workspace:attach_secret is checked on the drive's workspace, which the handler resolves from the drive.
 	UpdateVirtualDrive(context.Context, *UpdateVirtualDriveRequest) (*UpdateVirtualDriveResponse, error)
+	// Sets the folders an S3 virtual drive exposes, leaving its credentials and endpoint as stored. An empty list
+	// exposes the whole drive.
+	//
+	// Outside a bucket or prefix change on UpdateVirtualDrive, this is the only way to change the list after create.
+	// No connectivity probe runs, since credentials are unchanged. Files in a newly allowed folder are discovered on
+	// the drive's next listing pass and reach its active ingest rules like any other new file. Narrowing the list can
+	// take a few minutes to reach every reader, because other pods keep a cached provider for up to 5 minutes.
+	//
+	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), DriveAdminError
+	// (VIRTUAL_DRIVE_NOT_FOUND, INVALID_VIRTUAL_DRIVE_CONFIGURATION), FAILED_PRECONDITION (the drive is
+	// archived or is not an S3 virtual drive).
+	//
+	// workspace:attach_secret is checked on the drive's workspace, which the handler resolves from the drive.
+	UpdateVirtualDriveAllowedPaths(context.Context, *UpdateVirtualDriveAllowedPathsRequest) (*UpdateVirtualDriveAllowedPathsResponse, error)
 	// Currently admin-only: updates a drive's mutable details (its id and description).
 	//
 	// Errors: FileStoreCommonError (DRIVE_NOT_FOUND, PERMISSION_DENIED), DriveAdminError
@@ -405,6 +489,16 @@ type DrivesServiceServer interface {
 	// Tells an S3 virtual drive that objects were created in its bucket, so they are picked up before the next scrape.
 	// Skipped objects are counted, not errors; repeats are harmless. On UNAVAILABLE, retry the whole call.
 	NotifyVirtualDriveFiles(context.Context, *NotifyVirtualDriveFilesRequest) (*NotifyVirtualDriveFilesResponse, error)
+	// Gets the AWS identity this deployment presents to Google Cloud when a GCS or Google Drive virtual drive in the
+	// workspace uses workload identity federation. The customer's workload identity pool provider must trust the
+	// account and admit only this identity, so drives in other workspaces cannot read the same data.
+	//
+	// A deployment without federation returns not_configured. The identity depends only on the deployment and the
+	// workspace, so it is available before any drive exists.
+	//
+	// Errors:
+	// - NOT_FOUND: the workspace does not exist or the caller cannot view it.
+	GetGcpFederationIdentity(context.Context, *GetGcpFederationIdentityRequest) (*GetGcpFederationIdentityResponse, error)
 	mustEmbedUnimplementedDrivesServiceServer()
 }
 
@@ -445,6 +539,9 @@ func (UnimplementedDrivesServiceServer) ListDrives(context.Context, *ListDrivesR
 func (UnimplementedDrivesServiceServer) UpdateVirtualDrive(context.Context, *UpdateVirtualDriveRequest) (*UpdateVirtualDriveResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateVirtualDrive not implemented")
 }
+func (UnimplementedDrivesServiceServer) UpdateVirtualDriveAllowedPaths(context.Context, *UpdateVirtualDriveAllowedPathsRequest) (*UpdateVirtualDriveAllowedPathsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateVirtualDriveAllowedPaths not implemented")
+}
 func (UnimplementedDrivesServiceServer) UpdateDriveDetails(context.Context, *UpdateDriveDetailsRequest) (*UpdateDriveDetailsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateDriveDetails not implemented")
 }
@@ -456,6 +553,9 @@ func (UnimplementedDrivesServiceServer) UnarchiveDrive(context.Context, *Unarchi
 }
 func (UnimplementedDrivesServiceServer) NotifyVirtualDriveFiles(context.Context, *NotifyVirtualDriveFilesRequest) (*NotifyVirtualDriveFilesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NotifyVirtualDriveFiles not implemented")
+}
+func (UnimplementedDrivesServiceServer) GetGcpFederationIdentity(context.Context, *GetGcpFederationIdentityRequest) (*GetGcpFederationIdentityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetGcpFederationIdentity not implemented")
 }
 func (UnimplementedDrivesServiceServer) mustEmbedUnimplementedDrivesServiceServer() {}
 func (UnimplementedDrivesServiceServer) testEmbeddedByValue()                       {}
@@ -658,6 +758,24 @@ func _DrivesService_UpdateVirtualDrive_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DrivesService_UpdateVirtualDriveAllowedPaths_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateVirtualDriveAllowedPathsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DrivesServiceServer).UpdateVirtualDriveAllowedPaths(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DrivesService_UpdateVirtualDriveAllowedPaths_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DrivesServiceServer).UpdateVirtualDriveAllowedPaths(ctx, req.(*UpdateVirtualDriveAllowedPathsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _DrivesService_UpdateDriveDetails_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpdateDriveDetailsRequest)
 	if err := dec(in); err != nil {
@@ -730,6 +848,24 @@ func _DrivesService_NotifyVirtualDriveFiles_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DrivesService_GetGcpFederationIdentity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGcpFederationIdentityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DrivesServiceServer).GetGcpFederationIdentity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DrivesService_GetGcpFederationIdentity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DrivesServiceServer).GetGcpFederationIdentity(ctx, req.(*GetGcpFederationIdentityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DrivesService_ServiceDesc is the grpc.ServiceDesc for DrivesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -778,6 +914,10 @@ var DrivesService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _DrivesService_UpdateVirtualDrive_Handler,
 		},
 		{
+			MethodName: "UpdateVirtualDriveAllowedPaths",
+			Handler:    _DrivesService_UpdateVirtualDriveAllowedPaths_Handler,
+		},
+		{
 			MethodName: "UpdateDriveDetails",
 			Handler:    _DrivesService_UpdateDriveDetails_Handler,
 		},
@@ -792,6 +932,10 @@ var DrivesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NotifyVirtualDriveFiles",
 			Handler:    _DrivesService_NotifyVirtualDriveFiles_Handler,
+		},
+		{
+			MethodName: "GetGcpFederationIdentity",
+			Handler:    _DrivesService_GetGcpFederationIdentity_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

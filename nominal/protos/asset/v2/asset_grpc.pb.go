@@ -58,66 +58,59 @@ const (
 // of some metadata about the data, as well as a set of data scopes that define the data belonging to the asset. API
 // endpoints allow for CRUD operations on asset objects.
 type AssetServiceClient interface {
-	// Creates an asset in a workspace, with its title, description, properties, labels, links, attachments, asset
-	// types, and data (data scopes, or a pipeline or dataset). Returns the new asset.
+	// Creates an asset with its title, description, properties, labels, links, attachments, asset types, relations,
+	// and data (data scopes, or a pipeline or dataset). Returns the new asset.
 	//
-	// The server assigns the RID, creator, and timestamps. The asset is created in the default workspace when
-	// workspace is omitted. Data scopes, attachments, asset types, and any pipeline or dataset must be in that
-	// workspace, and the caller must be able to read each data source. Blank or null property keys and labels are
-	// dropped. To create or reuse an asset by primary key, use CreateOrUpdateAssetByPrimaryKey. The caller needs
-	// permission to create assets in the workspace.
+	// Data scopes, attachments, asset types, and a pipeline or dataset must be in the asset's workspace, and the caller
+	// must be able to read each data source. Blank or null property keys and labels are dropped. To create or reuse by
+	// primary key, use CreateOrUpdateAssetByPrimaryKey. The caller needs permission to create assets
+	// in the workspace.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: no workspace is given and the caller has no default; an input (data scope, attachment, asset
-	//     type, pipeline, or dataset) is in another workspace; more than 10 asset types; two data scopes share a name;
+	//   - INVALID_ARGUMENT: no workspace is given and the caller has no default; an input is in another workspace; more
+	//     than 10 asset types; two data scopes share a name;
 	//     dataset_rid and data are both set, or either is set with data scopes; a pipeline is archived; a pipeline or
 	//     derived dataset is already read by another asset; a property fails an asset type's rules; an asset type is
 	//     archived; another active asset has the same primary key for an asset type; or the data does not meet an asset
 	//     type's data requirements.
+	//   - INVALID_ARGUMENT (RelationError), FAILED_PRECONDITION (RelationArchived) or NOT_FOUND (RelationNotFound): a
+	//     relation_instances entry breaks a rule its field states.
 	//   - NOT_FOUND: an asset type, attachment, data source, or pipeline does not exist or the caller cannot read it.
-	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace.
-	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Nothing is written, so retry.
+	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace, or cannot edit an asset at a written
+	//     relation instance's other end.
+	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Retry.
+	//   - ABORTED: concurrent writes changed relation instances. Retry.
 	CreateAsset(ctx context.Context, in *CreateAssetRequest, opts ...grpc.CallOption) (*CreateAssetResponse, error)
 	// Creates an asset identified by an asset type and its primary-key value, or finds the active asset that already
 	// has that key and returns or updates it, as if_exists says.
 	//
-	// Asset.types must include type_rid, and the asset must set the primary-key property of that type to a nonempty
-	// string. Archived assets are ignored, so a key held only by an archived asset creates a new asset. Concurrent
-	// calls with the same key resolve to one asset. A create follows CreateAsset. Every call needs permission to create
-	// assets in the workspace, and the caller must be able to view an existing asset.
+	// Asset.types must include type_rid, and the asset must set that type's primary-key property to a nonempty string.
+	// A key held only by an archived asset creates a new asset. Concurrent calls with the same key resolve to one asset.
+	// A create follows CreateAsset. Every call needs permission to create assets in the workspace and to view an
+	// existing asset.
 	//
-	// RETURN_EXISTING returns the existing asset unchanged. UPDATE_EXISTING also needs edit permission on that asset.
-	// It replaces the title, description, properties, labels, links, and asset types, and the data scopes unless the
-	// request sets dataset_rid or data. It leaves attachments, data, workspace, and primary key unchanged.
+	// RETURN_EXISTING returns the existing asset unchanged and writes no relations. UPDATE_EXISTING also needs edit
+	// permission on that asset. It replaces the title, description, properties, labels, links, and asset types, and the
+	// data scopes unless the request sets dataset_rid or data, and writes the relation_instances entries. It leaves
+	// attachments, data, workspace, and primary key unchanged.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: if_exists or asset is unset; type_rid is not in asset.types; the primary-key value is missing, blank,
-	//     or too long; an asset type is archived; or another condition that CreateAsset lists for
-	//     INVALID_ARGUMENT applies.
+	//   - INVALID_ARGUMENT: if_exists or asset is unset; type_rid is not in asset.types; the primary-key value is missing,
+	//     blank, or too long; or another CreateAsset INVALID_ARGUMENT condition applies.
+	//   - FAILED_PRECONDITION (RelationArchived): as for CreateAsset.
 	//   - NOT_FOUND: an asset type, attachment, data source, or pipeline does not exist or the caller cannot read it, or
 	//     an update lacks edit permission on the existing asset.
-	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace, or cannot view the existing asset.
+	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace, cannot view the existing asset, or cannot
+	//     edit an asset at a written relation instance's other end.
 	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Retry.
+	//   - ABORTED: concurrent writes changed relation instances. Retry.
 	CreateOrUpdateAssetByPrimaryKey(ctx context.Context, in *CreateOrUpdateAssetByPrimaryKeyRequest, opts ...grpc.CallOption) (*CreateOrUpdateAssetByPrimaryKeyResponse, error)
-	// Updates an asset's title, description, properties, labels, links, data scopes, asset types, data, or staged
-	// state. Returns the updated asset.
+	// Updates an asset's title, description, properties, labels, links, data scopes, asset types, data, staged state, or
+	// relation instances. Returns the updated asset.
 	//
 	// Only the fields sent change. A properties, labels, links, data_scopes, typed_properties, or types field replaces
 	// the stored value, and a present field with no entries clears it. When data_scopes is replaced, scopes whose data
 	// source the caller cannot read are kept. The caller needs edit permission on the asset.
-	//
-	// Errors:
-	//   - INVALID_ARGUMENT: more than 10 asset types; data and nonempty data_scopes are combined; two data scopes share a
-	//     name; data scopes are edited while the asset reads a pipeline or dataset it does not own, or its data was edited
-	//     through its pipeline graph or dataset composition; a relink leaves data scopes in place or the caller cannot
-	//     read all of them; data names an archived pipeline, a pipeline already read by another asset, or a pipeline or
-	//     dataset in another workspace; a property fails the rules of an asset type the asset will have; a newly attached
-	//     asset type is archived; another active asset has the same primary key; the data does not meet the data
-	//     requirements of a newly attached asset type, or of any asset type when data is replaced; or the inputs are in
-	//     different workspaces.
-	//   - NOT_FOUND: the asset does not exist or the caller cannot edit it, or an asset type, data source, or pipeline
-	//     does not exist or the caller cannot read it.
-	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Retry.
 	UpdateAsset(ctx context.Context, in *UpdateAssetRequest, opts ...grpc.CallOption) (*UpdateAssetResponse, error)
 	// Adds data scopes (filtered views of data sources, each with a ref name) to an asset and keeps its existing ones.
 	// Returns the updated asset.
@@ -157,18 +150,22 @@ type AssetServiceClient interface {
 	GetAssetsByDataSource(ctx context.Context, in *GetAssetsByDataSourceRequest, opts ...grpc.CallOption) (*GetAssetsByDataSourceResponse, error)
 	// Archives an asset and all of its runs that are not already archived.
 	//
-	// With include_linked_workbooks, also archives the workbooks (notebooks in the API) linked to the asset or to those
-	// runs. Unarchive restores the runs and workbooks archived this way. SearchAssets leaves archived assets out by
-	// default. An archived asset no longer holds its primary keys, so another asset can use them. The caller needs
-	// edit permission on the asset.
+	// With include_linked_workbooks, also archives the workbooks (notebooks in the API) linked to the asset or to any of
+	// its runs, archived or not. Drafts, workbooks the caller cannot edit, and workbooks outside the workspaces the
+	// caller can view are left as they are. Unarchive restores the runs and workbooks archived this way. SearchAssets
+	// leaves archived assets out by default. An archived asset no longer holds its primary keys, so another asset can
+	// use them; an asset cannot be archived while relation instances are at its primary keys. The caller needs edit
+	// permission on the asset.
 	//
 	// Errors:
 	// - NOT_FOUND: the asset does not exist or the caller cannot edit it.
 	Archive(ctx context.Context, in *ArchiveRequest, opts ...grpc.CallOption) (*ArchiveResponse, error)
 	// Unarchives an asset and the runs that were archived along with it.
 	//
-	// Runs archived directly stay archived. With include_linked_workbooks, also restores the workbooks (notebooks in
-	// the API) that were archived along with the asset. The caller needs edit permission on the asset.
+	// Runs archived directly stay archived. With include_linked_workbooks, also restores workbooks (notebooks in the
+	// API) linked to the asset or to any of its runs. Only workbooks archived along with an asset or a run are restored,
+	// and drafts, workbooks the caller cannot edit, and workbooks outside the workspaces the caller can view stay
+	// archived. The caller needs edit permission on the asset.
 	//
 	// Errors:
 	//   - INVALID_ARGUMENT: the asset no longer meets the property rules of its asset types, or another active asset now
@@ -185,19 +182,22 @@ type AssetServiceClient interface {
 	//   - INVALID_ARGUMENT: the query or one of its arms is unset, search text contains a null character, no sort key or
 	//     field is given, page_size is over 10,000, or next_page_token is not a token from a previous response.
 	SearchAssets(ctx context.Context, in *SearchAssetsRequest, opts ...grpc.CallOption) (*SearchAssetsResponse, error)
-	// Renames labels, renames property keys, or merges property values across all assets that match an optional query
-	// and carry the source label or property. Returns the assets changed and the assets skipped.
+	// Renames labels, renames property keys, or merges property values across the assets the caller can edit that
+	// match an optional query and carry the source label or property. Returns the assets changed and the assets
+	// skipped because of a rename conflict.
 	//
-	// The edit covers matching assets in the workspaces the caller can access, archived assets included. Assets skipped
-	// because of a rename conflict are listed in conflicting_asset_rids. The caller needs edit permission on every
-	// matching asset, and the call changes nothing if it fails. When no asset matches, the response is empty. Property
-	// changes are checked against the asset types of each changed asset.
+	// The edit covers matching assets in the workspaces the caller can view, archived assets included. Assets skipped
+	// because of a rename conflict are listed in conflicting_asset_rids. Matching assets the caller cannot edit are
+	// skipped and are not listed in the response. The call changes nothing if it fails. When no asset matches, the
+	// response is empty. Property changes are checked against the asset types of each changed asset.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: more than 1000 assets match; an OverwriteOnConflict priority list is not exactly the source
-	//     keys plus the target key, without duplicates; a changed asset no longer meets the property rules of its asset
-	//     types; or two active assets would share a primary key.
-	//   - NOT_FOUND: the caller cannot edit one of the matching assets.
+	//   - INVALID_ARGUMENT: operation is not set; rename_property_key has no on_conflict; asset_search_query is
+	//     malformed, for example one of its arms is unset; an OverwriteOnConflict priority list is not exactly the source
+	//     keys plus the target key, without duplicates; a source label or property of operation contains a null
+	//     character; more than 1000 assets match, counting assets the caller cannot edit; an asset the caller can edit
+	//     matches and the target of operation contains a null character; a changed asset no longer meets the property
+	//     rules of its asset types; or two active assets would share a primary key.
 	BatchEditAssetMetadata(ctx context.Context, in *BatchEditAssetMetadataRequest, opts ...grpc.CallOption) (*BatchEditAssetMetadataResponse, error)
 	// Searches asset types by text or property name in the workspaces the caller can view. Returns a page of asset
 	// types sorted by creation time.
@@ -290,11 +290,14 @@ type AssetServiceClient interface {
 	// - ALREADY_EXISTS: another unarchived asset type in the workspace has this name.
 	// - NOT_FOUND: the asset type does not exist or the caller cannot edit its workspace configuration.
 	UnarchiveType(ctx context.Context, in *UnarchiveTypeRequest, opts ...grpc.CallOption) (*UnarchiveTypeResponse, error)
+	// Deprecated: Do not use.
 	// Follows one asset type link, forward or inverse, from a batch of assets. Returns a page of edges, one for each
 	// active asset reached, ordered by requested asset.
 	//
 	// A forward edge holds the source property value when no asset the caller can view matches it. Inverse edges from
 	// assets the caller cannot view are left out.
+	//
+	// Deprecated: use RelationService.TraverseRelations.
 	//
 	// Errors:
 	//   - NOT_FOUND: the link does not exist or its source asset type is in a workspace the caller cannot view, or a
@@ -511,6 +514,7 @@ func (c *assetServiceClient) UnarchiveType(ctx context.Context, in *UnarchiveTyp
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *assetServiceClient) TraverseLinks(ctx context.Context, in *TraverseLinksRequest, opts ...grpc.CallOption) (*TraverseLinksResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(TraverseLinksResponse)
@@ -529,66 +533,59 @@ func (c *assetServiceClient) TraverseLinks(ctx context.Context, in *TraverseLink
 // of some metadata about the data, as well as a set of data scopes that define the data belonging to the asset. API
 // endpoints allow for CRUD operations on asset objects.
 type AssetServiceServer interface {
-	// Creates an asset in a workspace, with its title, description, properties, labels, links, attachments, asset
-	// types, and data (data scopes, or a pipeline or dataset). Returns the new asset.
+	// Creates an asset with its title, description, properties, labels, links, attachments, asset types, relations,
+	// and data (data scopes, or a pipeline or dataset). Returns the new asset.
 	//
-	// The server assigns the RID, creator, and timestamps. The asset is created in the default workspace when
-	// workspace is omitted. Data scopes, attachments, asset types, and any pipeline or dataset must be in that
-	// workspace, and the caller must be able to read each data source. Blank or null property keys and labels are
-	// dropped. To create or reuse an asset by primary key, use CreateOrUpdateAssetByPrimaryKey. The caller needs
-	// permission to create assets in the workspace.
+	// Data scopes, attachments, asset types, and a pipeline or dataset must be in the asset's workspace, and the caller
+	// must be able to read each data source. Blank or null property keys and labels are dropped. To create or reuse by
+	// primary key, use CreateOrUpdateAssetByPrimaryKey. The caller needs permission to create assets
+	// in the workspace.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: no workspace is given and the caller has no default; an input (data scope, attachment, asset
-	//     type, pipeline, or dataset) is in another workspace; more than 10 asset types; two data scopes share a name;
+	//   - INVALID_ARGUMENT: no workspace is given and the caller has no default; an input is in another workspace; more
+	//     than 10 asset types; two data scopes share a name;
 	//     dataset_rid and data are both set, or either is set with data scopes; a pipeline is archived; a pipeline or
 	//     derived dataset is already read by another asset; a property fails an asset type's rules; an asset type is
 	//     archived; another active asset has the same primary key for an asset type; or the data does not meet an asset
 	//     type's data requirements.
+	//   - INVALID_ARGUMENT (RelationError), FAILED_PRECONDITION (RelationArchived) or NOT_FOUND (RelationNotFound): a
+	//     relation_instances entry breaks a rule its field states.
 	//   - NOT_FOUND: an asset type, attachment, data source, or pipeline does not exist or the caller cannot read it.
-	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace.
-	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Nothing is written, so retry.
+	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace, or cannot edit an asset at a written
+	//     relation instance's other end.
+	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Retry.
+	//   - ABORTED: concurrent writes changed relation instances. Retry.
 	CreateAsset(context.Context, *CreateAssetRequest) (*CreateAssetResponse, error)
 	// Creates an asset identified by an asset type and its primary-key value, or finds the active asset that already
 	// has that key and returns or updates it, as if_exists says.
 	//
-	// Asset.types must include type_rid, and the asset must set the primary-key property of that type to a nonempty
-	// string. Archived assets are ignored, so a key held only by an archived asset creates a new asset. Concurrent
-	// calls with the same key resolve to one asset. A create follows CreateAsset. Every call needs permission to create
-	// assets in the workspace, and the caller must be able to view an existing asset.
+	// Asset.types must include type_rid, and the asset must set that type's primary-key property to a nonempty string.
+	// A key held only by an archived asset creates a new asset. Concurrent calls with the same key resolve to one asset.
+	// A create follows CreateAsset. Every call needs permission to create assets in the workspace and to view an
+	// existing asset.
 	//
-	// RETURN_EXISTING returns the existing asset unchanged. UPDATE_EXISTING also needs edit permission on that asset.
-	// It replaces the title, description, properties, labels, links, and asset types, and the data scopes unless the
-	// request sets dataset_rid or data. It leaves attachments, data, workspace, and primary key unchanged.
+	// RETURN_EXISTING returns the existing asset unchanged and writes no relations. UPDATE_EXISTING also needs edit
+	// permission on that asset. It replaces the title, description, properties, labels, links, and asset types, and the
+	// data scopes unless the request sets dataset_rid or data, and writes the relation_instances entries. It leaves
+	// attachments, data, workspace, and primary key unchanged.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: if_exists or asset is unset; type_rid is not in asset.types; the primary-key value is missing, blank,
-	//     or too long; an asset type is archived; or another condition that CreateAsset lists for
-	//     INVALID_ARGUMENT applies.
+	//   - INVALID_ARGUMENT: if_exists or asset is unset; type_rid is not in asset.types; the primary-key value is missing,
+	//     blank, or too long; or another CreateAsset INVALID_ARGUMENT condition applies.
+	//   - FAILED_PRECONDITION (RelationArchived): as for CreateAsset.
 	//   - NOT_FOUND: an asset type, attachment, data source, or pipeline does not exist or the caller cannot read it, or
 	//     an update lacks edit permission on the existing asset.
-	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace, or cannot view the existing asset.
+	//   - PERMISSION_DENIED: the caller cannot create assets in the workspace, cannot view the existing asset, or cannot
+	//     edit an asset at a written relation instance's other end.
 	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Retry.
+	//   - ABORTED: concurrent writes changed relation instances. Retry.
 	CreateOrUpdateAssetByPrimaryKey(context.Context, *CreateOrUpdateAssetByPrimaryKeyRequest) (*CreateOrUpdateAssetByPrimaryKeyResponse, error)
-	// Updates an asset's title, description, properties, labels, links, data scopes, asset types, data, or staged
-	// state. Returns the updated asset.
+	// Updates an asset's title, description, properties, labels, links, data scopes, asset types, data, staged state, or
+	// relation instances. Returns the updated asset.
 	//
 	// Only the fields sent change. A properties, labels, links, data_scopes, typed_properties, or types field replaces
 	// the stored value, and a present field with no entries clears it. When data_scopes is replaced, scopes whose data
 	// source the caller cannot read are kept. The caller needs edit permission on the asset.
-	//
-	// Errors:
-	//   - INVALID_ARGUMENT: more than 10 asset types; data and nonempty data_scopes are combined; two data scopes share a
-	//     name; data scopes are edited while the asset reads a pipeline or dataset it does not own, or its data was edited
-	//     through its pipeline graph or dataset composition; a relink leaves data scopes in place or the caller cannot
-	//     read all of them; data names an archived pipeline, a pipeline already read by another asset, or a pipeline or
-	//     dataset in another workspace; a property fails the rules of an asset type the asset will have; a newly attached
-	//     asset type is archived; another active asset has the same primary key; the data does not meet the data
-	//     requirements of a newly attached asset type, or of any asset type when data is replaced; or the inputs are in
-	//     different workspaces.
-	//   - NOT_FOUND: the asset does not exist or the caller cannot edit it, or an asset type, data source, or pipeline
-	//     does not exist or the caller cannot read it.
-	//   - DEADLINE_EXCEEDED: checking data requirements took too long. Retry.
 	UpdateAsset(context.Context, *UpdateAssetRequest) (*UpdateAssetResponse, error)
 	// Adds data scopes (filtered views of data sources, each with a ref name) to an asset and keeps its existing ones.
 	// Returns the updated asset.
@@ -628,18 +625,22 @@ type AssetServiceServer interface {
 	GetAssetsByDataSource(context.Context, *GetAssetsByDataSourceRequest) (*GetAssetsByDataSourceResponse, error)
 	// Archives an asset and all of its runs that are not already archived.
 	//
-	// With include_linked_workbooks, also archives the workbooks (notebooks in the API) linked to the asset or to those
-	// runs. Unarchive restores the runs and workbooks archived this way. SearchAssets leaves archived assets out by
-	// default. An archived asset no longer holds its primary keys, so another asset can use them. The caller needs
-	// edit permission on the asset.
+	// With include_linked_workbooks, also archives the workbooks (notebooks in the API) linked to the asset or to any of
+	// its runs, archived or not. Drafts, workbooks the caller cannot edit, and workbooks outside the workspaces the
+	// caller can view are left as they are. Unarchive restores the runs and workbooks archived this way. SearchAssets
+	// leaves archived assets out by default. An archived asset no longer holds its primary keys, so another asset can
+	// use them; an asset cannot be archived while relation instances are at its primary keys. The caller needs edit
+	// permission on the asset.
 	//
 	// Errors:
 	// - NOT_FOUND: the asset does not exist or the caller cannot edit it.
 	Archive(context.Context, *ArchiveRequest) (*ArchiveResponse, error)
 	// Unarchives an asset and the runs that were archived along with it.
 	//
-	// Runs archived directly stay archived. With include_linked_workbooks, also restores the workbooks (notebooks in
-	// the API) that were archived along with the asset. The caller needs edit permission on the asset.
+	// Runs archived directly stay archived. With include_linked_workbooks, also restores workbooks (notebooks in the
+	// API) linked to the asset or to any of its runs. Only workbooks archived along with an asset or a run are restored,
+	// and drafts, workbooks the caller cannot edit, and workbooks outside the workspaces the caller can view stay
+	// archived. The caller needs edit permission on the asset.
 	//
 	// Errors:
 	//   - INVALID_ARGUMENT: the asset no longer meets the property rules of its asset types, or another active asset now
@@ -656,19 +657,22 @@ type AssetServiceServer interface {
 	//   - INVALID_ARGUMENT: the query or one of its arms is unset, search text contains a null character, no sort key or
 	//     field is given, page_size is over 10,000, or next_page_token is not a token from a previous response.
 	SearchAssets(context.Context, *SearchAssetsRequest) (*SearchAssetsResponse, error)
-	// Renames labels, renames property keys, or merges property values across all assets that match an optional query
-	// and carry the source label or property. Returns the assets changed and the assets skipped.
+	// Renames labels, renames property keys, or merges property values across the assets the caller can edit that
+	// match an optional query and carry the source label or property. Returns the assets changed and the assets
+	// skipped because of a rename conflict.
 	//
-	// The edit covers matching assets in the workspaces the caller can access, archived assets included. Assets skipped
-	// because of a rename conflict are listed in conflicting_asset_rids. The caller needs edit permission on every
-	// matching asset, and the call changes nothing if it fails. When no asset matches, the response is empty. Property
-	// changes are checked against the asset types of each changed asset.
+	// The edit covers matching assets in the workspaces the caller can view, archived assets included. Assets skipped
+	// because of a rename conflict are listed in conflicting_asset_rids. Matching assets the caller cannot edit are
+	// skipped and are not listed in the response. The call changes nothing if it fails. When no asset matches, the
+	// response is empty. Property changes are checked against the asset types of each changed asset.
 	//
 	// Errors:
-	//   - INVALID_ARGUMENT: more than 1000 assets match; an OverwriteOnConflict priority list is not exactly the source
-	//     keys plus the target key, without duplicates; a changed asset no longer meets the property rules of its asset
-	//     types; or two active assets would share a primary key.
-	//   - NOT_FOUND: the caller cannot edit one of the matching assets.
+	//   - INVALID_ARGUMENT: operation is not set; rename_property_key has no on_conflict; asset_search_query is
+	//     malformed, for example one of its arms is unset; an OverwriteOnConflict priority list is not exactly the source
+	//     keys plus the target key, without duplicates; a source label or property of operation contains a null
+	//     character; more than 1000 assets match, counting assets the caller cannot edit; an asset the caller can edit
+	//     matches and the target of operation contains a null character; a changed asset no longer meets the property
+	//     rules of its asset types; or two active assets would share a primary key.
 	BatchEditAssetMetadata(context.Context, *BatchEditAssetMetadataRequest) (*BatchEditAssetMetadataResponse, error)
 	// Searches asset types by text or property name in the workspaces the caller can view. Returns a page of asset
 	// types sorted by creation time.
@@ -761,11 +765,14 @@ type AssetServiceServer interface {
 	// - ALREADY_EXISTS: another unarchived asset type in the workspace has this name.
 	// - NOT_FOUND: the asset type does not exist or the caller cannot edit its workspace configuration.
 	UnarchiveType(context.Context, *UnarchiveTypeRequest) (*UnarchiveTypeResponse, error)
+	// Deprecated: Do not use.
 	// Follows one asset type link, forward or inverse, from a batch of assets. Returns a page of edges, one for each
 	// active asset reached, ordered by requested asset.
 	//
 	// A forward edge holds the source property value when no asset the caller can view matches it. Inverse edges from
 	// assets the caller cannot view are left out.
+	//
+	// Deprecated: use RelationService.TraverseRelations.
 	//
 	// Errors:
 	//   - NOT_FOUND: the link does not exist or its source asset type is in a workspace the caller cannot view, or a

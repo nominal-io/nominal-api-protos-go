@@ -8,6 +8,7 @@ package file_storev1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/authz/v1"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -96,10 +97,11 @@ func (NotifySkipReason) EnumDescriptor() ([]byte, []int) {
 type DriveAdminError int32
 
 const (
-	DriveAdminError_DRIVE_ADMIN_ERROR_UNSPECIFIED                         DriveAdminError = 0
-	DriveAdminError_DRIVE_ADMIN_ERROR_DRIVE_ID_ALREADY_EXISTS             DriveAdminError = 1
-	DriveAdminError_DRIVE_ADMIN_ERROR_VIRTUAL_DRIVE_NOT_FOUND             DriveAdminError = 2
-	DriveAdminError_DRIVE_ADMIN_ERROR_INVALID_VIRTUAL_DRIVE_CONFIGURATION DriveAdminError = 3
+	DriveAdminError_DRIVE_ADMIN_ERROR_UNSPECIFIED                          DriveAdminError = 0
+	DriveAdminError_DRIVE_ADMIN_ERROR_DRIVE_ID_ALREADY_EXISTS              DriveAdminError = 1
+	DriveAdminError_DRIVE_ADMIN_ERROR_VIRTUAL_DRIVE_NOT_FOUND              DriveAdminError = 2
+	DriveAdminError_DRIVE_ADMIN_ERROR_INVALID_VIRTUAL_DRIVE_CONFIGURATION  DriveAdminError = 3
+	DriveAdminError_DRIVE_ADMIN_ERROR_GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED DriveAdminError = 4
 )
 
 // Enum value maps for DriveAdminError.
@@ -109,12 +111,14 @@ var (
 		1: "DRIVE_ADMIN_ERROR_DRIVE_ID_ALREADY_EXISTS",
 		2: "DRIVE_ADMIN_ERROR_VIRTUAL_DRIVE_NOT_FOUND",
 		3: "DRIVE_ADMIN_ERROR_INVALID_VIRTUAL_DRIVE_CONFIGURATION",
+		4: "DRIVE_ADMIN_ERROR_GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED",
 	}
 	DriveAdminError_value = map[string]int32{
-		"DRIVE_ADMIN_ERROR_UNSPECIFIED":                         0,
-		"DRIVE_ADMIN_ERROR_DRIVE_ID_ALREADY_EXISTS":             1,
-		"DRIVE_ADMIN_ERROR_VIRTUAL_DRIVE_NOT_FOUND":             2,
-		"DRIVE_ADMIN_ERROR_INVALID_VIRTUAL_DRIVE_CONFIGURATION": 3,
+		"DRIVE_ADMIN_ERROR_UNSPECIFIED":                          0,
+		"DRIVE_ADMIN_ERROR_DRIVE_ID_ALREADY_EXISTS":              1,
+		"DRIVE_ADMIN_ERROR_VIRTUAL_DRIVE_NOT_FOUND":              2,
+		"DRIVE_ADMIN_ERROR_INVALID_VIRTUAL_DRIVE_CONFIGURATION":  3,
+		"DRIVE_ADMIN_ERROR_GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED": 4,
 	}
 )
 
@@ -1172,6 +1176,112 @@ func (x *UpdateVirtualDriveResponse) GetVirtualDrive() *VirtualDrive {
 	return nil
 }
 
+type UpdateVirtualDriveAllowedPathsRequest struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	DriveRid string                 `protobuf:"bytes,1,opt,name=drive_rid,json=driveRid,proto3" json:"drive_rid,omitempty"`
+	// Same pattern rules as S3VirtualDriveConnectionDetails.allowed_paths. Replaces the stored list; empty clears it.
+	AllowedPaths  []string `protobuf:"bytes,2,rep,name=allowed_paths,json=allowedPaths,proto3" json:"allowed_paths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateVirtualDriveAllowedPathsRequest) Reset() {
+	*x = UpdateVirtualDriveAllowedPathsRequest{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateVirtualDriveAllowedPathsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateVirtualDriveAllowedPathsRequest) ProtoMessage() {}
+
+func (x *UpdateVirtualDriveAllowedPathsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateVirtualDriveAllowedPathsRequest.ProtoReflect.Descriptor instead.
+func (*UpdateVirtualDriveAllowedPathsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *UpdateVirtualDriveAllowedPathsRequest) GetDriveRid() string {
+	if x != nil {
+		return x.DriveRid
+	}
+	return ""
+}
+
+func (x *UpdateVirtualDriveAllowedPathsRequest) GetAllowedPaths() []string {
+	if x != nil {
+		return x.AllowedPaths
+	}
+	return nil
+}
+
+type UpdateVirtualDriveAllowedPathsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Drive *Drive                 `protobuf:"bytes,1,opt,name=drive,proto3" json:"drive,omitempty"`
+	// virtual_drive.status is unset: no connectivity probe runs on this call.
+	VirtualDrive  *VirtualDrive `protobuf:"bytes,2,opt,name=virtual_drive,json=virtualDrive,proto3" json:"virtual_drive,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateVirtualDriveAllowedPathsResponse) Reset() {
+	*x = UpdateVirtualDriveAllowedPathsResponse{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateVirtualDriveAllowedPathsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateVirtualDriveAllowedPathsResponse) ProtoMessage() {}
+
+func (x *UpdateVirtualDriveAllowedPathsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateVirtualDriveAllowedPathsResponse.ProtoReflect.Descriptor instead.
+func (*UpdateVirtualDriveAllowedPathsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *UpdateVirtualDriveAllowedPathsResponse) GetDrive() *Drive {
+	if x != nil {
+		return x.Drive
+	}
+	return nil
+}
+
+func (x *UpdateVirtualDriveAllowedPathsResponse) GetVirtualDrive() *VirtualDrive {
+	if x != nil {
+		return x.VirtualDrive
+	}
+	return nil
+}
+
 type UpdateDriveDetailsRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	DriveRid string                 `protobuf:"bytes,1,opt,name=drive_rid,json=driveRid,proto3" json:"drive_rid,omitempty"`
@@ -1186,7 +1296,7 @@ type UpdateDriveDetailsRequest struct {
 
 func (x *UpdateDriveDetailsRequest) Reset() {
 	*x = UpdateDriveDetailsRequest{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1308,7 @@ func (x *UpdateDriveDetailsRequest) String() string {
 func (*UpdateDriveDetailsRequest) ProtoMessage() {}
 
 func (x *UpdateDriveDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[20]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1321,7 @@ func (x *UpdateDriveDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDriveDetailsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDriveDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{20}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UpdateDriveDetailsRequest) GetDriveRid() string {
@@ -1244,7 +1354,7 @@ type UpdateDriveDetailsResponse struct {
 
 func (x *UpdateDriveDetailsResponse) Reset() {
 	*x = UpdateDriveDetailsResponse{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1256,7 +1366,7 @@ func (x *UpdateDriveDetailsResponse) String() string {
 func (*UpdateDriveDetailsResponse) ProtoMessage() {}
 
 func (x *UpdateDriveDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[21]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +1379,7 @@ func (x *UpdateDriveDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDriveDetailsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateDriveDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{21}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UpdateDriveDetailsResponse) GetDrive() *Drive {
@@ -1288,7 +1398,7 @@ type ArchiveDriveRequest struct {
 
 func (x *ArchiveDriveRequest) Reset() {
 	*x = ArchiveDriveRequest{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1300,7 +1410,7 @@ func (x *ArchiveDriveRequest) String() string {
 func (*ArchiveDriveRequest) ProtoMessage() {}
 
 func (x *ArchiveDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[22]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1313,7 +1423,7 @@ func (x *ArchiveDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveDriveRequest.ProtoReflect.Descriptor instead.
 func (*ArchiveDriveRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{22}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ArchiveDriveRequest) GetDriveRid() string {
@@ -1332,7 +1442,7 @@ type ArchiveDriveResponse struct {
 
 func (x *ArchiveDriveResponse) Reset() {
 	*x = ArchiveDriveResponse{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1344,7 +1454,7 @@ func (x *ArchiveDriveResponse) String() string {
 func (*ArchiveDriveResponse) ProtoMessage() {}
 
 func (x *ArchiveDriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[23]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1357,7 +1467,7 @@ func (x *ArchiveDriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveDriveResponse.ProtoReflect.Descriptor instead.
 func (*ArchiveDriveResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{23}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ArchiveDriveResponse) GetDrive() *Drive {
@@ -1376,7 +1486,7 @@ type UnarchiveDriveRequest struct {
 
 func (x *UnarchiveDriveRequest) Reset() {
 	*x = UnarchiveDriveRequest{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[24]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1388,7 +1498,7 @@ func (x *UnarchiveDriveRequest) String() string {
 func (*UnarchiveDriveRequest) ProtoMessage() {}
 
 func (x *UnarchiveDriveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[24]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1401,7 +1511,7 @@ func (x *UnarchiveDriveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnarchiveDriveRequest.ProtoReflect.Descriptor instead.
 func (*UnarchiveDriveRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{24}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *UnarchiveDriveRequest) GetDriveRid() string {
@@ -1420,7 +1530,7 @@ type UnarchiveDriveResponse struct {
 
 func (x *UnarchiveDriveResponse) Reset() {
 	*x = UnarchiveDriveResponse{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[25]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1432,7 +1542,7 @@ func (x *UnarchiveDriveResponse) String() string {
 func (*UnarchiveDriveResponse) ProtoMessage() {}
 
 func (x *UnarchiveDriveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[25]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1445,7 +1555,7 @@ func (x *UnarchiveDriveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnarchiveDriveResponse.ProtoReflect.Descriptor instead.
 func (*UnarchiveDriveResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{25}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *UnarchiveDriveResponse) GetDrive() *Drive {
@@ -1466,7 +1576,7 @@ type NotifyVirtualDriveFilesRequest struct {
 
 func (x *NotifyVirtualDriveFilesRequest) Reset() {
 	*x = NotifyVirtualDriveFilesRequest{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[26]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1478,7 +1588,7 @@ func (x *NotifyVirtualDriveFilesRequest) String() string {
 func (*NotifyVirtualDriveFilesRequest) ProtoMessage() {}
 
 func (x *NotifyVirtualDriveFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[26]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1491,7 +1601,7 @@ func (x *NotifyVirtualDriveFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyVirtualDriveFilesRequest.ProtoReflect.Descriptor instead.
 func (*NotifyVirtualDriveFilesRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{26}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *NotifyVirtualDriveFilesRequest) GetDriveRid() string {
@@ -1527,7 +1637,7 @@ type NotifiedObject struct {
 
 func (x *NotifiedObject) Reset() {
 	*x = NotifiedObject{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[27]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1539,7 +1649,7 @@ func (x *NotifiedObject) String() string {
 func (*NotifiedObject) ProtoMessage() {}
 
 func (x *NotifiedObject) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[27]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1552,7 +1662,7 @@ func (x *NotifiedObject) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifiedObject.ProtoReflect.Descriptor instead.
 func (*NotifiedObject) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{27}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *NotifiedObject) GetBucket() string {
@@ -1599,7 +1709,7 @@ type NotifyVirtualDriveFilesResponse struct {
 
 func (x *NotifyVirtualDriveFilesResponse) Reset() {
 	*x = NotifyVirtualDriveFilesResponse{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[28]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1611,7 +1721,7 @@ func (x *NotifyVirtualDriveFilesResponse) String() string {
 func (*NotifyVirtualDriveFilesResponse) ProtoMessage() {}
 
 func (x *NotifyVirtualDriveFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[28]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1624,7 +1734,7 @@ func (x *NotifyVirtualDriveFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyVirtualDriveFilesResponse.ProtoReflect.Descriptor instead.
 func (*NotifyVirtualDriveFilesResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{28}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *NotifyVirtualDriveFilesResponse) GetEnqueued() int32 {
@@ -1665,7 +1775,7 @@ type SkippedCount struct {
 
 func (x *SkippedCount) Reset() {
 	*x = SkippedCount{}
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[29]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1677,7 +1787,7 @@ func (x *SkippedCount) String() string {
 func (*SkippedCount) ProtoMessage() {}
 
 func (x *SkippedCount) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[29]
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1690,7 +1800,7 @@ func (x *SkippedCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkippedCount.ProtoReflect.Descriptor instead.
 func (*SkippedCount) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{29}
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SkippedCount) GetReason() NotifySkipReason {
@@ -1707,11 +1817,310 @@ func (x *SkippedCount) GetCount() int32 {
 	return 0
 }
 
+type GetGcpFederationIdentityRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	WorkspaceRid  string                 `protobuf:"bytes,1,opt,name=workspace_rid,json=workspaceRid,proto3" json:"workspace_rid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGcpFederationIdentityRequest) Reset() {
+	*x = GetGcpFederationIdentityRequest{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGcpFederationIdentityRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGcpFederationIdentityRequest) ProtoMessage() {}
+
+func (x *GetGcpFederationIdentityRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGcpFederationIdentityRequest.ProtoReflect.Descriptor instead.
+func (*GetGcpFederationIdentityRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *GetGcpFederationIdentityRequest) GetWorkspaceRid() string {
+	if x != nil {
+		return x.WorkspaceRid
+	}
+	return ""
+}
+
+type GetGcpFederationIdentityResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Result:
+	//
+	//	*GetGcpFederationIdentityResponse_Identity
+	//	*GetGcpFederationIdentityResponse_NotConfigured
+	Result        isGetGcpFederationIdentityResponse_Result `protobuf_oneof:"result"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGcpFederationIdentityResponse) Reset() {
+	*x = GetGcpFederationIdentityResponse{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGcpFederationIdentityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGcpFederationIdentityResponse) ProtoMessage() {}
+
+func (x *GetGcpFederationIdentityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGcpFederationIdentityResponse.ProtoReflect.Descriptor instead.
+func (*GetGcpFederationIdentityResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *GetGcpFederationIdentityResponse) GetResult() isGetGcpFederationIdentityResponse_Result {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
+func (x *GetGcpFederationIdentityResponse) GetIdentity() *GcpFederationIdentity {
+	if x != nil {
+		if x, ok := x.Result.(*GetGcpFederationIdentityResponse_Identity); ok {
+			return x.Identity
+		}
+	}
+	return nil
+}
+
+func (x *GetGcpFederationIdentityResponse) GetNotConfigured() *GcpFederationNotConfigured {
+	if x != nil {
+		if x, ok := x.Result.(*GetGcpFederationIdentityResponse_NotConfigured); ok {
+			return x.NotConfigured
+		}
+	}
+	return nil
+}
+
+type isGetGcpFederationIdentityResponse_Result interface {
+	isGetGcpFederationIdentityResponse_Result()
+}
+
+type GetGcpFederationIdentityResponse_Identity struct {
+	Identity *GcpFederationIdentity `protobuf:"bytes,1,opt,name=identity,proto3,oneof"`
+}
+
+type GetGcpFederationIdentityResponse_NotConfigured struct {
+	NotConfigured *GcpFederationNotConfigured `protobuf:"bytes,2,opt,name=not_configured,json=notConfigured,proto3,oneof"`
+}
+
+func (*GetGcpFederationIdentityResponse_Identity) isGetGcpFederationIdentityResponse_Result() {}
+
+func (*GetGcpFederationIdentityResponse_NotConfigured) isGetGcpFederationIdentityResponse_Result() {}
+
+// What a workload identity pool provider must trust for one workspace's drives.
+type GcpFederationIdentity struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Identity Google maps to google.subject for this workspace. Access is granted to
+	// principal://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/subject/
+	// followed by this value.
+	Subject string `protobuf:"bytes,1,opt,name=subject,proto3" json:"subject,omitempty"`
+	// Attribute condition to set on the provider. It admits only subject.
+	AttributeCondition string `protobuf:"bytes,2,opt,name=attribute_condition,json=attributeCondition,proto3" json:"attribute_condition,omitempty"`
+	// Kind of provider to create in the pool, and its settings.
+	//
+	// Types that are valid to be assigned to Provider:
+	//
+	//	*GcpFederationIdentity_Aws
+	Provider      isGcpFederationIdentity_Provider `protobuf_oneof:"provider"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GcpFederationIdentity) Reset() {
+	*x = GcpFederationIdentity{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GcpFederationIdentity) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GcpFederationIdentity) ProtoMessage() {}
+
+func (x *GcpFederationIdentity) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GcpFederationIdentity.ProtoReflect.Descriptor instead.
+func (*GcpFederationIdentity) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *GcpFederationIdentity) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *GcpFederationIdentity) GetAttributeCondition() string {
+	if x != nil {
+		return x.AttributeCondition
+	}
+	return ""
+}
+
+func (x *GcpFederationIdentity) GetProvider() isGcpFederationIdentity_Provider {
+	if x != nil {
+		return x.Provider
+	}
+	return nil
+}
+
+func (x *GcpFederationIdentity) GetAws() *GcpAwsProvider {
+	if x != nil {
+		if x, ok := x.Provider.(*GcpFederationIdentity_Aws); ok {
+			return x.Aws
+		}
+	}
+	return nil
+}
+
+type isGcpFederationIdentity_Provider interface {
+	isGcpFederationIdentity_Provider()
+}
+
+type GcpFederationIdentity_Aws struct {
+	Aws *GcpAwsProvider `protobuf:"bytes,3,opt,name=aws,proto3,oneof"`
+}
+
+func (*GcpFederationIdentity_Aws) isGcpFederationIdentity_Provider() {}
+
+// An AWS provider. Google maps assertion.arn to google.subject by default, so subject is the ARN of the role session
+// Scout signs as for the workspace.
+type GcpAwsProvider struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// AWS account to enter as the provider's account.
+	AccountId     string `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GcpAwsProvider) Reset() {
+	*x = GcpAwsProvider{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GcpAwsProvider) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GcpAwsProvider) ProtoMessage() {}
+
+func (x *GcpAwsProvider) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GcpAwsProvider.ProtoReflect.Descriptor instead.
+func (*GcpAwsProvider) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *GcpAwsProvider) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+// This deployment has no federation role, so drives can use only a stored service-account key.
+type GcpFederationNotConfigured struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GcpFederationNotConfigured) Reset() {
+	*x = GcpFederationNotConfigured{}
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GcpFederationNotConfigured) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GcpFederationNotConfigured) ProtoMessage() {}
+
+func (x *GcpFederationNotConfigured) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_file_store_v1_drives_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GcpFederationNotConfigured.ProtoReflect.Descriptor instead.
+func (*GcpFederationNotConfigured) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP(), []int{36}
+}
+
 var File_nominal_protos_file_store_v1_drives_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_file_store_v1_drives_proto_rawDesc = "" +
 	"\n" +
-	")nominal/protos/file_store/v1/drives.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a-nominal/protos/file_store/v1/file_store.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\"\xc3\x02\n" +
+	")nominal/protos/file_store/v1/drives.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a-nominal/protos/file_store/v1/file_store.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a!nominal/protos/gen/v1/error.proto\"\xc3\x02\n" +
 	"\x12CreateDriveRequest\x12K\n" +
 	"\rworkspace_rid\x18\x01 \x01(\tB&\x9a\xb2\x1a\"\n" +
 	" io.nominal.api.rids.WorkspaceRidR\fworkspaceRid\x12\xa8\x01\n" +
@@ -1789,6 +2198,13 @@ const file_nominal_protos_file_store_v1_drives_proto_rawDesc = "" +
 	"\x12connection_details\x18\x02 \x01(\v24.nominal.file_store.v1.VirtualDriveConnectionDetailsR\x11connectionDetails\"\x9a\x01\n" +
 	"\x1aUpdateVirtualDriveResponse\x122\n" +
 	"\x05drive\x18\x01 \x01(\v2\x1c.nominal.file_store.v1.DriveR\x05drive\x12H\n" +
+	"\rvirtual_drive\x18\x02 \x01(\v2#.nominal.file_store.v1.VirtualDriveR\fvirtualDrive\"\x9e\x01\n" +
+	"%UpdateVirtualDriveAllowedPathsRequest\x12?\n" +
+	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
+	"\x1cio.nominal.api.rids.DriveRidR\bdriveRid\x124\n" +
+	"\rallowed_paths\x18\x02 \x03(\tB\x0f\xbaH\f\x92\x01\t\x10\x14\"\x05r\x03\x18\x81\x01R\fallowedPaths\"\xa6\x01\n" +
+	"&UpdateVirtualDriveAllowedPathsResponse\x122\n" +
+	"\x05drive\x18\x01 \x01(\v2\x1c.nominal.file_store.v1.DriveR\x05drive\x12H\n" +
 	"\rvirtual_drive\x18\x02 \x01(\v2#.nominal.file_store.v1.VirtualDriveR\fvirtualDrive\"\xca\x02\n" +
 	"\x19UpdateDriveDetailsRequest\x12?\n" +
 	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
@@ -1831,7 +2247,24 @@ const file_nominal_protos_file_store_v1_drives_proto_rawDesc = "" +
 	"\x11skipped_by_reason\x18\x04 \x03(\v2#.nominal.file_store.v1.SkippedCountR\x0fskippedByReason\"e\n" +
 	"\fSkippedCount\x12?\n" +
 	"\x06reason\x18\x01 \x01(\x0e2'.nominal.file_store.v1.NotifySkipReasonR\x06reason\x12\x14\n" +
-	"\x05count\x18\x02 \x01(\x05R\x05count*\x92\x02\n" +
+	"\x05count\x18\x02 \x01(\x05R\x05count\"n\n" +
+	"\x1fGetGcpFederationIdentityRequest\x12K\n" +
+	"\rworkspace_rid\x18\x01 \x01(\tB&\x9a\xb2\x1a\"\n" +
+	" io.nominal.api.rids.WorkspaceRidR\fworkspaceRid\"\xd4\x01\n" +
+	" GetGcpFederationIdentityResponse\x12J\n" +
+	"\bidentity\x18\x01 \x01(\v2,.nominal.file_store.v1.GcpFederationIdentityH\x00R\bidentity\x12Z\n" +
+	"\x0enot_configured\x18\x02 \x01(\v21.nominal.file_store.v1.GcpFederationNotConfiguredH\x00R\rnotConfiguredB\b\n" +
+	"\x06result\"\xa9\x01\n" +
+	"\x15GcpFederationIdentity\x12\x18\n" +
+	"\asubject\x18\x01 \x01(\tR\asubject\x12/\n" +
+	"\x13attribute_condition\x18\x02 \x01(\tR\x12attributeCondition\x129\n" +
+	"\x03aws\x18\x03 \x01(\v2%.nominal.file_store.v1.GcpAwsProviderH\x00R\x03awsB\n" +
+	"\n" +
+	"\bprovider\"/\n" +
+	"\x0eGcpAwsProvider\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\"\x1c\n" +
+	"\x1aGcpFederationNotConfigured*\x92\x02\n" +
 	"\x10NotifySkipReason\x12\"\n" +
 	"\x1eNOTIFY_SKIP_REASON_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fNOTIFY_SKIP_REASON_WRONG_BUCKET\x10\x01\x12%\n" +
@@ -1839,7 +2272,7 @@ const file_nominal_protos_file_store_v1_drives_proto_rawDesc = "" +
 	" NOTIFY_SKIP_REASON_FOLDER_MARKER\x10\x03\x12#\n" +
 	"\x1fNOTIFY_SKIP_REASON_INVALID_PATH\x10\x04\x12 \n" +
 	"\x1cNOTIFY_SKIP_REASON_NOT_FOUND\x10\x05\x12!\n" +
-	"\x1dNOTIFY_SKIP_REASON_UNREADABLE\x10\x06*\xe3\x02\n" +
+	"\x1dNOTIFY_SKIP_REASON_UNREADABLE\x10\x06*\xfe\x03\n" +
 	"\x0fDriveAdminError\x12!\n" +
 	"\x1dDRIVE_ADMIN_ERROR_UNSPECIFIED\x10\x00\x12\\\n" +
 	")DRIVE_ADMIN_ERROR_DRIVE_ID_ALREADY_EXISTS\x10\x01\x1a-\xb2\xb2\x1a)\n" +
@@ -1847,23 +2280,87 @@ const file_nominal_protos_file_store_v1_drives_proto_rawDesc = "" +
 	")DRIVE_ADMIN_ERROR_VIRTUAL_DRIVE_NOT_FOUND\x10\x02\x1a(\xb2\xb2\x1a$\n" +
 	"\tNOT_FOUND\x12\x17Virtual drive not found\x12v\n" +
 	"5DRIVE_ADMIN_ERROR_INVALID_VIRTUAL_DRIVE_CONFIGURATION\x10\x03\x1a;\xb2\xb2\x1a7\n" +
-	"\x10INVALID_ARGUMENT\x12#Invalid virtual drive configuration2\xc4\x13\n" +
-	"\rDrivesService\x12\x86\x01\n" +
-	"\vCreateDrive\x12).nominal.file_store.v1.CreateDriveRequest\x1a*.nominal.file_store.v1.CreateDriveResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/file-store/v1/drives\x12\xa3\x01\n" +
-	"\x12CreateVirtualDrive\x120.nominal.file_store.v1.CreateVirtualDriveRequest\x1a1.nominal.file_store.v1.CreateVirtualDriveResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/file-store/v1/virtual-drives\x12\x86\x01\n" +
-	"\bGetDrive\x12&.nominal.file_store.v1.GetDriveRequest\x1a'.nominal.file_store.v1.GetDriveResponse\")\x82\xd3\xe4\x93\x02#\x12!/file-store/v1/drives/{drive_rid}\x12\xc0\x01\n" +
-	"\x16GetVirtualDriveDetails\x124.nominal.file_store.v1.GetVirtualDriveDetailsRequest\x1a5.nominal.file_store.v1.GetVirtualDriveDetailsResponse\"9\x82\xd3\xe4\x93\x023\x121/file-store/v1/virtual-drives/{drive_rid}/details\x12\xbc\x01\n" +
-	"\x15GetVirtualDriveStatus\x123.nominal.file_store.v1.GetVirtualDriveStatusRequest\x1a4.nominal.file_store.v1.GetVirtualDriveStatusResponse\"8\x82\xd3\xe4\x93\x022\x120/file-store/v1/virtual-drives/{drive_rid}/status\x12\xa6\x01\n" +
-	"\fGetDriveById\x12*.nominal.file_store.v1.GetDriveByIdRequest\x1a+.nominal.file_store.v1.GetDriveByIdResponse\"=\x82\xd3\xe4\x93\x027\x125/file-store/v1/workspaces/{workspace_rid}/drives/{id}\x12\xe0\x01\n" +
-	"\x1aGetVirtualDriveDetailsById\x128.nominal.file_store.v1.GetVirtualDriveDetailsByIdRequest\x1a9.nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse\"M\x82\xd3\xe4\x93\x02G\x12E/file-store/v1/workspaces/{workspace_rid}/virtual-drives/{id}/details\x12\xdc\x01\n" +
-	"\x19GetVirtualDriveStatusById\x127.nominal.file_store.v1.GetVirtualDriveStatusByIdRequest\x1a8.nominal.file_store.v1.GetVirtualDriveStatusByIdResponse\"L\x82\xd3\xe4\x93\x02F\x12D/file-store/v1/workspaces/{workspace_rid}/virtual-drives/{id}/status\x12\x9b\x01\n" +
+	"\x10INVALID_ARGUMENT\x12#Invalid virtual drive configuration\x12\x98\x01\n" +
+	"6DRIVE_ADMIN_ERROR_GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED\x10\x04\x1a\\\xb2\xb2\x1aX\n" +
+	"\x13FAILED_PRECONDITION\x12AWorkload identity federation is not configured on this deployment2\x9f\x1d\n" +
+	"\rDrivesService\x12\xac\x01\n" +
+	"\vCreateDrive\x12).nominal.file_store.v1.CreateDriveRequest\x1a*.nominal.file_store.v1.CreateDriveResponse\"F\xba\xb2\x1a\"\n" +
+	" \n" +
+	"\x1cworkspace:edit_configuration\"\x00\x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/file-store/v1/drives\x12\xc4\x01\n" +
+	"\x12CreateVirtualDrive\x120.nominal.file_store.v1.CreateVirtualDriveRequest\x1a1.nominal.file_store.v1.CreateVirtualDriveResponse\"I\xba\xb2\x1a\x1d\n" +
+	"\x1b\n" +
+	"\x17workspace:attach_secret\"\x00\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/file-store/v1/virtual-drives\x12\xae\x01\n" +
+	"\bGetDrive\x12&.nominal.file_store.v1.GetDriveRequest\x1a'.nominal.file_store.v1.GetDriveResponse\"Q\xba\xb2\x1a$\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x02#\x12!/file-store/v1/drives/{drive_rid}\x12\x98\x02\n" +
+	"\x16GetVirtualDriveDetails\x124.nominal.file_store.v1.GetVirtualDriveDetailsRequest\x1a5.nominal.file_store.v1.GetVirtualDriveDetailsResponse\"\x90\x01\xba\xb2\x1aS\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\n" +
+	"-\n" +
+	"\x1edrive:read_connection_metadata\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x023\x121/file-store/v1/virtual-drives/{drive_rid}/details\x12\xe4\x01\n" +
+	"\x15GetVirtualDriveStatus\x123.nominal.file_store.v1.GetVirtualDriveStatusRequest\x1a4.nominal.file_store.v1.GetVirtualDriveStatusResponse\"`\xba\xb2\x1a$\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x022\x120/file-store/v1/virtual-drives/{drive_rid}/status\x12\xbe\x01\n" +
+	"\fGetDriveById\x12*.nominal.file_store.v1.GetDriveByIdRequest\x1a+.nominal.file_store.v1.GetDriveByIdResponse\"U\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x027\x125/file-store/v1/workspaces/{workspace_rid}/drives/{id}\x12\xf8\x01\n" +
+	"\x1aGetVirtualDriveDetailsById\x128.nominal.file_store.v1.GetVirtualDriveDetailsByIdRequest\x1a9.nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse\"e\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02G\x12E/file-store/v1/workspaces/{workspace_rid}/virtual-drives/{id}/details\x12\xf4\x01\n" +
+	"\x19GetVirtualDriveStatusById\x127.nominal.file_store.v1.GetVirtualDriveStatusByIdRequest\x1a8.nominal.file_store.v1.GetVirtualDriveStatusByIdResponse\"d\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02F\x12D/file-store/v1/workspaces/{workspace_rid}/virtual-drives/{id}/status\x12\xb3\x01\n" +
 	"\n" +
-	"ListDrives\x12(.nominal.file_store.v1.ListDrivesRequest\x1a).nominal.file_store.v1.ListDrivesResponse\"8\x82\xd3\xe4\x93\x022\x120/file-store/v1/workspaces/{workspace_rid}/drives\x12\xaf\x01\n" +
-	"\x12UpdateVirtualDrive\x120.nominal.file_store.v1.UpdateVirtualDriveRequest\x1a1.nominal.file_store.v1.UpdateVirtualDriveResponse\"4\x82\xd3\xe4\x93\x02.:\x01*\x1a)/file-store/v1/virtual-drives/{drive_rid}\x12\xa7\x01\n" +
-	"\x12UpdateDriveDetails\x120.nominal.file_store.v1.UpdateDriveDetailsRequest\x1a1.nominal.file_store.v1.UpdateDriveDetailsResponse\",\x82\xd3\xe4\x93\x02&:\x01*\x1a!/file-store/v1/drives/{drive_rid}\x12\x9d\x01\n" +
-	"\fArchiveDrive\x12*.nominal.file_store.v1.ArchiveDriveRequest\x1a+.nominal.file_store.v1.ArchiveDriveResponse\"4\x82\xd3\xe4\x93\x02.:\x01*\")/file-store/v1/drives/{drive_rid}/archive\x12\xa5\x01\n" +
-	"\x0eUnarchiveDrive\x12,.nominal.file_store.v1.UnarchiveDriveRequest\x1a-.nominal.file_store.v1.UnarchiveDriveResponse\"6\x82\xd3\xe4\x93\x020:\x01*\"+/file-store/v1/drives/{drive_rid}/unarchive\x12\xcb\x01\n" +
-	"\x17NotifyVirtualDriveFiles\x125.nominal.file_store.v1.NotifyVirtualDriveFilesRequest\x1a6.nominal.file_store.v1.NotifyVirtualDriveFilesResponse\"A\x82\xd3\xe4\x93\x02;:\x01*\"6/file-store/v1/virtual-drives/{drive_rid}/files/notifyB\xf1\x01\n" +
+	"ListDrives\x12(.nominal.file_store.v1.ListDrivesRequest\x1a).nominal.file_store.v1.ListDrivesResponse\"P\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x022\x120/file-store/v1/workspaces/{workspace_rid}/drives\x12\xf4\x01\n" +
+	"\x12UpdateVirtualDrive\x120.nominal.file_store.v1.UpdateVirtualDriveRequest\x1a1.nominal.file_store.v1.UpdateVirtualDriveResponse\"y\xba\xb2\x1aA\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\n" +
+	"\x1b\n" +
+	"\x17workspace:attach_secret\"\x00\x82\xd3\xe4\x93\x02.:\x01*\x1a)/file-store/v1/virtual-drives/{drive_rid}\x12\xa7\x02\n" +
+	"\x1eUpdateVirtualDriveAllowedPaths\x12<.nominal.file_store.v1.UpdateVirtualDriveAllowedPathsRequest\x1a=.nominal.file_store.v1.UpdateVirtualDriveAllowedPathsResponse\"\x87\x01\xba\xb2\x1aA\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\n" +
+	"\x1b\n" +
+	"\x17workspace:attach_secret\"\x00\x82\xd3\xe4\x93\x02<:\x01*\x1a7/file-store/v1/virtual-drives/{drive_rid}/allowed-paths\x12\xf3\x01\n" +
+	"\x12UpdateDriveDetails\x120.nominal.file_store.v1.UpdateDriveDetailsRequest\x1a1.nominal.file_store.v1.UpdateDriveDetailsResponse\"x\xba\xb2\x1aH\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\n" +
+	"\"\n" +
+	"\x13drive:edit_metadata\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x02&:\x01*\x1a!/file-store/v1/drives/{drive_rid}\x12\xea\x01\n" +
+	"\fArchiveDrive\x12*.nominal.file_store.v1.ArchiveDriveRequest\x1a+.nominal.file_store.v1.ArchiveDriveResponse\"\x80\x01\xba\xb2\x1aH\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\n" +
+	"\"\n" +
+	"\x13drive:edit_metadata\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x02.:\x01*\")/file-store/v1/drives/{drive_rid}/archive\x12\xf2\x01\n" +
+	"\x0eUnarchiveDrive\x12,.nominal.file_store.v1.UnarchiveDriveRequest\x1a-.nominal.file_store.v1.UnarchiveDriveResponse\"\x82\x01\xba\xb2\x1aH\n" +
+	"\"\n" +
+	"\x13drive:read_metadata\x12\v\n" +
+	"\tdrive_rid\n" +
+	"\"\n" +
+	"\x13drive:edit_metadata\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x020:\x01*\"+/file-store/v1/drives/{drive_rid}/unarchive\x12\x91\x02\n" +
+	"\x17NotifyVirtualDriveFiles\x125.nominal.file_store.v1.NotifyVirtualDriveFilesRequest\x1a6.nominal.file_store.v1.NotifyVirtualDriveFilesResponse\"\x86\x01\xba\xb2\x1aA\n" +
+	"\x1e\n" +
+	"\x0fdrive:read_file\x12\v\n" +
+	"\tdrive_rid\n" +
+	"\x1f\n" +
+	"\x10drive:write_file\x12\v\n" +
+	"\tdrive_rid\x82\xd3\xe4\x93\x02;:\x01*\"6/file-store/v1/virtual-drives/{drive_rid}/files/notify\x12\xee\x01\n" +
+	"\x18GetGcpFederationIdentity\x126.nominal.file_store.v1.GetGcpFederationIdentityRequest\x1a7.nominal.file_store.v1.GetGcpFederationIdentityResponse\"a\xba\xb2\x1a\x14\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\x82\xd3\xe4\x93\x02C\x12A/file-store/v1/workspaces/{workspace_rid}/gcp-federation-identityB\xf1\x01\n" +
 	"\x19com.nominal.file_store.v1B\vDrivesProtoP\x01ZUgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/file_store/v1;file_storev1\xa2\x02\x03NFX\xaa\x02\x14Nominal.FileStore.V1\xca\x02\x14Nominal\\FileStore\\V1\xe2\x02 Nominal\\FileStore\\V1\\GPBMetadata\xea\x02\x16Nominal::FileStore::V1b\x06proto3"
 
 var (
@@ -1879,104 +2376,120 @@ func file_nominal_protos_file_store_v1_drives_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_file_store_v1_drives_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_nominal_protos_file_store_v1_drives_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_nominal_protos_file_store_v1_drives_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
 var file_nominal_protos_file_store_v1_drives_proto_goTypes = []any{
-	(NotifySkipReason)(0),                      // 0: nominal.file_store.v1.NotifySkipReason
-	(DriveAdminError)(0),                       // 1: nominal.file_store.v1.DriveAdminError
-	(*CreateDriveRequest)(nil),                 // 2: nominal.file_store.v1.CreateDriveRequest
-	(*CreateDriveResponse)(nil),                // 3: nominal.file_store.v1.CreateDriveResponse
-	(*CreateVirtualDriveRequest)(nil),          // 4: nominal.file_store.v1.CreateVirtualDriveRequest
-	(*CreateVirtualDriveResponse)(nil),         // 5: nominal.file_store.v1.CreateVirtualDriveResponse
-	(*GetDriveRequest)(nil),                    // 6: nominal.file_store.v1.GetDriveRequest
-	(*GetDriveResponse)(nil),                   // 7: nominal.file_store.v1.GetDriveResponse
-	(*GetVirtualDriveDetailsRequest)(nil),      // 8: nominal.file_store.v1.GetVirtualDriveDetailsRequest
-	(*GetVirtualDriveDetailsResponse)(nil),     // 9: nominal.file_store.v1.GetVirtualDriveDetailsResponse
-	(*GetVirtualDriveStatusRequest)(nil),       // 10: nominal.file_store.v1.GetVirtualDriveStatusRequest
-	(*GetVirtualDriveStatusResponse)(nil),      // 11: nominal.file_store.v1.GetVirtualDriveStatusResponse
-	(*GetDriveByIdRequest)(nil),                // 12: nominal.file_store.v1.GetDriveByIdRequest
-	(*GetDriveByIdResponse)(nil),               // 13: nominal.file_store.v1.GetDriveByIdResponse
-	(*GetVirtualDriveDetailsByIdRequest)(nil),  // 14: nominal.file_store.v1.GetVirtualDriveDetailsByIdRequest
-	(*GetVirtualDriveDetailsByIdResponse)(nil), // 15: nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse
-	(*GetVirtualDriveStatusByIdRequest)(nil),   // 16: nominal.file_store.v1.GetVirtualDriveStatusByIdRequest
-	(*GetVirtualDriveStatusByIdResponse)(nil),  // 17: nominal.file_store.v1.GetVirtualDriveStatusByIdResponse
-	(*ListDrivesRequest)(nil),                  // 18: nominal.file_store.v1.ListDrivesRequest
-	(*ListDrivesResponse)(nil),                 // 19: nominal.file_store.v1.ListDrivesResponse
-	(*UpdateVirtualDriveRequest)(nil),          // 20: nominal.file_store.v1.UpdateVirtualDriveRequest
-	(*UpdateVirtualDriveResponse)(nil),         // 21: nominal.file_store.v1.UpdateVirtualDriveResponse
-	(*UpdateDriveDetailsRequest)(nil),          // 22: nominal.file_store.v1.UpdateDriveDetailsRequest
-	(*UpdateDriveDetailsResponse)(nil),         // 23: nominal.file_store.v1.UpdateDriveDetailsResponse
-	(*ArchiveDriveRequest)(nil),                // 24: nominal.file_store.v1.ArchiveDriveRequest
-	(*ArchiveDriveResponse)(nil),               // 25: nominal.file_store.v1.ArchiveDriveResponse
-	(*UnarchiveDriveRequest)(nil),              // 26: nominal.file_store.v1.UnarchiveDriveRequest
-	(*UnarchiveDriveResponse)(nil),             // 27: nominal.file_store.v1.UnarchiveDriveResponse
-	(*NotifyVirtualDriveFilesRequest)(nil),     // 28: nominal.file_store.v1.NotifyVirtualDriveFilesRequest
-	(*NotifiedObject)(nil),                     // 29: nominal.file_store.v1.NotifiedObject
-	(*NotifyVirtualDriveFilesResponse)(nil),    // 30: nominal.file_store.v1.NotifyVirtualDriveFilesResponse
-	(*SkippedCount)(nil),                       // 31: nominal.file_store.v1.SkippedCount
-	nil,                                        // 32: nominal.file_store.v1.NotifiedObject.TagsEntry
-	(*Drive)(nil),                              // 33: nominal.file_store.v1.Drive
-	(*VirtualDriveConnectionDetails)(nil),      // 34: nominal.file_store.v1.VirtualDriveConnectionDetails
-	(*VirtualDrive)(nil),                       // 35: nominal.file_store.v1.VirtualDrive
-	(*VirtualDriveDetails)(nil),                // 36: nominal.file_store.v1.VirtualDriveDetails
-	(*VirtualDriveStatus)(nil),                 // 37: nominal.file_store.v1.VirtualDriveStatus
+	(NotifySkipReason)(0),                          // 0: nominal.file_store.v1.NotifySkipReason
+	(DriveAdminError)(0),                           // 1: nominal.file_store.v1.DriveAdminError
+	(*CreateDriveRequest)(nil),                     // 2: nominal.file_store.v1.CreateDriveRequest
+	(*CreateDriveResponse)(nil),                    // 3: nominal.file_store.v1.CreateDriveResponse
+	(*CreateVirtualDriveRequest)(nil),              // 4: nominal.file_store.v1.CreateVirtualDriveRequest
+	(*CreateVirtualDriveResponse)(nil),             // 5: nominal.file_store.v1.CreateVirtualDriveResponse
+	(*GetDriveRequest)(nil),                        // 6: nominal.file_store.v1.GetDriveRequest
+	(*GetDriveResponse)(nil),                       // 7: nominal.file_store.v1.GetDriveResponse
+	(*GetVirtualDriveDetailsRequest)(nil),          // 8: nominal.file_store.v1.GetVirtualDriveDetailsRequest
+	(*GetVirtualDriveDetailsResponse)(nil),         // 9: nominal.file_store.v1.GetVirtualDriveDetailsResponse
+	(*GetVirtualDriveStatusRequest)(nil),           // 10: nominal.file_store.v1.GetVirtualDriveStatusRequest
+	(*GetVirtualDriveStatusResponse)(nil),          // 11: nominal.file_store.v1.GetVirtualDriveStatusResponse
+	(*GetDriveByIdRequest)(nil),                    // 12: nominal.file_store.v1.GetDriveByIdRequest
+	(*GetDriveByIdResponse)(nil),                   // 13: nominal.file_store.v1.GetDriveByIdResponse
+	(*GetVirtualDriveDetailsByIdRequest)(nil),      // 14: nominal.file_store.v1.GetVirtualDriveDetailsByIdRequest
+	(*GetVirtualDriveDetailsByIdResponse)(nil),     // 15: nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse
+	(*GetVirtualDriveStatusByIdRequest)(nil),       // 16: nominal.file_store.v1.GetVirtualDriveStatusByIdRequest
+	(*GetVirtualDriveStatusByIdResponse)(nil),      // 17: nominal.file_store.v1.GetVirtualDriveStatusByIdResponse
+	(*ListDrivesRequest)(nil),                      // 18: nominal.file_store.v1.ListDrivesRequest
+	(*ListDrivesResponse)(nil),                     // 19: nominal.file_store.v1.ListDrivesResponse
+	(*UpdateVirtualDriveRequest)(nil),              // 20: nominal.file_store.v1.UpdateVirtualDriveRequest
+	(*UpdateVirtualDriveResponse)(nil),             // 21: nominal.file_store.v1.UpdateVirtualDriveResponse
+	(*UpdateVirtualDriveAllowedPathsRequest)(nil),  // 22: nominal.file_store.v1.UpdateVirtualDriveAllowedPathsRequest
+	(*UpdateVirtualDriveAllowedPathsResponse)(nil), // 23: nominal.file_store.v1.UpdateVirtualDriveAllowedPathsResponse
+	(*UpdateDriveDetailsRequest)(nil),              // 24: nominal.file_store.v1.UpdateDriveDetailsRequest
+	(*UpdateDriveDetailsResponse)(nil),             // 25: nominal.file_store.v1.UpdateDriveDetailsResponse
+	(*ArchiveDriveRequest)(nil),                    // 26: nominal.file_store.v1.ArchiveDriveRequest
+	(*ArchiveDriveResponse)(nil),                   // 27: nominal.file_store.v1.ArchiveDriveResponse
+	(*UnarchiveDriveRequest)(nil),                  // 28: nominal.file_store.v1.UnarchiveDriveRequest
+	(*UnarchiveDriveResponse)(nil),                 // 29: nominal.file_store.v1.UnarchiveDriveResponse
+	(*NotifyVirtualDriveFilesRequest)(nil),         // 30: nominal.file_store.v1.NotifyVirtualDriveFilesRequest
+	(*NotifiedObject)(nil),                         // 31: nominal.file_store.v1.NotifiedObject
+	(*NotifyVirtualDriveFilesResponse)(nil),        // 32: nominal.file_store.v1.NotifyVirtualDriveFilesResponse
+	(*SkippedCount)(nil),                           // 33: nominal.file_store.v1.SkippedCount
+	(*GetGcpFederationIdentityRequest)(nil),        // 34: nominal.file_store.v1.GetGcpFederationIdentityRequest
+	(*GetGcpFederationIdentityResponse)(nil),       // 35: nominal.file_store.v1.GetGcpFederationIdentityResponse
+	(*GcpFederationIdentity)(nil),                  // 36: nominal.file_store.v1.GcpFederationIdentity
+	(*GcpAwsProvider)(nil),                         // 37: nominal.file_store.v1.GcpAwsProvider
+	(*GcpFederationNotConfigured)(nil),             // 38: nominal.file_store.v1.GcpFederationNotConfigured
+	nil,                                            // 39: nominal.file_store.v1.NotifiedObject.TagsEntry
+	(*Drive)(nil),                                  // 40: nominal.file_store.v1.Drive
+	(*VirtualDriveConnectionDetails)(nil),          // 41: nominal.file_store.v1.VirtualDriveConnectionDetails
+	(*VirtualDrive)(nil),                           // 42: nominal.file_store.v1.VirtualDrive
+	(*VirtualDriveDetails)(nil),                    // 43: nominal.file_store.v1.VirtualDriveDetails
+	(*VirtualDriveStatus)(nil),                     // 44: nominal.file_store.v1.VirtualDriveStatus
 }
 var file_nominal_protos_file_store_v1_drives_proto_depIdxs = []int32{
-	33, // 0: nominal.file_store.v1.CreateDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
-	34, // 1: nominal.file_store.v1.CreateVirtualDriveRequest.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
-	33, // 2: nominal.file_store.v1.CreateVirtualDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
-	35, // 3: nominal.file_store.v1.CreateVirtualDriveResponse.virtual_drive:type_name -> nominal.file_store.v1.VirtualDrive
-	33, // 4: nominal.file_store.v1.GetDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
-	33, // 5: nominal.file_store.v1.GetVirtualDriveDetailsResponse.drive:type_name -> nominal.file_store.v1.Drive
-	36, // 6: nominal.file_store.v1.GetVirtualDriveDetailsResponse.virtual_drive_details:type_name -> nominal.file_store.v1.VirtualDriveDetails
-	37, // 7: nominal.file_store.v1.GetVirtualDriveStatusResponse.status:type_name -> nominal.file_store.v1.VirtualDriveStatus
-	33, // 8: nominal.file_store.v1.GetDriveByIdResponse.drive:type_name -> nominal.file_store.v1.Drive
-	33, // 9: nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse.drive:type_name -> nominal.file_store.v1.Drive
-	36, // 10: nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse.virtual_drive_details:type_name -> nominal.file_store.v1.VirtualDriveDetails
-	37, // 11: nominal.file_store.v1.GetVirtualDriveStatusByIdResponse.status:type_name -> nominal.file_store.v1.VirtualDriveStatus
-	33, // 12: nominal.file_store.v1.ListDrivesResponse.drives:type_name -> nominal.file_store.v1.Drive
-	34, // 13: nominal.file_store.v1.UpdateVirtualDriveRequest.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
-	33, // 14: nominal.file_store.v1.UpdateVirtualDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
-	35, // 15: nominal.file_store.v1.UpdateVirtualDriveResponse.virtual_drive:type_name -> nominal.file_store.v1.VirtualDrive
-	33, // 16: nominal.file_store.v1.UpdateDriveDetailsResponse.drive:type_name -> nominal.file_store.v1.Drive
-	33, // 17: nominal.file_store.v1.ArchiveDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
-	33, // 18: nominal.file_store.v1.UnarchiveDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
-	29, // 19: nominal.file_store.v1.NotifyVirtualDriveFilesRequest.objects:type_name -> nominal.file_store.v1.NotifiedObject
-	32, // 20: nominal.file_store.v1.NotifiedObject.tags:type_name -> nominal.file_store.v1.NotifiedObject.TagsEntry
-	31, // 21: nominal.file_store.v1.NotifyVirtualDriveFilesResponse.skipped_by_reason:type_name -> nominal.file_store.v1.SkippedCount
-	0,  // 22: nominal.file_store.v1.SkippedCount.reason:type_name -> nominal.file_store.v1.NotifySkipReason
-	2,  // 23: nominal.file_store.v1.DrivesService.CreateDrive:input_type -> nominal.file_store.v1.CreateDriveRequest
-	4,  // 24: nominal.file_store.v1.DrivesService.CreateVirtualDrive:input_type -> nominal.file_store.v1.CreateVirtualDriveRequest
-	6,  // 25: nominal.file_store.v1.DrivesService.GetDrive:input_type -> nominal.file_store.v1.GetDriveRequest
-	8,  // 26: nominal.file_store.v1.DrivesService.GetVirtualDriveDetails:input_type -> nominal.file_store.v1.GetVirtualDriveDetailsRequest
-	10, // 27: nominal.file_store.v1.DrivesService.GetVirtualDriveStatus:input_type -> nominal.file_store.v1.GetVirtualDriveStatusRequest
-	12, // 28: nominal.file_store.v1.DrivesService.GetDriveById:input_type -> nominal.file_store.v1.GetDriveByIdRequest
-	14, // 29: nominal.file_store.v1.DrivesService.GetVirtualDriveDetailsById:input_type -> nominal.file_store.v1.GetVirtualDriveDetailsByIdRequest
-	16, // 30: nominal.file_store.v1.DrivesService.GetVirtualDriveStatusById:input_type -> nominal.file_store.v1.GetVirtualDriveStatusByIdRequest
-	18, // 31: nominal.file_store.v1.DrivesService.ListDrives:input_type -> nominal.file_store.v1.ListDrivesRequest
-	20, // 32: nominal.file_store.v1.DrivesService.UpdateVirtualDrive:input_type -> nominal.file_store.v1.UpdateVirtualDriveRequest
-	22, // 33: nominal.file_store.v1.DrivesService.UpdateDriveDetails:input_type -> nominal.file_store.v1.UpdateDriveDetailsRequest
-	24, // 34: nominal.file_store.v1.DrivesService.ArchiveDrive:input_type -> nominal.file_store.v1.ArchiveDriveRequest
-	26, // 35: nominal.file_store.v1.DrivesService.UnarchiveDrive:input_type -> nominal.file_store.v1.UnarchiveDriveRequest
-	28, // 36: nominal.file_store.v1.DrivesService.NotifyVirtualDriveFiles:input_type -> nominal.file_store.v1.NotifyVirtualDriveFilesRequest
-	3,  // 37: nominal.file_store.v1.DrivesService.CreateDrive:output_type -> nominal.file_store.v1.CreateDriveResponse
-	5,  // 38: nominal.file_store.v1.DrivesService.CreateVirtualDrive:output_type -> nominal.file_store.v1.CreateVirtualDriveResponse
-	7,  // 39: nominal.file_store.v1.DrivesService.GetDrive:output_type -> nominal.file_store.v1.GetDriveResponse
-	9,  // 40: nominal.file_store.v1.DrivesService.GetVirtualDriveDetails:output_type -> nominal.file_store.v1.GetVirtualDriveDetailsResponse
-	11, // 41: nominal.file_store.v1.DrivesService.GetVirtualDriveStatus:output_type -> nominal.file_store.v1.GetVirtualDriveStatusResponse
-	13, // 42: nominal.file_store.v1.DrivesService.GetDriveById:output_type -> nominal.file_store.v1.GetDriveByIdResponse
-	15, // 43: nominal.file_store.v1.DrivesService.GetVirtualDriveDetailsById:output_type -> nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse
-	17, // 44: nominal.file_store.v1.DrivesService.GetVirtualDriveStatusById:output_type -> nominal.file_store.v1.GetVirtualDriveStatusByIdResponse
-	19, // 45: nominal.file_store.v1.DrivesService.ListDrives:output_type -> nominal.file_store.v1.ListDrivesResponse
-	21, // 46: nominal.file_store.v1.DrivesService.UpdateVirtualDrive:output_type -> nominal.file_store.v1.UpdateVirtualDriveResponse
-	23, // 47: nominal.file_store.v1.DrivesService.UpdateDriveDetails:output_type -> nominal.file_store.v1.UpdateDriveDetailsResponse
-	25, // 48: nominal.file_store.v1.DrivesService.ArchiveDrive:output_type -> nominal.file_store.v1.ArchiveDriveResponse
-	27, // 49: nominal.file_store.v1.DrivesService.UnarchiveDrive:output_type -> nominal.file_store.v1.UnarchiveDriveResponse
-	30, // 50: nominal.file_store.v1.DrivesService.NotifyVirtualDriveFiles:output_type -> nominal.file_store.v1.NotifyVirtualDriveFilesResponse
-	37, // [37:51] is the sub-list for method output_type
-	23, // [23:37] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	40, // 0: nominal.file_store.v1.CreateDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
+	41, // 1: nominal.file_store.v1.CreateVirtualDriveRequest.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
+	40, // 2: nominal.file_store.v1.CreateVirtualDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
+	42, // 3: nominal.file_store.v1.CreateVirtualDriveResponse.virtual_drive:type_name -> nominal.file_store.v1.VirtualDrive
+	40, // 4: nominal.file_store.v1.GetDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
+	40, // 5: nominal.file_store.v1.GetVirtualDriveDetailsResponse.drive:type_name -> nominal.file_store.v1.Drive
+	43, // 6: nominal.file_store.v1.GetVirtualDriveDetailsResponse.virtual_drive_details:type_name -> nominal.file_store.v1.VirtualDriveDetails
+	44, // 7: nominal.file_store.v1.GetVirtualDriveStatusResponse.status:type_name -> nominal.file_store.v1.VirtualDriveStatus
+	40, // 8: nominal.file_store.v1.GetDriveByIdResponse.drive:type_name -> nominal.file_store.v1.Drive
+	40, // 9: nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse.drive:type_name -> nominal.file_store.v1.Drive
+	43, // 10: nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse.virtual_drive_details:type_name -> nominal.file_store.v1.VirtualDriveDetails
+	44, // 11: nominal.file_store.v1.GetVirtualDriveStatusByIdResponse.status:type_name -> nominal.file_store.v1.VirtualDriveStatus
+	40, // 12: nominal.file_store.v1.ListDrivesResponse.drives:type_name -> nominal.file_store.v1.Drive
+	41, // 13: nominal.file_store.v1.UpdateVirtualDriveRequest.connection_details:type_name -> nominal.file_store.v1.VirtualDriveConnectionDetails
+	40, // 14: nominal.file_store.v1.UpdateVirtualDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
+	42, // 15: nominal.file_store.v1.UpdateVirtualDriveResponse.virtual_drive:type_name -> nominal.file_store.v1.VirtualDrive
+	40, // 16: nominal.file_store.v1.UpdateVirtualDriveAllowedPathsResponse.drive:type_name -> nominal.file_store.v1.Drive
+	42, // 17: nominal.file_store.v1.UpdateVirtualDriveAllowedPathsResponse.virtual_drive:type_name -> nominal.file_store.v1.VirtualDrive
+	40, // 18: nominal.file_store.v1.UpdateDriveDetailsResponse.drive:type_name -> nominal.file_store.v1.Drive
+	40, // 19: nominal.file_store.v1.ArchiveDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
+	40, // 20: nominal.file_store.v1.UnarchiveDriveResponse.drive:type_name -> nominal.file_store.v1.Drive
+	31, // 21: nominal.file_store.v1.NotifyVirtualDriveFilesRequest.objects:type_name -> nominal.file_store.v1.NotifiedObject
+	39, // 22: nominal.file_store.v1.NotifiedObject.tags:type_name -> nominal.file_store.v1.NotifiedObject.TagsEntry
+	33, // 23: nominal.file_store.v1.NotifyVirtualDriveFilesResponse.skipped_by_reason:type_name -> nominal.file_store.v1.SkippedCount
+	0,  // 24: nominal.file_store.v1.SkippedCount.reason:type_name -> nominal.file_store.v1.NotifySkipReason
+	36, // 25: nominal.file_store.v1.GetGcpFederationIdentityResponse.identity:type_name -> nominal.file_store.v1.GcpFederationIdentity
+	38, // 26: nominal.file_store.v1.GetGcpFederationIdentityResponse.not_configured:type_name -> nominal.file_store.v1.GcpFederationNotConfigured
+	37, // 27: nominal.file_store.v1.GcpFederationIdentity.aws:type_name -> nominal.file_store.v1.GcpAwsProvider
+	2,  // 28: nominal.file_store.v1.DrivesService.CreateDrive:input_type -> nominal.file_store.v1.CreateDriveRequest
+	4,  // 29: nominal.file_store.v1.DrivesService.CreateVirtualDrive:input_type -> nominal.file_store.v1.CreateVirtualDriveRequest
+	6,  // 30: nominal.file_store.v1.DrivesService.GetDrive:input_type -> nominal.file_store.v1.GetDriveRequest
+	8,  // 31: nominal.file_store.v1.DrivesService.GetVirtualDriveDetails:input_type -> nominal.file_store.v1.GetVirtualDriveDetailsRequest
+	10, // 32: nominal.file_store.v1.DrivesService.GetVirtualDriveStatus:input_type -> nominal.file_store.v1.GetVirtualDriveStatusRequest
+	12, // 33: nominal.file_store.v1.DrivesService.GetDriveById:input_type -> nominal.file_store.v1.GetDriveByIdRequest
+	14, // 34: nominal.file_store.v1.DrivesService.GetVirtualDriveDetailsById:input_type -> nominal.file_store.v1.GetVirtualDriveDetailsByIdRequest
+	16, // 35: nominal.file_store.v1.DrivesService.GetVirtualDriveStatusById:input_type -> nominal.file_store.v1.GetVirtualDriveStatusByIdRequest
+	18, // 36: nominal.file_store.v1.DrivesService.ListDrives:input_type -> nominal.file_store.v1.ListDrivesRequest
+	20, // 37: nominal.file_store.v1.DrivesService.UpdateVirtualDrive:input_type -> nominal.file_store.v1.UpdateVirtualDriveRequest
+	22, // 38: nominal.file_store.v1.DrivesService.UpdateVirtualDriveAllowedPaths:input_type -> nominal.file_store.v1.UpdateVirtualDriveAllowedPathsRequest
+	24, // 39: nominal.file_store.v1.DrivesService.UpdateDriveDetails:input_type -> nominal.file_store.v1.UpdateDriveDetailsRequest
+	26, // 40: nominal.file_store.v1.DrivesService.ArchiveDrive:input_type -> nominal.file_store.v1.ArchiveDriveRequest
+	28, // 41: nominal.file_store.v1.DrivesService.UnarchiveDrive:input_type -> nominal.file_store.v1.UnarchiveDriveRequest
+	30, // 42: nominal.file_store.v1.DrivesService.NotifyVirtualDriveFiles:input_type -> nominal.file_store.v1.NotifyVirtualDriveFilesRequest
+	34, // 43: nominal.file_store.v1.DrivesService.GetGcpFederationIdentity:input_type -> nominal.file_store.v1.GetGcpFederationIdentityRequest
+	3,  // 44: nominal.file_store.v1.DrivesService.CreateDrive:output_type -> nominal.file_store.v1.CreateDriveResponse
+	5,  // 45: nominal.file_store.v1.DrivesService.CreateVirtualDrive:output_type -> nominal.file_store.v1.CreateVirtualDriveResponse
+	7,  // 46: nominal.file_store.v1.DrivesService.GetDrive:output_type -> nominal.file_store.v1.GetDriveResponse
+	9,  // 47: nominal.file_store.v1.DrivesService.GetVirtualDriveDetails:output_type -> nominal.file_store.v1.GetVirtualDriveDetailsResponse
+	11, // 48: nominal.file_store.v1.DrivesService.GetVirtualDriveStatus:output_type -> nominal.file_store.v1.GetVirtualDriveStatusResponse
+	13, // 49: nominal.file_store.v1.DrivesService.GetDriveById:output_type -> nominal.file_store.v1.GetDriveByIdResponse
+	15, // 50: nominal.file_store.v1.DrivesService.GetVirtualDriveDetailsById:output_type -> nominal.file_store.v1.GetVirtualDriveDetailsByIdResponse
+	17, // 51: nominal.file_store.v1.DrivesService.GetVirtualDriveStatusById:output_type -> nominal.file_store.v1.GetVirtualDriveStatusByIdResponse
+	19, // 52: nominal.file_store.v1.DrivesService.ListDrives:output_type -> nominal.file_store.v1.ListDrivesResponse
+	21, // 53: nominal.file_store.v1.DrivesService.UpdateVirtualDrive:output_type -> nominal.file_store.v1.UpdateVirtualDriveResponse
+	23, // 54: nominal.file_store.v1.DrivesService.UpdateVirtualDriveAllowedPaths:output_type -> nominal.file_store.v1.UpdateVirtualDriveAllowedPathsResponse
+	25, // 55: nominal.file_store.v1.DrivesService.UpdateDriveDetails:output_type -> nominal.file_store.v1.UpdateDriveDetailsResponse
+	27, // 56: nominal.file_store.v1.DrivesService.ArchiveDrive:output_type -> nominal.file_store.v1.ArchiveDriveResponse
+	29, // 57: nominal.file_store.v1.DrivesService.UnarchiveDrive:output_type -> nominal.file_store.v1.UnarchiveDriveResponse
+	32, // 58: nominal.file_store.v1.DrivesService.NotifyVirtualDriveFiles:output_type -> nominal.file_store.v1.NotifyVirtualDriveFilesResponse
+	35, // 59: nominal.file_store.v1.DrivesService.GetGcpFederationIdentity:output_type -> nominal.file_store.v1.GetGcpFederationIdentityResponse
+	44, // [44:60] is the sub-list for method output_type
+	28, // [28:44] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_file_store_v1_drives_proto_init() }
@@ -1989,14 +2502,21 @@ func file_nominal_protos_file_store_v1_drives_proto_init() {
 	file_nominal_protos_file_store_v1_drives_proto_msgTypes[2].OneofWrappers = []any{}
 	file_nominal_protos_file_store_v1_drives_proto_msgTypes[16].OneofWrappers = []any{}
 	file_nominal_protos_file_store_v1_drives_proto_msgTypes[17].OneofWrappers = []any{}
-	file_nominal_protos_file_store_v1_drives_proto_msgTypes[20].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_drives_proto_msgTypes[22].OneofWrappers = []any{}
+	file_nominal_protos_file_store_v1_drives_proto_msgTypes[33].OneofWrappers = []any{
+		(*GetGcpFederationIdentityResponse_Identity)(nil),
+		(*GetGcpFederationIdentityResponse_NotConfigured)(nil),
+	}
+	file_nominal_protos_file_store_v1_drives_proto_msgTypes[34].OneofWrappers = []any{
+		(*GcpFederationIdentity_Aws)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_file_store_v1_drives_proto_rawDesc), len(file_nominal_protos_file_store_v1_drives_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   31,
+			NumMessages:   38,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

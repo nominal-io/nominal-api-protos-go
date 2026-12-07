@@ -11,6 +11,7 @@ import (
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/authz/v1"
 	_ "github.com/nominal-io/nominal-api-protos-go/nominal/protos/gen/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
+	httpbody "google.golang.org/genproto/googleapis/api/httpbody"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -113,6 +114,8 @@ type AppVersion struct {
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Server-assigned bundle serving root for a scan-passed, released, unarchived
 	// version: an absolute path with a trailing slash, pinned to its app and version.
+	// It serves only SIGNED versions; a SANDBOXED version's files are read through
+	// GetAppVersionFile.
 	// The server-owned assets/ prefix precedes the unchanged bundle-relative paths.
 	EmbedPath *string `protobuf:"bytes,10,opt,name=embed_path,json=embedPath,proto3,oneof" json:"embed_path,omitempty"`
 	// Server-assigned lowercase SHA-256 of the archive bytes, the value covered
@@ -128,7 +131,14 @@ type AppVersion struct {
 	// DeleteAppVersion, not by expiry.
 	//
 	// Deprecated: Marked as deprecated in nominal/protos/nova/v1/app_version.proto.
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=expires_at,json=expiresAt,proto3,oneof" json:"expires_at,omitempty"`
+	// Server-assigned from the Create request's bundle.
+	Trust AppVersionTrust `protobuf:"varint,15,opt,name=trust,proto3,enum=nominal.nova.v1.AppVersionTrust" json:"trust,omitempty"`
+	// Server-assigned from the Create request's sandboxed_bundle, in its order, and
+	// immutable. Always empty for SIGNED versions. The embedder always loads its
+	// default library set and loads these on top of it, so empty means the default
+	// set alone, which is also how versions created before this field render.
+	Libraries     []*AppVersionLibrary `protobuf:"bytes,16,rep,name=libraries,proto3" json:"libraries,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -255,19 +265,149 @@ func (x *AppVersion) GetExpiresAt() *timestamppb.Timestamp {
 	return nil
 }
 
-type CreateAppVersionRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Set app_rid and tag, and leave every other field blank: workspace_rid is
-	// derived from the parent app, and the rest are server-assigned.
-	AppVersion    *AppVersion      `protobuf:"bytes,1,opt,name=app_version,json=appVersion,proto3" json:"app_version,omitempty"`
-	SignedBundle  *SignedAppBundle `protobuf:"bytes,2,opt,name=signed_bundle,json=signedBundle,proto3" json:"signed_bundle,omitempty"`
+func (x *AppVersion) GetTrust() AppVersionTrust {
+	if x != nil {
+		return x.Trust
+	}
+	return AppVersionTrust_APP_VERSION_TRUST_UNSPECIFIED
+}
+
+func (x *AppVersion) GetLibraries() []*AppVersionLibrary {
+	if x != nil {
+		return x.Libraries
+	}
+	return nil
+}
+
+// A runtime library a sandboxed version's document loads in addition to the
+// embedder's default set, by name and major version. The embedder hosts the
+// libraries and decides load order and dependencies; an unknown name or major
+// fails the render.
+type AppVersionLibrary struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	MajorVersion  uint32                 `protobuf:"varint,2,opt,name=major_version,json=majorVersion,proto3" json:"major_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *AppVersionLibrary) Reset() {
+	*x = AppVersionLibrary{}
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AppVersionLibrary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AppVersionLibrary) ProtoMessage() {}
+
+func (x *AppVersionLibrary) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AppVersionLibrary.ProtoReflect.Descriptor instead.
+func (*AppVersionLibrary) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AppVersionLibrary) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AppVersionLibrary) GetMajorVersion() uint32 {
+	if x != nil {
+		return x.MajorVersion
+	}
+	return 0
+}
+
+// An unsigned bundle for a sandboxed version: the uploaded tarball and the
+// runtime libraries its document loads on top of the embedder's default set.
+type SandboxedAppBundle struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UploadObjectKey string                 `protobuf:"bytes,1,opt,name=upload_object_key,json=uploadObjectKey,proto3" json:"upload_object_key,omitempty"`
+	// Additional runtime libraries the document loads. Each name appears at most
+	// once, so a version cannot ask for two majors of the same library.
+	Libraries     []*AppVersionLibrary `protobuf:"bytes,2,rep,name=libraries,proto3" json:"libraries,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SandboxedAppBundle) Reset() {
+	*x = SandboxedAppBundle{}
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SandboxedAppBundle) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SandboxedAppBundle) ProtoMessage() {}
+
+func (x *SandboxedAppBundle) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SandboxedAppBundle.ProtoReflect.Descriptor instead.
+func (*SandboxedAppBundle) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SandboxedAppBundle) GetUploadObjectKey() string {
+	if x != nil {
+		return x.UploadObjectKey
+	}
+	return ""
+}
+
+func (x *SandboxedAppBundle) GetLibraries() []*AppVersionLibrary {
+	if x != nil {
+		return x.Libraries
+	}
+	return nil
+}
+
+type CreateAppVersionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Set app_rid and tag, and leave every other field blank: workspace_rid is
+	// derived from the parent app, and the rest are server-assigned.
+	AppVersion *AppVersion `protobuf:"bytes,1,opt,name=app_version,json=appVersion,proto3" json:"app_version,omitempty"`
+	// A signed bundle makes a SIGNED version.
+	SignedBundle *SignedAppBundle `protobuf:"bytes,2,opt,name=signed_bundle,json=signedBundle,proto3,oneof" json:"signed_bundle,omitempty"`
+	// An unsigned bundle makes a SANDBOXED version: content for a trusted
+	// embedder, which reads its files through GetAppVersionFile.
+	SandboxedBundle *SandboxedAppBundle `protobuf:"bytes,3,opt,name=sandboxed_bundle,json=sandboxedBundle,proto3,oneof" json:"sandboxed_bundle,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
 func (x *CreateAppVersionRequest) Reset() {
 	*x = CreateAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[1]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -279,7 +419,7 @@ func (x *CreateAppVersionRequest) String() string {
 func (*CreateAppVersionRequest) ProtoMessage() {}
 
 func (x *CreateAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[1]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -292,7 +432,7 @@ func (x *CreateAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*CreateAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{1}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreateAppVersionRequest) GetAppVersion() *AppVersion {
@@ -309,6 +449,13 @@ func (x *CreateAppVersionRequest) GetSignedBundle() *SignedAppBundle {
 	return nil
 }
 
+func (x *CreateAppVersionRequest) GetSandboxedBundle() *SandboxedAppBundle {
+	if x != nil {
+		return x.SandboxedBundle
+	}
+	return nil
+}
+
 type CreateAppVersionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AppVersion    *AppVersion            `protobuf:"bytes,1,opt,name=app_version,json=appVersion,proto3" json:"app_version,omitempty"`
@@ -318,7 +465,7 @@ type CreateAppVersionResponse struct {
 
 func (x *CreateAppVersionResponse) Reset() {
 	*x = CreateAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[2]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -330,7 +477,7 @@ func (x *CreateAppVersionResponse) String() string {
 func (*CreateAppVersionResponse) ProtoMessage() {}
 
 func (x *CreateAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[2]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -343,7 +490,7 @@ func (x *CreateAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*CreateAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{2}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateAppVersionResponse) GetAppVersion() *AppVersion {
@@ -362,7 +509,7 @@ type GetAppVersionRequest struct {
 
 func (x *GetAppVersionRequest) Reset() {
 	*x = GetAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[3]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -374,7 +521,7 @@ func (x *GetAppVersionRequest) String() string {
 func (*GetAppVersionRequest) ProtoMessage() {}
 
 func (x *GetAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[3]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -387,7 +534,7 @@ func (x *GetAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*GetAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{3}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GetAppVersionRequest) GetAppVersionRid() string {
@@ -406,7 +553,7 @@ type GetAppVersionResponse struct {
 
 func (x *GetAppVersionResponse) Reset() {
 	*x = GetAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[4]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -418,7 +565,7 @@ func (x *GetAppVersionResponse) String() string {
 func (*GetAppVersionResponse) ProtoMessage() {}
 
 func (x *GetAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[4]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -431,7 +578,7 @@ func (x *GetAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*GetAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{4}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetAppVersionResponse) GetAppVersion() *AppVersion {
@@ -439,6 +586,59 @@ func (x *GetAppVersionResponse) GetAppVersion() *AppVersion {
 		return x.AppVersion
 	}
 	return nil
+}
+
+type GetAppVersionFileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppVersionRid string                 `protobuf:"bytes,1,opt,name=app_version_rid,json=appVersionRid,proto3" json:"app_version_rid,omitempty"`
+	// Bundle-relative file path, such as "index.html" or "source.txt".
+	Path          string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAppVersionFileRequest) Reset() {
+	*x = GetAppVersionFileRequest{}
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAppVersionFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAppVersionFileRequest) ProtoMessage() {}
+
+func (x *GetAppVersionFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAppVersionFileRequest.ProtoReflect.Descriptor instead.
+func (*GetAppVersionFileRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *GetAppVersionFileRequest) GetAppVersionRid() string {
+	if x != nil {
+		return x.AppVersionRid
+	}
+	return ""
+}
+
+func (x *GetAppVersionFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
 }
 
 // Deprecated: versions are immutable; create a new version with
@@ -460,7 +660,7 @@ type UpdateAppVersionRequest struct {
 
 func (x *UpdateAppVersionRequest) Reset() {
 	*x = UpdateAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[5]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -472,7 +672,7 @@ func (x *UpdateAppVersionRequest) String() string {
 func (*UpdateAppVersionRequest) ProtoMessage() {}
 
 func (x *UpdateAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[5]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -485,7 +685,7 @@ func (x *UpdateAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*UpdateAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{5}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *UpdateAppVersionRequest) GetAppVersionRid() string {
@@ -523,7 +723,7 @@ type UpdateAppVersionResponse struct {
 
 func (x *UpdateAppVersionResponse) Reset() {
 	*x = UpdateAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[6]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -535,7 +735,7 @@ func (x *UpdateAppVersionResponse) String() string {
 func (*UpdateAppVersionResponse) ProtoMessage() {}
 
 func (x *UpdateAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[6]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -548,7 +748,7 @@ func (x *UpdateAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*UpdateAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *UpdateAppVersionResponse) GetAppVersion() *AppVersion {
@@ -567,7 +767,7 @@ type DeleteAppVersionRequest struct {
 
 func (x *DeleteAppVersionRequest) Reset() {
 	*x = DeleteAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[7]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -579,7 +779,7 @@ func (x *DeleteAppVersionRequest) String() string {
 func (*DeleteAppVersionRequest) ProtoMessage() {}
 
 func (x *DeleteAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[7]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -592,7 +792,7 @@ func (x *DeleteAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DeleteAppVersionRequest) GetAppVersionRid() string {
@@ -610,7 +810,7 @@ type DeleteAppVersionResponse struct {
 
 func (x *DeleteAppVersionResponse) Reset() {
 	*x = DeleteAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[8]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -622,7 +822,7 @@ func (x *DeleteAppVersionResponse) String() string {
 func (*DeleteAppVersionResponse) ProtoMessage() {}
 
 func (x *DeleteAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[8]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -635,7 +835,7 @@ func (x *DeleteAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{11}
 }
 
 // Deprecated: select App.default_version_rid through UpdateApp instead.
@@ -651,7 +851,7 @@ type ReleaseAppVersionRequest struct {
 
 func (x *ReleaseAppVersionRequest) Reset() {
 	*x = ReleaseAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[9]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -663,7 +863,7 @@ func (x *ReleaseAppVersionRequest) String() string {
 func (*ReleaseAppVersionRequest) ProtoMessage() {}
 
 func (x *ReleaseAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[9]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -676,7 +876,7 @@ func (x *ReleaseAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ReleaseAppVersionRequest) GetAppVersionRid() string {
@@ -699,7 +899,7 @@ type ReleaseAppVersionResponse struct {
 
 func (x *ReleaseAppVersionResponse) Reset() {
 	*x = ReleaseAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[10]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -711,7 +911,7 @@ func (x *ReleaseAppVersionResponse) String() string {
 func (*ReleaseAppVersionResponse) ProtoMessage() {}
 
 func (x *ReleaseAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[10]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -724,7 +924,7 @@ func (x *ReleaseAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ReleaseAppVersionResponse) GetAppVersion() *AppVersion {
@@ -743,7 +943,7 @@ type ArchiveAppVersionRequest struct {
 
 func (x *ArchiveAppVersionRequest) Reset() {
 	*x = ArchiveAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[11]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -755,7 +955,7 @@ func (x *ArchiveAppVersionRequest) String() string {
 func (*ArchiveAppVersionRequest) ProtoMessage() {}
 
 func (x *ArchiveAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[11]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -768,7 +968,7 @@ func (x *ArchiveAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*ArchiveAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ArchiveAppVersionRequest) GetAppVersionRid() string {
@@ -787,7 +987,7 @@ type ArchiveAppVersionResponse struct {
 
 func (x *ArchiveAppVersionResponse) Reset() {
 	*x = ArchiveAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[12]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -799,7 +999,7 @@ func (x *ArchiveAppVersionResponse) String() string {
 func (*ArchiveAppVersionResponse) ProtoMessage() {}
 
 func (x *ArchiveAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[12]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -812,7 +1012,7 @@ func (x *ArchiveAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*ArchiveAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ArchiveAppVersionResponse) GetAppVersion() *AppVersion {
@@ -831,7 +1031,7 @@ type UnarchiveAppVersionRequest struct {
 
 func (x *UnarchiveAppVersionRequest) Reset() {
 	*x = UnarchiveAppVersionRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[13]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -843,7 +1043,7 @@ func (x *UnarchiveAppVersionRequest) String() string {
 func (*UnarchiveAppVersionRequest) ProtoMessage() {}
 
 func (x *UnarchiveAppVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[13]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -856,7 +1056,7 @@ func (x *UnarchiveAppVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnarchiveAppVersionRequest.ProtoReflect.Descriptor instead.
 func (*UnarchiveAppVersionRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UnarchiveAppVersionRequest) GetAppVersionRid() string {
@@ -875,7 +1075,7 @@ type UnarchiveAppVersionResponse struct {
 
 func (x *UnarchiveAppVersionResponse) Reset() {
 	*x = UnarchiveAppVersionResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[14]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -887,7 +1087,7 @@ func (x *UnarchiveAppVersionResponse) String() string {
 func (*UnarchiveAppVersionResponse) ProtoMessage() {}
 
 func (x *UnarchiveAppVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[14]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -900,7 +1100,7 @@ func (x *UnarchiveAppVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnarchiveAppVersionResponse.ProtoReflect.Descriptor instead.
 func (*UnarchiveAppVersionResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UnarchiveAppVersionResponse) GetAppVersion() *AppVersion {
@@ -924,7 +1124,7 @@ type AppVersionSearchFilter struct {
 
 func (x *AppVersionSearchFilter) Reset() {
 	*x = AppVersionSearchFilter{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[15]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -936,7 +1136,7 @@ func (x *AppVersionSearchFilter) String() string {
 func (*AppVersionSearchFilter) ProtoMessage() {}
 
 func (x *AppVersionSearchFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[15]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -949,7 +1149,7 @@ func (x *AppVersionSearchFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppVersionSearchFilter.ProtoReflect.Descriptor instead.
 func (*AppVersionSearchFilter) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *AppVersionSearchFilter) GetTag() string {
@@ -997,7 +1197,7 @@ type SearchAppVersionsRequest struct {
 
 func (x *SearchAppVersionsRequest) Reset() {
 	*x = SearchAppVersionsRequest{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[16]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1009,7 +1209,7 @@ func (x *SearchAppVersionsRequest) String() string {
 func (*SearchAppVersionsRequest) ProtoMessage() {}
 
 func (x *SearchAppVersionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[16]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1022,7 +1222,7 @@ func (x *SearchAppVersionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchAppVersionsRequest.ProtoReflect.Descriptor instead.
 func (*SearchAppVersionsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SearchAppVersionsRequest) GetAppRid() string {
@@ -1063,7 +1263,7 @@ type SearchAppVersionsResponse struct {
 
 func (x *SearchAppVersionsResponse) Reset() {
 	*x = SearchAppVersionsResponse{}
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[17]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1075,7 +1275,7 @@ func (x *SearchAppVersionsResponse) String() string {
 func (*SearchAppVersionsResponse) ProtoMessage() {}
 
 func (x *SearchAppVersionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[17]
+	mi := &file_nominal_protos_nova_v1_app_version_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1088,7 +1288,7 @@ func (x *SearchAppVersionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchAppVersionsResponse.ProtoReflect.Descriptor instead.
 func (*SearchAppVersionsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SearchAppVersionsResponse) GetAppVersions() []*AppVersion {
@@ -1109,7 +1309,8 @@ var File_nominal_protos_nova_v1_app_version_proto protoreflect.FileDescriptor
 
 const file_nominal_protos_nova_v1_app_version_proto_rawDesc = "" +
 	"\n" +
-	"(nominal/protos/nova/v1/app_version.proto\x12\x0fnominal.nova.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a nominal/protos/nova/v1/app.proto\x1a,nominal/protos/nova/v1/archived_status.proto\"\xcc\t\n" +
+	"(nominal/protos/nova/v1/app_version.proto\x12\x0fnominal.nova.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a)nominal/protos/authz/v1/annotations.proto\x1a!nominal/protos/gen/v1/alias.proto\x1a nominal/protos/nova/v1/app.proto\x1a,nominal/protos/nova/v1/archived_status.proto\"\xda\n" +
+	"\n" +
 	"\n" +
 	"AppVersion\x12E\n" +
 	"\x03rid\x18\x01 \x01(\tB3\xbaH\x05r\x03\x18\x80\x04\x9a\xb2\x1a'\n" +
@@ -1135,17 +1336,31 @@ const file_nominal_protos_nova_v1_app_version_proto_rawDesc = "" +
 	"\varchived_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampH\x03R\n" +
 	"archivedAt\x88\x01\x01\x12B\n" +
 	"\n" +
-	"expires_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x02\x18\x01H\x04R\texpiresAt\x88\x01\x01B\r\n" +
+	"expires_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x02\x18\x01H\x04R\texpiresAt\x88\x01\x01\x12@\n" +
+	"\x05trust\x18\x0f \x01(\x0e2 .nominal.nova.v1.AppVersionTrustB\b\xbaH\x05\x82\x01\x02\x10\x01R\x05trust\x12J\n" +
+	"\tlibraries\x18\x10 \x03(\v2\".nominal.nova.v1.AppVersionLibraryB\b\xbaH\x05\x92\x01\x02\x10 R\tlibrariesB\r\n" +
 	"\v_embed_pathB\x11\n" +
 	"\x0f_archive_sha256B\x0e\n" +
 	"\f_released_atB\x0e\n" +
 	"\f_archived_atB\r\n" +
-	"\v_expires_atJ\x04\b\x06\x10\aR\vis_archived\"\xc0\x02\n" +
+	"\v_expires_atJ\x04\b\x06\x10\aR\vis_archived\"w\n" +
+	"\x11AppVersionLibrary\x123\n" +
+	"\x04name\x18\x01 \x01(\tB\x1f\xbaH\x1cr\x1a\x10\x01\x18@2\x14^[a-z0-9][a-z0-9-]*$R\x04name\x12-\n" +
+	"\rmajor_version\x18\x02 \x01(\rB\b\xbaH\x05*\x03\x18\xe8\aR\fmajorVersion\"\x96\x02\n" +
+	"\x12SandboxedAppBundle\x12B\n" +
+	"\x11upload_object_key\x18\x01 \x01(\tB\x16\xbaH\x13r\x11\x10\x01\x18\x80\b2\n" +
+	"^[^\\x00]+$R\x0fuploadObjectKey\x12\xbb\x01\n" +
+	"\tlibraries\x18\x02 \x03(\v2\".nominal.nova.v1.AppVersionLibraryBy\xbaHv\xba\x01n\n" +
+	"+sandboxed_app_bundle.libraries.unique_names\x12!each library name may appear once\x1a\x1cthis.map(l, l.name).unique()\x92\x01\x02\x10 R\tlibraries\"\xd8\x04\n" +
 	"\x17CreateAppVersionRequest\x12D\n" +
 	"\vapp_version\x18\x01 \x01(\v2\x1b.nominal.nova.v1.AppVersionB\x06\xbaH\x03\xc8\x01\x01R\n" +
-	"appVersion\x12M\n" +
-	"\rsigned_bundle\x18\x02 \x01(\v2 .nominal.nova.v1.SignedAppBundleB\x06\xbaH\x03\xc8\x01\x01R\fsignedBundle:\x8f\x01\xbaH\x8b\x01\x1a\x88\x01\n" +
-	"+create_app_version_request.app_rid_required\x12\x1fapp_version.app_rid must be set\x1a8!has(this.app_version) || this.app_version.app_rid != ''\"X\n" +
+	"appVersion\x12J\n" +
+	"\rsigned_bundle\x18\x02 \x01(\v2 .nominal.nova.v1.SignedAppBundleH\x00R\fsignedBundle\x88\x01\x01\x12S\n" +
+	"\x10sandboxed_bundle\x18\x03 \x01(\v2#.nominal.nova.v1.SandboxedAppBundleH\x01R\x0fsandboxedBundle\x88\x01\x01:\xae\x02\xbaH\xaa\x02\x1a\x88\x01\n" +
+	"+create_app_version_request.app_rid_required\x12\x1fapp_version.app_rid must be set\x1a8!has(this.app_version) || this.app_version.app_rid != ''\x1a\x9c\x01\n" +
+	"%create_app_version_request.one_bundle\x12<exactly one of signed_bundle or sandboxed_bundle must be set\x1a5has(this.signed_bundle) != has(this.sandboxed_bundle)B\x10\n" +
+	"\x0e_signed_bundleB\x13\n" +
+	"\x11_sandboxed_bundle\"X\n" +
 	"\x18CreateAppVersionResponse\x12<\n" +
 	"\vapp_version\x18\x01 \x01(\v2\x1b.nominal.nova.v1.AppVersionR\n" +
 	"appVersion\"x\n" +
@@ -1155,7 +1370,13 @@ const file_nominal_protos_nova_v1_app_version_proto_rawDesc = "" +
 	"%io.nominal.api.rids.NovaAppVersionRidR\rappVersionRid\"U\n" +
 	"\x15GetAppVersionResponse\x12<\n" +
 	"\vapp_version\x18\x01 \x01(\v2\x1b.nominal.nova.v1.AppVersionR\n" +
-	"appVersion\"\xa7\x02\n" +
+	"appVersion\"\x9f\x01\n" +
+	"\x18GetAppVersionFileRequest\x12`\n" +
+	"\x0fapp_version_rid\x18\x01 \x01(\tB8\xbaH\n" +
+	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a'\n" +
+	"%io.nominal.api.rids.NovaAppVersionRidR\rappVersionRid\x12!\n" +
+	"\x04path\x18\x02 \x01(\tB\r\xbaH\n" +
+	"\xc8\x01\x01r\x05\x10\x01(\x80\x02R\x04path\"\xa7\x02\n" +
 	"\x17UpdateAppVersionRequest\x12`\n" +
 	"\x0fapp_version_rid\x18\x01 \x01(\tB8\xbaH\n" +
 	"\xc8\x01\x01r\x05\x10\x01\x18\x80\x04\x9a\xb2\x1a'\n" +
@@ -1227,7 +1448,7 @@ const file_nominal_protos_nova_v1_app_version_proto_rawDesc = "" +
 	"\x18APP_BUNDLE_STATE_PENDING\x10\x01\x12\x1d\n" +
 	"\x19APP_BUNDLE_STATE_SCANNING\x10\x02\x12\x1b\n" +
 	"\x17APP_BUNDLE_STATE_ACTIVE\x10\x03\x12\x1b\n" +
-	"\x17APP_BUNDLE_STATE_FAILED\x10\x042\xd5\f\n" +
+	"\x17APP_BUNDLE_STATE_FAILED\x10\x042\x9b\x0e\n" +
 	"\x11AppVersionService\x12\xbf\x01\n" +
 	"\x10CreateAppVersion\x12(.nominal.nova.v1.CreateAppVersionRequest\x1a).nominal.nova.v1.CreateAppVersionResponse\"V\xba\xb2\x1a2\n" +
 	"\x12\n" +
@@ -1238,7 +1459,12 @@ const file_nominal_protos_nova_v1_app_version_proto_rawDesc = "" +
 	"\x12\n" +
 	"\x0eworkspace:view\"\x00\n" +
 	"\x1c\n" +
-	"\x18workspace:view_nova_apps\"\x00\x82\xd3\xe4\x93\x02)\x12'/nova/v1/app-versions/{app_version_rid}\x12\xa2\x01\n" +
+	"\x18workspace:view_nova_apps\"\x00\x82\xd3\xe4\x93\x02)\x12'/nova/v1/app-versions/{app_version_rid}\x12\xc3\x01\n" +
+	"\x11GetAppVersionFile\x12).nominal.nova.v1.GetAppVersionFileRequest\x1a\x14.google.api.HttpBody\"k\xba\xb2\x1a2\n" +
+	"\x12\n" +
+	"\x0eworkspace:view\"\x00\n" +
+	"\x1c\n" +
+	"\x18workspace:view_nova_apps\"\x00\x82\xd3\xe4\x93\x02/\x12-/nova/v1/app-versions/{app_version_rid}/files0\x01\x12\xa2\x01\n" +
 	"\x10UpdateAppVersion\x12(.nominal.nova.v1.UpdateAppVersionRequest\x1a).nominal.nova.v1.UpdateAppVersionResponse\"9\xba\xb2\x1a\x00\x82\xd3\xe4\x93\x02,:\x01*\x1a'/nova/v1/app-versions/{app_version_rid}\x88\x02\x01\x12\xce\x01\n" +
 	"\x10DeleteAppVersion\x12(.nominal.nova.v1.DeleteAppVersionRequest\x1a).nominal.nova.v1.DeleteAppVersionResponse\"e\xba\xb2\x1a2\n" +
 	"\x12\n" +
@@ -1276,73 +1502,84 @@ func file_nominal_protos_nova_v1_app_version_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_nova_v1_app_version_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_nominal_protos_nova_v1_app_version_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_nominal_protos_nova_v1_app_version_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_nominal_protos_nova_v1_app_version_proto_goTypes = []any{
 	(AppBundleState)(0),                 // 0: nominal.nova.v1.AppBundleState
 	(*AppVersion)(nil),                  // 1: nominal.nova.v1.AppVersion
-	(*CreateAppVersionRequest)(nil),     // 2: nominal.nova.v1.CreateAppVersionRequest
-	(*CreateAppVersionResponse)(nil),    // 3: nominal.nova.v1.CreateAppVersionResponse
-	(*GetAppVersionRequest)(nil),        // 4: nominal.nova.v1.GetAppVersionRequest
-	(*GetAppVersionResponse)(nil),       // 5: nominal.nova.v1.GetAppVersionResponse
-	(*UpdateAppVersionRequest)(nil),     // 6: nominal.nova.v1.UpdateAppVersionRequest
-	(*UpdateAppVersionResponse)(nil),    // 7: nominal.nova.v1.UpdateAppVersionResponse
-	(*DeleteAppVersionRequest)(nil),     // 8: nominal.nova.v1.DeleteAppVersionRequest
-	(*DeleteAppVersionResponse)(nil),    // 9: nominal.nova.v1.DeleteAppVersionResponse
-	(*ReleaseAppVersionRequest)(nil),    // 10: nominal.nova.v1.ReleaseAppVersionRequest
-	(*ReleaseAppVersionResponse)(nil),   // 11: nominal.nova.v1.ReleaseAppVersionResponse
-	(*ArchiveAppVersionRequest)(nil),    // 12: nominal.nova.v1.ArchiveAppVersionRequest
-	(*ArchiveAppVersionResponse)(nil),   // 13: nominal.nova.v1.ArchiveAppVersionResponse
-	(*UnarchiveAppVersionRequest)(nil),  // 14: nominal.nova.v1.UnarchiveAppVersionRequest
-	(*UnarchiveAppVersionResponse)(nil), // 15: nominal.nova.v1.UnarchiveAppVersionResponse
-	(*AppVersionSearchFilter)(nil),      // 16: nominal.nova.v1.AppVersionSearchFilter
-	(*SearchAppVersionsRequest)(nil),    // 17: nominal.nova.v1.SearchAppVersionsRequest
-	(*SearchAppVersionsResponse)(nil),   // 18: nominal.nova.v1.SearchAppVersionsResponse
-	(*timestamppb.Timestamp)(nil),       // 19: google.protobuf.Timestamp
-	(*SignedAppBundle)(nil),             // 20: nominal.nova.v1.SignedAppBundle
-	(*ArchivedStatusSet)(nil),           // 21: nominal.nova.v1.ArchivedStatusSet
+	(*AppVersionLibrary)(nil),           // 2: nominal.nova.v1.AppVersionLibrary
+	(*SandboxedAppBundle)(nil),          // 3: nominal.nova.v1.SandboxedAppBundle
+	(*CreateAppVersionRequest)(nil),     // 4: nominal.nova.v1.CreateAppVersionRequest
+	(*CreateAppVersionResponse)(nil),    // 5: nominal.nova.v1.CreateAppVersionResponse
+	(*GetAppVersionRequest)(nil),        // 6: nominal.nova.v1.GetAppVersionRequest
+	(*GetAppVersionResponse)(nil),       // 7: nominal.nova.v1.GetAppVersionResponse
+	(*GetAppVersionFileRequest)(nil),    // 8: nominal.nova.v1.GetAppVersionFileRequest
+	(*UpdateAppVersionRequest)(nil),     // 9: nominal.nova.v1.UpdateAppVersionRequest
+	(*UpdateAppVersionResponse)(nil),    // 10: nominal.nova.v1.UpdateAppVersionResponse
+	(*DeleteAppVersionRequest)(nil),     // 11: nominal.nova.v1.DeleteAppVersionRequest
+	(*DeleteAppVersionResponse)(nil),    // 12: nominal.nova.v1.DeleteAppVersionResponse
+	(*ReleaseAppVersionRequest)(nil),    // 13: nominal.nova.v1.ReleaseAppVersionRequest
+	(*ReleaseAppVersionResponse)(nil),   // 14: nominal.nova.v1.ReleaseAppVersionResponse
+	(*ArchiveAppVersionRequest)(nil),    // 15: nominal.nova.v1.ArchiveAppVersionRequest
+	(*ArchiveAppVersionResponse)(nil),   // 16: nominal.nova.v1.ArchiveAppVersionResponse
+	(*UnarchiveAppVersionRequest)(nil),  // 17: nominal.nova.v1.UnarchiveAppVersionRequest
+	(*UnarchiveAppVersionResponse)(nil), // 18: nominal.nova.v1.UnarchiveAppVersionResponse
+	(*AppVersionSearchFilter)(nil),      // 19: nominal.nova.v1.AppVersionSearchFilter
+	(*SearchAppVersionsRequest)(nil),    // 20: nominal.nova.v1.SearchAppVersionsRequest
+	(*SearchAppVersionsResponse)(nil),   // 21: nominal.nova.v1.SearchAppVersionsResponse
+	(*timestamppb.Timestamp)(nil),       // 22: google.protobuf.Timestamp
+	(AppVersionTrust)(0),                // 23: nominal.nova.v1.AppVersionTrust
+	(*SignedAppBundle)(nil),             // 24: nominal.nova.v1.SignedAppBundle
+	(*ArchivedStatusSet)(nil),           // 25: nominal.nova.v1.ArchivedStatusSet
+	(*httpbody.HttpBody)(nil),           // 26: google.api.HttpBody
 }
 var file_nominal_protos_nova_v1_app_version_proto_depIdxs = []int32{
 	0,  // 0: nominal.nova.v1.AppVersion.bundle_state:type_name -> nominal.nova.v1.AppBundleState
-	19, // 1: nominal.nova.v1.AppVersion.created_at:type_name -> google.protobuf.Timestamp
-	19, // 2: nominal.nova.v1.AppVersion.updated_at:type_name -> google.protobuf.Timestamp
-	19, // 3: nominal.nova.v1.AppVersion.released_at:type_name -> google.protobuf.Timestamp
-	19, // 4: nominal.nova.v1.AppVersion.archived_at:type_name -> google.protobuf.Timestamp
-	19, // 5: nominal.nova.v1.AppVersion.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 6: nominal.nova.v1.CreateAppVersionRequest.app_version:type_name -> nominal.nova.v1.AppVersion
-	20, // 7: nominal.nova.v1.CreateAppVersionRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
-	1,  // 8: nominal.nova.v1.CreateAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
-	1,  // 9: nominal.nova.v1.GetAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
-	1,  // 10: nominal.nova.v1.UpdateAppVersionRequest.app_version:type_name -> nominal.nova.v1.AppVersion
-	20, // 11: nominal.nova.v1.UpdateAppVersionRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
-	1,  // 12: nominal.nova.v1.UpdateAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
-	1,  // 13: nominal.nova.v1.ReleaseAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
-	1,  // 14: nominal.nova.v1.ArchiveAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
-	1,  // 15: nominal.nova.v1.UnarchiveAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
-	0,  // 16: nominal.nova.v1.AppVersionSearchFilter.bundle_state:type_name -> nominal.nova.v1.AppBundleState
-	21, // 17: nominal.nova.v1.AppVersionSearchFilter.archived_statuses:type_name -> nominal.nova.v1.ArchivedStatusSet
-	16, // 18: nominal.nova.v1.SearchAppVersionsRequest.filter:type_name -> nominal.nova.v1.AppVersionSearchFilter
-	1,  // 19: nominal.nova.v1.SearchAppVersionsResponse.app_versions:type_name -> nominal.nova.v1.AppVersion
-	2,  // 20: nominal.nova.v1.AppVersionService.CreateAppVersion:input_type -> nominal.nova.v1.CreateAppVersionRequest
-	4,  // 21: nominal.nova.v1.AppVersionService.GetAppVersion:input_type -> nominal.nova.v1.GetAppVersionRequest
-	6,  // 22: nominal.nova.v1.AppVersionService.UpdateAppVersion:input_type -> nominal.nova.v1.UpdateAppVersionRequest
-	8,  // 23: nominal.nova.v1.AppVersionService.DeleteAppVersion:input_type -> nominal.nova.v1.DeleteAppVersionRequest
-	10, // 24: nominal.nova.v1.AppVersionService.ReleaseAppVersion:input_type -> nominal.nova.v1.ReleaseAppVersionRequest
-	12, // 25: nominal.nova.v1.AppVersionService.ArchiveAppVersion:input_type -> nominal.nova.v1.ArchiveAppVersionRequest
-	14, // 26: nominal.nova.v1.AppVersionService.UnarchiveAppVersion:input_type -> nominal.nova.v1.UnarchiveAppVersionRequest
-	17, // 27: nominal.nova.v1.AppVersionService.SearchAppVersions:input_type -> nominal.nova.v1.SearchAppVersionsRequest
-	3,  // 28: nominal.nova.v1.AppVersionService.CreateAppVersion:output_type -> nominal.nova.v1.CreateAppVersionResponse
-	5,  // 29: nominal.nova.v1.AppVersionService.GetAppVersion:output_type -> nominal.nova.v1.GetAppVersionResponse
-	7,  // 30: nominal.nova.v1.AppVersionService.UpdateAppVersion:output_type -> nominal.nova.v1.UpdateAppVersionResponse
-	9,  // 31: nominal.nova.v1.AppVersionService.DeleteAppVersion:output_type -> nominal.nova.v1.DeleteAppVersionResponse
-	11, // 32: nominal.nova.v1.AppVersionService.ReleaseAppVersion:output_type -> nominal.nova.v1.ReleaseAppVersionResponse
-	13, // 33: nominal.nova.v1.AppVersionService.ArchiveAppVersion:output_type -> nominal.nova.v1.ArchiveAppVersionResponse
-	15, // 34: nominal.nova.v1.AppVersionService.UnarchiveAppVersion:output_type -> nominal.nova.v1.UnarchiveAppVersionResponse
-	18, // 35: nominal.nova.v1.AppVersionService.SearchAppVersions:output_type -> nominal.nova.v1.SearchAppVersionsResponse
-	28, // [28:36] is the sub-list for method output_type
-	20, // [20:28] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	22, // 1: nominal.nova.v1.AppVersion.created_at:type_name -> google.protobuf.Timestamp
+	22, // 2: nominal.nova.v1.AppVersion.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 3: nominal.nova.v1.AppVersion.released_at:type_name -> google.protobuf.Timestamp
+	22, // 4: nominal.nova.v1.AppVersion.archived_at:type_name -> google.protobuf.Timestamp
+	22, // 5: nominal.nova.v1.AppVersion.expires_at:type_name -> google.protobuf.Timestamp
+	23, // 6: nominal.nova.v1.AppVersion.trust:type_name -> nominal.nova.v1.AppVersionTrust
+	2,  // 7: nominal.nova.v1.AppVersion.libraries:type_name -> nominal.nova.v1.AppVersionLibrary
+	2,  // 8: nominal.nova.v1.SandboxedAppBundle.libraries:type_name -> nominal.nova.v1.AppVersionLibrary
+	1,  // 9: nominal.nova.v1.CreateAppVersionRequest.app_version:type_name -> nominal.nova.v1.AppVersion
+	24, // 10: nominal.nova.v1.CreateAppVersionRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
+	3,  // 11: nominal.nova.v1.CreateAppVersionRequest.sandboxed_bundle:type_name -> nominal.nova.v1.SandboxedAppBundle
+	1,  // 12: nominal.nova.v1.CreateAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
+	1,  // 13: nominal.nova.v1.GetAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
+	1,  // 14: nominal.nova.v1.UpdateAppVersionRequest.app_version:type_name -> nominal.nova.v1.AppVersion
+	24, // 15: nominal.nova.v1.UpdateAppVersionRequest.signed_bundle:type_name -> nominal.nova.v1.SignedAppBundle
+	1,  // 16: nominal.nova.v1.UpdateAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
+	1,  // 17: nominal.nova.v1.ReleaseAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
+	1,  // 18: nominal.nova.v1.ArchiveAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
+	1,  // 19: nominal.nova.v1.UnarchiveAppVersionResponse.app_version:type_name -> nominal.nova.v1.AppVersion
+	0,  // 20: nominal.nova.v1.AppVersionSearchFilter.bundle_state:type_name -> nominal.nova.v1.AppBundleState
+	25, // 21: nominal.nova.v1.AppVersionSearchFilter.archived_statuses:type_name -> nominal.nova.v1.ArchivedStatusSet
+	19, // 22: nominal.nova.v1.SearchAppVersionsRequest.filter:type_name -> nominal.nova.v1.AppVersionSearchFilter
+	1,  // 23: nominal.nova.v1.SearchAppVersionsResponse.app_versions:type_name -> nominal.nova.v1.AppVersion
+	4,  // 24: nominal.nova.v1.AppVersionService.CreateAppVersion:input_type -> nominal.nova.v1.CreateAppVersionRequest
+	6,  // 25: nominal.nova.v1.AppVersionService.GetAppVersion:input_type -> nominal.nova.v1.GetAppVersionRequest
+	8,  // 26: nominal.nova.v1.AppVersionService.GetAppVersionFile:input_type -> nominal.nova.v1.GetAppVersionFileRequest
+	9,  // 27: nominal.nova.v1.AppVersionService.UpdateAppVersion:input_type -> nominal.nova.v1.UpdateAppVersionRequest
+	11, // 28: nominal.nova.v1.AppVersionService.DeleteAppVersion:input_type -> nominal.nova.v1.DeleteAppVersionRequest
+	13, // 29: nominal.nova.v1.AppVersionService.ReleaseAppVersion:input_type -> nominal.nova.v1.ReleaseAppVersionRequest
+	15, // 30: nominal.nova.v1.AppVersionService.ArchiveAppVersion:input_type -> nominal.nova.v1.ArchiveAppVersionRequest
+	17, // 31: nominal.nova.v1.AppVersionService.UnarchiveAppVersion:input_type -> nominal.nova.v1.UnarchiveAppVersionRequest
+	20, // 32: nominal.nova.v1.AppVersionService.SearchAppVersions:input_type -> nominal.nova.v1.SearchAppVersionsRequest
+	5,  // 33: nominal.nova.v1.AppVersionService.CreateAppVersion:output_type -> nominal.nova.v1.CreateAppVersionResponse
+	7,  // 34: nominal.nova.v1.AppVersionService.GetAppVersion:output_type -> nominal.nova.v1.GetAppVersionResponse
+	26, // 35: nominal.nova.v1.AppVersionService.GetAppVersionFile:output_type -> google.api.HttpBody
+	10, // 36: nominal.nova.v1.AppVersionService.UpdateAppVersion:output_type -> nominal.nova.v1.UpdateAppVersionResponse
+	12, // 37: nominal.nova.v1.AppVersionService.DeleteAppVersion:output_type -> nominal.nova.v1.DeleteAppVersionResponse
+	14, // 38: nominal.nova.v1.AppVersionService.ReleaseAppVersion:output_type -> nominal.nova.v1.ReleaseAppVersionResponse
+	16, // 39: nominal.nova.v1.AppVersionService.ArchiveAppVersion:output_type -> nominal.nova.v1.ArchiveAppVersionResponse
+	18, // 40: nominal.nova.v1.AppVersionService.UnarchiveAppVersion:output_type -> nominal.nova.v1.UnarchiveAppVersionResponse
+	21, // 41: nominal.nova.v1.AppVersionService.SearchAppVersions:output_type -> nominal.nova.v1.SearchAppVersionsResponse
+	33, // [33:42] is the sub-list for method output_type
+	24, // [24:33] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_nova_v1_app_version_proto_init() }
@@ -1353,17 +1590,18 @@ func file_nominal_protos_nova_v1_app_version_proto_init() {
 	file_nominal_protos_nova_v1_app_proto_init()
 	file_nominal_protos_nova_v1_archived_status_proto_init()
 	file_nominal_protos_nova_v1_app_version_proto_msgTypes[0].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_version_proto_msgTypes[5].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_version_proto_msgTypes[15].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_version_proto_msgTypes[16].OneofWrappers = []any{}
-	file_nominal_protos_nova_v1_app_version_proto_msgTypes[17].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_version_proto_msgTypes[3].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_version_proto_msgTypes[8].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_version_proto_msgTypes[18].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_version_proto_msgTypes[19].OneofWrappers = []any{}
+	file_nominal_protos_nova_v1_app_version_proto_msgTypes[20].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_nova_v1_app_version_proto_rawDesc), len(file_nominal_protos_nova_v1_app_version_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   18,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -26,6 +26,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// The bound of an exemption's time range to order by.
+type DatasetRetentionExemptionSortField int32
+
+const (
+	DatasetRetentionExemptionSortField_DATASET_RETENTION_EXEMPTION_SORT_FIELD_UNSPECIFIED DatasetRetentionExemptionSortField = 0
+	// Orders by the start of the time range, then by its end.
+	DatasetRetentionExemptionSortField_DATASET_RETENTION_EXEMPTION_SORT_FIELD_START DatasetRetentionExemptionSortField = 1
+	// Orders by the end of the time range, then by its start.
+	DatasetRetentionExemptionSortField_DATASET_RETENTION_EXEMPTION_SORT_FIELD_END DatasetRetentionExemptionSortField = 2
+)
+
+// Enum value maps for DatasetRetentionExemptionSortField.
+var (
+	DatasetRetentionExemptionSortField_name = map[int32]string{
+		0: "DATASET_RETENTION_EXEMPTION_SORT_FIELD_UNSPECIFIED",
+		1: "DATASET_RETENTION_EXEMPTION_SORT_FIELD_START",
+		2: "DATASET_RETENTION_EXEMPTION_SORT_FIELD_END",
+	}
+	DatasetRetentionExemptionSortField_value = map[string]int32{
+		"DATASET_RETENTION_EXEMPTION_SORT_FIELD_UNSPECIFIED": 0,
+		"DATASET_RETENTION_EXEMPTION_SORT_FIELD_START":       1,
+		"DATASET_RETENTION_EXEMPTION_SORT_FIELD_END":         2,
+	}
+)
+
+func (x DatasetRetentionExemptionSortField) Enum() *DatasetRetentionExemptionSortField {
+	p := new(DatasetRetentionExemptionSortField)
+	*p = x
+	return p
+}
+
+func (x DatasetRetentionExemptionSortField) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (DatasetRetentionExemptionSortField) Descriptor() protoreflect.EnumDescriptor {
+	return file_nominal_protos_storage_v1_dataset_retention_proto_enumTypes[0].Descriptor()
+}
+
+func (DatasetRetentionExemptionSortField) Type() protoreflect.EnumType {
+	return &file_nominal_protos_storage_v1_dataset_retention_proto_enumTypes[0]
+}
+
+func (x DatasetRetentionExemptionSortField) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use DatasetRetentionExemptionSortField.Descriptor instead.
+func (DatasetRetentionExemptionSortField) EnumDescriptor() ([]byte, []int) {
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{0}
+}
+
 // A retention exemption for a dataset, representing a time range that should be preserved
 // regardless of the dataset's retention policy.
 type DatasetRetentionExemption struct {
@@ -308,8 +360,11 @@ type ListDatasetRetentionExemptionsRequest struct {
 	// Filter exemptions that overlap with this time range.
 	Bounds *time.Range `protobuf:"bytes,2,opt,name=bounds,proto3" json:"bounds,omitempty"`
 	// Defaults to 100 when omitted.
-	PageSize      *int32  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3,oneof" json:"page_size,omitempty"`
+	PageSize *int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3,oneof" json:"page_size,omitempty"`
+	// A token from a previous page is only valid with the same sort.
 	NextPageToken *string `protobuf:"bytes,4,opt,name=next_page_token,json=nextPageToken,proto3,oneof" json:"next_page_token,omitempty"`
+	// Orders exemptions by their time range. Defaults to start time ascending.
+	Sort          *DatasetRetentionExemptionSortOptions `protobuf:"bytes,5,opt,name=sort,proto3,oneof" json:"sort,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -372,6 +427,67 @@ func (x *ListDatasetRetentionExemptionsRequest) GetNextPageToken() string {
 	return ""
 }
 
+func (x *ListDatasetRetentionExemptionsRequest) GetSort() *DatasetRetentionExemptionSortOptions {
+	if x != nil {
+		return x.Sort
+	}
+	return nil
+}
+
+// Order of listed retention exemptions. Exemptions with the same time range are ordered by source_id, in the
+// same direction.
+type DatasetRetentionExemptionSortOptions struct {
+	state         protoimpl.MessageState             `protogen:"open.v1"`
+	Field         DatasetRetentionExemptionSortField `protobuf:"varint,1,opt,name=field,proto3,enum=nominal.storage.v1.DatasetRetentionExemptionSortField" json:"field,omitempty"`
+	IsDescending  bool                               `protobuf:"varint,2,opt,name=is_descending,json=isDescending,proto3" json:"is_descending,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DatasetRetentionExemptionSortOptions) Reset() {
+	*x = DatasetRetentionExemptionSortOptions{}
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DatasetRetentionExemptionSortOptions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DatasetRetentionExemptionSortOptions) ProtoMessage() {}
+
+func (x *DatasetRetentionExemptionSortOptions) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DatasetRetentionExemptionSortOptions.ProtoReflect.Descriptor instead.
+func (*DatasetRetentionExemptionSortOptions) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DatasetRetentionExemptionSortOptions) GetField() DatasetRetentionExemptionSortField {
+	if x != nil {
+		return x.Field
+	}
+	return DatasetRetentionExemptionSortField_DATASET_RETENTION_EXEMPTION_SORT_FIELD_UNSPECIFIED
+}
+
+func (x *DatasetRetentionExemptionSortOptions) GetIsDescending() bool {
+	if x != nil {
+		return x.IsDescending
+	}
+	return false
+}
+
 type ListDatasetRetentionExemptionsResponse struct {
 	state         protoimpl.MessageState       `protogen:"open.v1"`
 	Exemptions    []*DatasetRetentionExemption `protobuf:"bytes,1,rep,name=exemptions,proto3" json:"exemptions,omitempty"`
@@ -382,7 +498,7 @@ type ListDatasetRetentionExemptionsResponse struct {
 
 func (x *ListDatasetRetentionExemptionsResponse) Reset() {
 	*x = ListDatasetRetentionExemptionsResponse{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[6]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -394,7 +510,7 @@ func (x *ListDatasetRetentionExemptionsResponse) String() string {
 func (*ListDatasetRetentionExemptionsResponse) ProtoMessage() {}
 
 func (x *ListDatasetRetentionExemptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[6]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -407,7 +523,7 @@ func (x *ListDatasetRetentionExemptionsResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ListDatasetRetentionExemptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListDatasetRetentionExemptionsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListDatasetRetentionExemptionsResponse) GetExemptions() []*DatasetRetentionExemption {
@@ -433,7 +549,7 @@ type GetDatasetRetentionWatermarkRequest struct {
 
 func (x *GetDatasetRetentionWatermarkRequest) Reset() {
 	*x = GetDatasetRetentionWatermarkRequest{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[7]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -445,7 +561,7 @@ func (x *GetDatasetRetentionWatermarkRequest) String() string {
 func (*GetDatasetRetentionWatermarkRequest) ProtoMessage() {}
 
 func (x *GetDatasetRetentionWatermarkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[7]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -458,7 +574,7 @@ func (x *GetDatasetRetentionWatermarkRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetDatasetRetentionWatermarkRequest.ProtoReflect.Descriptor instead.
 func (*GetDatasetRetentionWatermarkRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetDatasetRetentionWatermarkRequest) GetDatasetRid() string {
@@ -478,7 +594,7 @@ type GetDatasetRetentionWatermarkResponse struct {
 
 func (x *GetDatasetRetentionWatermarkResponse) Reset() {
 	*x = GetDatasetRetentionWatermarkResponse{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[8]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -490,7 +606,7 @@ func (x *GetDatasetRetentionWatermarkResponse) String() string {
 func (*GetDatasetRetentionWatermarkResponse) ProtoMessage() {}
 
 func (x *GetDatasetRetentionWatermarkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[8]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -503,7 +619,7 @@ func (x *GetDatasetRetentionWatermarkResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetDatasetRetentionWatermarkResponse.ProtoReflect.Descriptor instead.
 func (*GetDatasetRetentionWatermarkResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetDatasetRetentionWatermarkResponse) GetWatermark() *time.Timestamp {
@@ -523,7 +639,7 @@ type UpdateDatasetRetentionWatermarkRequest struct {
 
 func (x *UpdateDatasetRetentionWatermarkRequest) Reset() {
 	*x = UpdateDatasetRetentionWatermarkRequest{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[9]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -535,7 +651,7 @@ func (x *UpdateDatasetRetentionWatermarkRequest) String() string {
 func (*UpdateDatasetRetentionWatermarkRequest) ProtoMessage() {}
 
 func (x *UpdateDatasetRetentionWatermarkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[9]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -548,7 +664,7 @@ func (x *UpdateDatasetRetentionWatermarkRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use UpdateDatasetRetentionWatermarkRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDatasetRetentionWatermarkRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateDatasetRetentionWatermarkRequest) GetDatasetRid() string {
@@ -574,7 +690,7 @@ type UpdateDatasetRetentionWatermarkResponse struct {
 
 func (x *UpdateDatasetRetentionWatermarkResponse) Reset() {
 	*x = UpdateDatasetRetentionWatermarkResponse{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[10]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +702,7 @@ func (x *UpdateDatasetRetentionWatermarkResponse) String() string {
 func (*UpdateDatasetRetentionWatermarkResponse) ProtoMessage() {}
 
 func (x *UpdateDatasetRetentionWatermarkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[10]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +715,7 @@ func (x *UpdateDatasetRetentionWatermarkResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use UpdateDatasetRetentionWatermarkResponse.ProtoReflect.Descriptor instead.
 func (*UpdateDatasetRetentionWatermarkResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateDatasetRetentionWatermarkResponse) GetWatermark() *time.Timestamp {
@@ -618,7 +734,7 @@ type KeepForever struct {
 
 func (x *KeepForever) Reset() {
 	*x = KeepForever{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[11]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -630,7 +746,7 @@ func (x *KeepForever) String() string {
 func (*KeepForever) ProtoMessage() {}
 
 func (x *KeepForever) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[11]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -643,7 +759,7 @@ func (x *KeepForever) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepForever.ProtoReflect.Descriptor instead.
 func (*KeepForever) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{12}
 }
 
 // Retention deletes data older than the expiry.
@@ -657,7 +773,7 @@ type KeepUntilExpiry struct {
 
 func (x *KeepUntilExpiry) Reset() {
 	*x = KeepUntilExpiry{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[12]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -669,7 +785,7 @@ func (x *KeepUntilExpiry) String() string {
 func (*KeepUntilExpiry) ProtoMessage() {}
 
 func (x *KeepUntilExpiry) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[12]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -682,7 +798,7 @@ func (x *KeepUntilExpiry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepUntilExpiry.ProtoReflect.Descriptor instead.
 func (*KeepUntilExpiry) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *KeepUntilExpiry) GetExpiryDays() int32 {
@@ -706,7 +822,7 @@ type RetentionPolicy struct {
 
 func (x *RetentionPolicy) Reset() {
 	*x = RetentionPolicy{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[13]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -718,7 +834,7 @@ func (x *RetentionPolicy) String() string {
 func (*RetentionPolicy) ProtoMessage() {}
 
 func (x *RetentionPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[13]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -731,7 +847,7 @@ func (x *RetentionPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetentionPolicy.ProtoReflect.Descriptor instead.
 func (*RetentionPolicy) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RetentionPolicy) GetPolicy() isRetentionPolicy_Policy {
@@ -787,7 +903,7 @@ type UpdateRetentionPolicyRequest struct {
 
 func (x *UpdateRetentionPolicyRequest) Reset() {
 	*x = UpdateRetentionPolicyRequest{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[14]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -799,7 +915,7 @@ func (x *UpdateRetentionPolicyRequest) String() string {
 func (*UpdateRetentionPolicyRequest) ProtoMessage() {}
 
 func (x *UpdateRetentionPolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[14]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -812,7 +928,7 @@ func (x *UpdateRetentionPolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRetentionPolicyRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRetentionPolicyRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UpdateRetentionPolicyRequest) GetDatasetRid() string {
@@ -837,7 +953,7 @@ type UpdateRetentionPolicyResponse struct {
 
 func (x *UpdateRetentionPolicyResponse) Reset() {
 	*x = UpdateRetentionPolicyResponse{}
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[15]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -849,7 +965,7 @@ func (x *UpdateRetentionPolicyResponse) String() string {
 func (*UpdateRetentionPolicyResponse) ProtoMessage() {}
 
 func (x *UpdateRetentionPolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[15]
+	mi := &file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -862,7 +978,7 @@ func (x *UpdateRetentionPolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRetentionPolicyResponse.ProtoReflect.Descriptor instead.
 func (*UpdateRetentionPolicyResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP(), []int{16}
 }
 
 var File_nominal_protos_storage_v1_dataset_retention_proto protoreflect.FileDescriptor
@@ -893,7 +1009,7 @@ const file_nominal_protos_storage_v1_dataset_retention_proto_rawDesc = "" +
 	"\x1eio.nominal.api.rids.DatasetRidR\n" +
 	"datasetRid\x12#\n" +
 	"\tsource_id\x18\x02 \x01(\tB\x06\xbaH\x03\xc8\x01\x01R\bsourceId\")\n" +
-	"'DeleteDatasetRetentionExemptionResponse\"\xc8\x02\n" +
+	"'DeleteDatasetRetentionExemptionResponse\"\xa4\x03\n" +
 	"%ListDatasetRetentionExemptionsRequest\x12K\n" +
 	"\vdataset_rid\x18\x01 \x01(\tB*\xbaH\x03\xc8\x01\x01\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.DatasetRidR\n" +
@@ -902,10 +1018,16 @@ const file_nominal_protos_storage_v1_dataset_retention_proto_rawDesc = "" +
 	"\tpage_size\x18\x03 \x01(\x05B\n" +
 	"\xbaH\a\x1a\x05\x18\xe8\a(\x01H\x00R\bpageSize\x88\x01\x01\x12G\n" +
 	"\x0fnext_page_token\x18\x04 \x01(\tB\x1a\x9a\xb2\x1a\x16\n" +
-	"\x14io.nominal.api.TokenH\x01R\rnextPageToken\x88\x01\x01B\f\n" +
+	"\x14io.nominal.api.TokenH\x01R\rnextPageToken\x88\x01\x01\x12Q\n" +
+	"\x04sort\x18\x05 \x01(\v28.nominal.storage.v1.DatasetRetentionExemptionSortOptionsH\x02R\x04sort\x88\x01\x01B\f\n" +
 	"\n" +
 	"_page_sizeB\x12\n" +
-	"\x10_next_page_token\"\xd4\x01\n" +
+	"\x10_next_page_tokenB\a\n" +
+	"\x05_sort\"\xa5\x01\n" +
+	"$DatasetRetentionExemptionSortOptions\x12X\n" +
+	"\x05field\x18\x01 \x01(\x0e26.nominal.storage.v1.DatasetRetentionExemptionSortFieldB\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x05field\x12#\n" +
+	"\ris_descending\x18\x02 \x01(\bR\fisDescending\"\xd4\x01\n" +
 	"&ListDatasetRetentionExemptionsResponse\x12M\n" +
 	"\n" +
 	"exemptions\x18\x01 \x03(\v2-.nominal.storage.v1.DatasetRetentionExemptionR\n" +
@@ -942,7 +1064,11 @@ const file_nominal_protos_storage_v1_dataset_retention_proto_rawDesc = "" +
 	"datasetRid\x12S\n" +
 	"\x10retention_policy\x18\x02 \x01(\v2#.nominal.storage.v1.RetentionPolicyH\x00R\x0fretentionPolicy\x88\x01\x01B\x13\n" +
 	"\x11_retention_policy\"\x1f\n" +
-	"\x1dUpdateRetentionPolicyResponse2\xac\f\n" +
+	"\x1dUpdateRetentionPolicyResponse*\xbe\x01\n" +
+	"\"DatasetRetentionExemptionSortField\x126\n" +
+	"2DATASET_RETENTION_EXEMPTION_SORT_FIELD_UNSPECIFIED\x10\x00\x120\n" +
+	",DATASET_RETENTION_EXEMPTION_SORT_FIELD_START\x10\x01\x12.\n" +
+	"*DATASET_RETENTION_EXEMPTION_SORT_FIELD_END\x10\x022\xac\f\n" +
 	"\x17DatasetRetentionService\x12\xe8\x01\n" +
 	"\x15UpdateRetentionPolicy\x120.nominal.storage.v1.UpdateRetentionPolicyRequest\x1a1.nominal.storage.v1.UpdateRetentionPolicyResponse\"j\xba\xb2\x1a)\n" +
 	"'\n" +
@@ -982,56 +1108,61 @@ func file_nominal_protos_storage_v1_dataset_retention_proto_rawDescGZIP() []byte
 	return file_nominal_protos_storage_v1_dataset_retention_proto_rawDescData
 }
 
-var file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_nominal_protos_storage_v1_dataset_retention_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_nominal_protos_storage_v1_dataset_retention_proto_goTypes = []any{
-	(*DatasetRetentionExemption)(nil),               // 0: nominal.storage.v1.DatasetRetentionExemption
-	(*UpsertDatasetRetentionExemptionRequest)(nil),  // 1: nominal.storage.v1.UpsertDatasetRetentionExemptionRequest
-	(*UpsertDatasetRetentionExemptionResponse)(nil), // 2: nominal.storage.v1.UpsertDatasetRetentionExemptionResponse
-	(*DeleteDatasetRetentionExemptionRequest)(nil),  // 3: nominal.storage.v1.DeleteDatasetRetentionExemptionRequest
-	(*DeleteDatasetRetentionExemptionResponse)(nil), // 4: nominal.storage.v1.DeleteDatasetRetentionExemptionResponse
-	(*ListDatasetRetentionExemptionsRequest)(nil),   // 5: nominal.storage.v1.ListDatasetRetentionExemptionsRequest
-	(*ListDatasetRetentionExemptionsResponse)(nil),  // 6: nominal.storage.v1.ListDatasetRetentionExemptionsResponse
-	(*GetDatasetRetentionWatermarkRequest)(nil),     // 7: nominal.storage.v1.GetDatasetRetentionWatermarkRequest
-	(*GetDatasetRetentionWatermarkResponse)(nil),    // 8: nominal.storage.v1.GetDatasetRetentionWatermarkResponse
-	(*UpdateDatasetRetentionWatermarkRequest)(nil),  // 9: nominal.storage.v1.UpdateDatasetRetentionWatermarkRequest
-	(*UpdateDatasetRetentionWatermarkResponse)(nil), // 10: nominal.storage.v1.UpdateDatasetRetentionWatermarkResponse
-	(*KeepForever)(nil),                             // 11: nominal.storage.v1.KeepForever
-	(*KeepUntilExpiry)(nil),                         // 12: nominal.storage.v1.KeepUntilExpiry
-	(*RetentionPolicy)(nil),                         // 13: nominal.storage.v1.RetentionPolicy
-	(*UpdateRetentionPolicyRequest)(nil),            // 14: nominal.storage.v1.UpdateRetentionPolicyRequest
-	(*UpdateRetentionPolicyResponse)(nil),           // 15: nominal.storage.v1.UpdateRetentionPolicyResponse
-	(*time.Range)(nil),                              // 16: nominal.types.time.Range
-	(*time.Timestamp)(nil),                          // 17: nominal.types.time.Timestamp
+	(DatasetRetentionExemptionSortField)(0),         // 0: nominal.storage.v1.DatasetRetentionExemptionSortField
+	(*DatasetRetentionExemption)(nil),               // 1: nominal.storage.v1.DatasetRetentionExemption
+	(*UpsertDatasetRetentionExemptionRequest)(nil),  // 2: nominal.storage.v1.UpsertDatasetRetentionExemptionRequest
+	(*UpsertDatasetRetentionExemptionResponse)(nil), // 3: nominal.storage.v1.UpsertDatasetRetentionExemptionResponse
+	(*DeleteDatasetRetentionExemptionRequest)(nil),  // 4: nominal.storage.v1.DeleteDatasetRetentionExemptionRequest
+	(*DeleteDatasetRetentionExemptionResponse)(nil), // 5: nominal.storage.v1.DeleteDatasetRetentionExemptionResponse
+	(*ListDatasetRetentionExemptionsRequest)(nil),   // 6: nominal.storage.v1.ListDatasetRetentionExemptionsRequest
+	(*DatasetRetentionExemptionSortOptions)(nil),    // 7: nominal.storage.v1.DatasetRetentionExemptionSortOptions
+	(*ListDatasetRetentionExemptionsResponse)(nil),  // 8: nominal.storage.v1.ListDatasetRetentionExemptionsResponse
+	(*GetDatasetRetentionWatermarkRequest)(nil),     // 9: nominal.storage.v1.GetDatasetRetentionWatermarkRequest
+	(*GetDatasetRetentionWatermarkResponse)(nil),    // 10: nominal.storage.v1.GetDatasetRetentionWatermarkResponse
+	(*UpdateDatasetRetentionWatermarkRequest)(nil),  // 11: nominal.storage.v1.UpdateDatasetRetentionWatermarkRequest
+	(*UpdateDatasetRetentionWatermarkResponse)(nil), // 12: nominal.storage.v1.UpdateDatasetRetentionWatermarkResponse
+	(*KeepForever)(nil),                             // 13: nominal.storage.v1.KeepForever
+	(*KeepUntilExpiry)(nil),                         // 14: nominal.storage.v1.KeepUntilExpiry
+	(*RetentionPolicy)(nil),                         // 15: nominal.storage.v1.RetentionPolicy
+	(*UpdateRetentionPolicyRequest)(nil),            // 16: nominal.storage.v1.UpdateRetentionPolicyRequest
+	(*UpdateRetentionPolicyResponse)(nil),           // 17: nominal.storage.v1.UpdateRetentionPolicyResponse
+	(*time.Range)(nil),                              // 18: nominal.types.time.Range
+	(*time.Timestamp)(nil),                          // 19: nominal.types.time.Timestamp
 }
 var file_nominal_protos_storage_v1_dataset_retention_proto_depIdxs = []int32{
-	16, // 0: nominal.storage.v1.DatasetRetentionExemption.bounds:type_name -> nominal.types.time.Range
-	16, // 1: nominal.storage.v1.UpsertDatasetRetentionExemptionRequest.bounds:type_name -> nominal.types.time.Range
-	0,  // 2: nominal.storage.v1.UpsertDatasetRetentionExemptionResponse.exemption:type_name -> nominal.storage.v1.DatasetRetentionExemption
-	16, // 3: nominal.storage.v1.ListDatasetRetentionExemptionsRequest.bounds:type_name -> nominal.types.time.Range
-	0,  // 4: nominal.storage.v1.ListDatasetRetentionExemptionsResponse.exemptions:type_name -> nominal.storage.v1.DatasetRetentionExemption
-	17, // 5: nominal.storage.v1.GetDatasetRetentionWatermarkResponse.watermark:type_name -> nominal.types.time.Timestamp
-	17, // 6: nominal.storage.v1.UpdateDatasetRetentionWatermarkRequest.watermark:type_name -> nominal.types.time.Timestamp
-	17, // 7: nominal.storage.v1.UpdateDatasetRetentionWatermarkResponse.watermark:type_name -> nominal.types.time.Timestamp
-	11, // 8: nominal.storage.v1.RetentionPolicy.keep_forever:type_name -> nominal.storage.v1.KeepForever
-	12, // 9: nominal.storage.v1.RetentionPolicy.keep_until_expiry:type_name -> nominal.storage.v1.KeepUntilExpiry
-	13, // 10: nominal.storage.v1.UpdateRetentionPolicyRequest.retention_policy:type_name -> nominal.storage.v1.RetentionPolicy
-	14, // 11: nominal.storage.v1.DatasetRetentionService.UpdateRetentionPolicy:input_type -> nominal.storage.v1.UpdateRetentionPolicyRequest
-	1,  // 12: nominal.storage.v1.DatasetRetentionService.UpsertDatasetRetentionExemption:input_type -> nominal.storage.v1.UpsertDatasetRetentionExemptionRequest
-	3,  // 13: nominal.storage.v1.DatasetRetentionService.DeleteDatasetRetentionExemption:input_type -> nominal.storage.v1.DeleteDatasetRetentionExemptionRequest
-	5,  // 14: nominal.storage.v1.DatasetRetentionService.ListDatasetRetentionExemptions:input_type -> nominal.storage.v1.ListDatasetRetentionExemptionsRequest
-	7,  // 15: nominal.storage.v1.DatasetRetentionService.GetDatasetRetentionWatermark:input_type -> nominal.storage.v1.GetDatasetRetentionWatermarkRequest
-	9,  // 16: nominal.storage.v1.DatasetRetentionService.UpdateDatasetRetentionWatermark:input_type -> nominal.storage.v1.UpdateDatasetRetentionWatermarkRequest
-	15, // 17: nominal.storage.v1.DatasetRetentionService.UpdateRetentionPolicy:output_type -> nominal.storage.v1.UpdateRetentionPolicyResponse
-	2,  // 18: nominal.storage.v1.DatasetRetentionService.UpsertDatasetRetentionExemption:output_type -> nominal.storage.v1.UpsertDatasetRetentionExemptionResponse
-	4,  // 19: nominal.storage.v1.DatasetRetentionService.DeleteDatasetRetentionExemption:output_type -> nominal.storage.v1.DeleteDatasetRetentionExemptionResponse
-	6,  // 20: nominal.storage.v1.DatasetRetentionService.ListDatasetRetentionExemptions:output_type -> nominal.storage.v1.ListDatasetRetentionExemptionsResponse
-	8,  // 21: nominal.storage.v1.DatasetRetentionService.GetDatasetRetentionWatermark:output_type -> nominal.storage.v1.GetDatasetRetentionWatermarkResponse
-	10, // 22: nominal.storage.v1.DatasetRetentionService.UpdateDatasetRetentionWatermark:output_type -> nominal.storage.v1.UpdateDatasetRetentionWatermarkResponse
-	17, // [17:23] is the sub-list for method output_type
-	11, // [11:17] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	18, // 0: nominal.storage.v1.DatasetRetentionExemption.bounds:type_name -> nominal.types.time.Range
+	18, // 1: nominal.storage.v1.UpsertDatasetRetentionExemptionRequest.bounds:type_name -> nominal.types.time.Range
+	1,  // 2: nominal.storage.v1.UpsertDatasetRetentionExemptionResponse.exemption:type_name -> nominal.storage.v1.DatasetRetentionExemption
+	18, // 3: nominal.storage.v1.ListDatasetRetentionExemptionsRequest.bounds:type_name -> nominal.types.time.Range
+	7,  // 4: nominal.storage.v1.ListDatasetRetentionExemptionsRequest.sort:type_name -> nominal.storage.v1.DatasetRetentionExemptionSortOptions
+	0,  // 5: nominal.storage.v1.DatasetRetentionExemptionSortOptions.field:type_name -> nominal.storage.v1.DatasetRetentionExemptionSortField
+	1,  // 6: nominal.storage.v1.ListDatasetRetentionExemptionsResponse.exemptions:type_name -> nominal.storage.v1.DatasetRetentionExemption
+	19, // 7: nominal.storage.v1.GetDatasetRetentionWatermarkResponse.watermark:type_name -> nominal.types.time.Timestamp
+	19, // 8: nominal.storage.v1.UpdateDatasetRetentionWatermarkRequest.watermark:type_name -> nominal.types.time.Timestamp
+	19, // 9: nominal.storage.v1.UpdateDatasetRetentionWatermarkResponse.watermark:type_name -> nominal.types.time.Timestamp
+	13, // 10: nominal.storage.v1.RetentionPolicy.keep_forever:type_name -> nominal.storage.v1.KeepForever
+	14, // 11: nominal.storage.v1.RetentionPolicy.keep_until_expiry:type_name -> nominal.storage.v1.KeepUntilExpiry
+	15, // 12: nominal.storage.v1.UpdateRetentionPolicyRequest.retention_policy:type_name -> nominal.storage.v1.RetentionPolicy
+	16, // 13: nominal.storage.v1.DatasetRetentionService.UpdateRetentionPolicy:input_type -> nominal.storage.v1.UpdateRetentionPolicyRequest
+	2,  // 14: nominal.storage.v1.DatasetRetentionService.UpsertDatasetRetentionExemption:input_type -> nominal.storage.v1.UpsertDatasetRetentionExemptionRequest
+	4,  // 15: nominal.storage.v1.DatasetRetentionService.DeleteDatasetRetentionExemption:input_type -> nominal.storage.v1.DeleteDatasetRetentionExemptionRequest
+	6,  // 16: nominal.storage.v1.DatasetRetentionService.ListDatasetRetentionExemptions:input_type -> nominal.storage.v1.ListDatasetRetentionExemptionsRequest
+	9,  // 17: nominal.storage.v1.DatasetRetentionService.GetDatasetRetentionWatermark:input_type -> nominal.storage.v1.GetDatasetRetentionWatermarkRequest
+	11, // 18: nominal.storage.v1.DatasetRetentionService.UpdateDatasetRetentionWatermark:input_type -> nominal.storage.v1.UpdateDatasetRetentionWatermarkRequest
+	17, // 19: nominal.storage.v1.DatasetRetentionService.UpdateRetentionPolicy:output_type -> nominal.storage.v1.UpdateRetentionPolicyResponse
+	3,  // 20: nominal.storage.v1.DatasetRetentionService.UpsertDatasetRetentionExemption:output_type -> nominal.storage.v1.UpsertDatasetRetentionExemptionResponse
+	5,  // 21: nominal.storage.v1.DatasetRetentionService.DeleteDatasetRetentionExemption:output_type -> nominal.storage.v1.DeleteDatasetRetentionExemptionResponse
+	8,  // 22: nominal.storage.v1.DatasetRetentionService.ListDatasetRetentionExemptions:output_type -> nominal.storage.v1.ListDatasetRetentionExemptionsResponse
+	10, // 23: nominal.storage.v1.DatasetRetentionService.GetDatasetRetentionWatermark:output_type -> nominal.storage.v1.GetDatasetRetentionWatermarkResponse
+	12, // 24: nominal.storage.v1.DatasetRetentionService.UpdateDatasetRetentionWatermark:output_type -> nominal.storage.v1.UpdateDatasetRetentionWatermarkResponse
+	19, // [19:25] is the sub-list for method output_type
+	13, // [13:19] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_storage_v1_dataset_retention_proto_init() }
@@ -1042,25 +1173,26 @@ func file_nominal_protos_storage_v1_dataset_retention_proto_init() {
 	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[0].OneofWrappers = []any{}
 	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[1].OneofWrappers = []any{}
 	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[5].OneofWrappers = []any{}
-	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[6].OneofWrappers = []any{}
-	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[8].OneofWrappers = []any{}
-	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[13].OneofWrappers = []any{
+	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[7].OneofWrappers = []any{}
+	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[9].OneofWrappers = []any{}
+	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[14].OneofWrappers = []any{
 		(*RetentionPolicy_KeepForever)(nil),
 		(*RetentionPolicy_KeepUntilExpiry)(nil),
 	}
-	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[14].OneofWrappers = []any{}
+	file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_storage_v1_dataset_retention_proto_rawDesc), len(file_nominal_protos_storage_v1_dataset_retention_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   16,
+			NumEnums:      1,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_nominal_protos_storage_v1_dataset_retention_proto_goTypes,
 		DependencyIndexes: file_nominal_protos_storage_v1_dataset_retention_proto_depIdxs,
+		EnumInfos:         file_nominal_protos_storage_v1_dataset_retention_proto_enumTypes,
 		MessageInfos:      file_nominal_protos_storage_v1_dataset_retention_proto_msgTypes,
 	}.Build()
 	File_nominal_protos_storage_v1_dataset_retention_proto = out.File

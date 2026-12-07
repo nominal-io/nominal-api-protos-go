@@ -1177,9 +1177,8 @@ func (*UnarchivePipelineResponse) Descriptor() ([]byte, []int) {
 }
 
 type BatchGetPipelineDependentsRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Pipelines the caller cannot see are omitted from the response, not reported as errors.
-	PipelineRids  []string `protobuf:"bytes,1,rep,name=pipeline_rids,json=pipelineRids,proto3" json:"pipeline_rids,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PipelineRids  []string               `protobuf:"bytes,1,rep,name=pipeline_rids,json=pipelineRids,proto3" json:"pipeline_rids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

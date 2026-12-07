@@ -125,9 +125,10 @@ func (SpatialSortField) EnumDescriptor() ([]byte, []int) {
 type SpatialError int32
 
 const (
-	SpatialError_SPATIAL_ERROR_NOT_AUTHORIZED    SpatialError = 0
-	SpatialError_SPATIAL_ERROR_SPATIAL_NOT_FOUND SpatialError = 1
-	SpatialError_SPATIAL_ERROR_INVALID_REQUEST   SpatialError = 2
+	SpatialError_SPATIAL_ERROR_NOT_AUTHORIZED            SpatialError = 0
+	SpatialError_SPATIAL_ERROR_SPATIAL_NOT_FOUND         SpatialError = 1
+	SpatialError_SPATIAL_ERROR_INVALID_REQUEST           SpatialError = 2
+	SpatialError_SPATIAL_ERROR_SPATIAL_VERSION_NOT_FOUND SpatialError = 3
 )
 
 // Enum value maps for SpatialError.
@@ -136,11 +137,13 @@ var (
 		0: "SPATIAL_ERROR_NOT_AUTHORIZED",
 		1: "SPATIAL_ERROR_SPATIAL_NOT_FOUND",
 		2: "SPATIAL_ERROR_INVALID_REQUEST",
+		3: "SPATIAL_ERROR_SPATIAL_VERSION_NOT_FOUND",
 	}
 	SpatialError_value = map[string]int32{
-		"SPATIAL_ERROR_NOT_AUTHORIZED":    0,
-		"SPATIAL_ERROR_SPATIAL_NOT_FOUND": 1,
-		"SPATIAL_ERROR_INVALID_REQUEST":   2,
+		"SPATIAL_ERROR_NOT_AUTHORIZED":            0,
+		"SPATIAL_ERROR_SPATIAL_NOT_FOUND":         1,
+		"SPATIAL_ERROR_INVALID_REQUEST":           2,
+		"SPATIAL_ERROR_SPATIAL_VERSION_NOT_FOUND": 3,
 	}
 )
 
@@ -312,6 +315,63 @@ type SpatialTypeMetadata_PointCloud struct {
 
 func (*SpatialTypeMetadata_PointCloud) isSpatialTypeMetadata_SpatialTypeMetadata() {}
 
+// Aggregate over a point cloud's non-archived versions. Computed on read.
+type SpatialVersionsMetadata struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many non-archived versions the point cloud holds.
+	NumVersions int32 `protobuf:"varint,1,opt,name=num_versions,json=numVersions,proto3" json:"num_versions,omitempty"`
+	// How many versions start before an earlier version's range ends. Overlaps are legal --
+	// re-scanning a window with a better sensor is the reason versions exist -- so this is
+	// advisory only and never an error.
+	NumOverlaps   int32 `protobuf:"varint,2,opt,name=num_overlaps,json=numOverlaps,proto3" json:"num_overlaps,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SpatialVersionsMetadata) Reset() {
+	*x = SpatialVersionsMetadata{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SpatialVersionsMetadata) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SpatialVersionsMetadata) ProtoMessage() {}
+
+func (x *SpatialVersionsMetadata) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SpatialVersionsMetadata.ProtoReflect.Descriptor instead.
+func (*SpatialVersionsMetadata) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SpatialVersionsMetadata) GetNumVersions() int32 {
+	if x != nil {
+		return x.NumVersions
+	}
+	return 0
+}
+
+func (x *SpatialVersionsMetadata) GetNumOverlaps() int32 {
+	if x != nil {
+		return x.NumOverlaps
+	}
+	return 0
+}
+
 // A point cloud (spatial in the API): 3D data that a Geo 3D panel draws.
 type Spatial struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -343,14 +403,17 @@ type Spatial struct {
 	// End of the time range covered by this point cloud.
 	EndTimestamp *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=end_timestamp,json=endTimestamp,proto3,oneof" json:"end_timestamp,omitempty"`
 	// Reference to the original source data. The S3 path is max 2048 characters, enforced by the handler.
-	SourceHandle  *types.Handle `protobuf:"bytes,14,opt,name=source_handle,json=sourceHandle,proto3,oneof" json:"source_handle,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	SourceHandle *types.Handle `protobuf:"bytes,14,opt,name=source_handle,json=sourceHandle,proto3,oneof" json:"source_handle,omitempty"`
+	// Aggregate over this spatial's non-archived versions. Absent when every version is
+	// archived. Server-computed; ignored on create and update.
+	VersionsMetadata *SpatialVersionsMetadata `protobuf:"bytes,15,opt,name=versions_metadata,json=versionsMetadata,proto3,oneof" json:"versions_metadata,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Spatial) Reset() {
 	*x = Spatial{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[2]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -362,7 +425,7 @@ func (x *Spatial) String() string {
 func (*Spatial) ProtoMessage() {}
 
 func (x *Spatial) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[2]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -375,7 +438,7 @@ func (x *Spatial) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Spatial.ProtoReflect.Descriptor instead.
 func (*Spatial) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{2}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Spatial) GetRid() string {
@@ -476,6 +539,178 @@ func (x *Spatial) GetSourceHandle() *types.Handle {
 	return nil
 }
 
+func (x *Spatial) GetVersionsMetadata() *SpatialVersionsMetadata {
+	if x != nil {
+		return x.VersionsMetadata
+	}
+	return nil
+}
+
+// One time-bounded state of a spatial: a single scan, import or capture.
+//
+// A version owns the Dagger model holding its data; the spatial it belongs to is a container
+// whose dagger_model_uuid, type_metadata and time range are rollups over its versions. A
+// version cannot be bound to an asset or run on its own -- bind the spatial, and the version
+// covering the playhead is what renders.
+type SpatialVersion struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Unique resource identifier. Server-assigned on create.
+	Rid string `protobuf:"bytes,1,opt,name=rid,proto3" json:"rid,omitempty"`
+	// The spatial this version belongs to. Server-assigned on create.
+	SpatialRid string `protobuf:"bytes,2,opt,name=spatial_rid,json=spatialRid,proto3" json:"spatial_rid,omitempty"`
+	// Human-readable title.
+	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	// Longer description.
+	Description *string `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	// RID of the user who created this version. Server-assigned on create.
+	CreatedBy string `protobuf:"bytes,5,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	// Creation time. Server-assigned on create.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Last-modified time. Server-assigned.
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Whether this version is archived. Archived versions are excluded from the spatial's
+	// rollups and from ListSpatialVersions by default, but are not deleted.
+	IsArchived bool `protobuf:"varint,8,opt,name=is_archived,json=isArchived,proto3" json:"is_archived,omitempty"`
+	// UUID of the Dagger model that holds this version's data. Required on create, and the
+	// caller must create the model in Dagger first. Cannot be changed by UpdateSpatialVersion.
+	DaggerModelUuid string `protobuf:"bytes,9,opt,name=dagger_model_uuid,json=daggerModelUuid,proto3" json:"dagger_model_uuid,omitempty"`
+	// Type-specific metadata for this version, for example which sensor captured this scan.
+	// Per-version rather than per-spatial because re-scanning with a different sensor is the
+	// reason versions exist. Required on create.
+	TypeMetadata *SpatialTypeMetadata `protobuf:"bytes,10,opt,name=type_metadata,json=typeMetadata,proto3" json:"type_metadata,omitempty"`
+	// Start of the time range this version covers.
+	StartTimestamp *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=start_timestamp,json=startTimestamp,proto3,oneof" json:"start_timestamp,omitempty"`
+	// End of the time range this version covers, exclusive. A version covers
+	// [start_timestamp, end_timestamp), so a version starting exactly where another ends
+	// introduces no overlap.
+	EndTimestamp *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=end_timestamp,json=endTimestamp,proto3,oneof" json:"end_timestamp,omitempty"`
+	// Reference to the original source data. The S3 path is max 2048 characters, enforced by the handler.
+	SourceHandle  *types.Handle `protobuf:"bytes,13,opt,name=source_handle,json=sourceHandle,proto3,oneof" json:"source_handle,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SpatialVersion) Reset() {
+	*x = SpatialVersion{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SpatialVersion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SpatialVersion) ProtoMessage() {}
+
+func (x *SpatialVersion) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SpatialVersion.ProtoReflect.Descriptor instead.
+func (*SpatialVersion) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SpatialVersion) GetRid() string {
+	if x != nil {
+		return x.Rid
+	}
+	return ""
+}
+
+func (x *SpatialVersion) GetSpatialRid() string {
+	if x != nil {
+		return x.SpatialRid
+	}
+	return ""
+}
+
+func (x *SpatialVersion) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *SpatialVersion) GetDescription() string {
+	if x != nil && x.Description != nil {
+		return *x.Description
+	}
+	return ""
+}
+
+func (x *SpatialVersion) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *SpatialVersion) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *SpatialVersion) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *SpatialVersion) GetIsArchived() bool {
+	if x != nil {
+		return x.IsArchived
+	}
+	return false
+}
+
+func (x *SpatialVersion) GetDaggerModelUuid() string {
+	if x != nil {
+		return x.DaggerModelUuid
+	}
+	return ""
+}
+
+func (x *SpatialVersion) GetTypeMetadata() *SpatialTypeMetadata {
+	if x != nil {
+		return x.TypeMetadata
+	}
+	return nil
+}
+
+func (x *SpatialVersion) GetStartTimestamp() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartTimestamp
+	}
+	return nil
+}
+
+func (x *SpatialVersion) GetEndTimestamp() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EndTimestamp
+	}
+	return nil
+}
+
+func (x *SpatialVersion) GetSourceHandle() *types.Handle {
+	if x != nil {
+		return x.SourceHandle
+	}
+	return nil
+}
+
 // Order of search results.
 type SpatialSortOptions struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
@@ -488,7 +723,7 @@ type SpatialSortOptions struct {
 
 func (x *SpatialSortOptions) Reset() {
 	*x = SpatialSortOptions{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[3]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +735,7 @@ func (x *SpatialSortOptions) String() string {
 func (*SpatialSortOptions) ProtoMessage() {}
 
 func (x *SpatialSortOptions) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[3]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +748,7 @@ func (x *SpatialSortOptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SpatialSortOptions.ProtoReflect.Descriptor instead.
 func (*SpatialSortOptions) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{3}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *SpatialSortOptions) GetIsDescending() bool {
@@ -541,7 +776,7 @@ type SearchSpatialsQueryList struct {
 
 func (x *SearchSpatialsQueryList) Reset() {
 	*x = SearchSpatialsQueryList{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[4]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -553,7 +788,7 @@ func (x *SearchSpatialsQueryList) String() string {
 func (*SearchSpatialsQueryList) ProtoMessage() {}
 
 func (x *SearchSpatialsQueryList) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[4]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -566,7 +801,7 @@ func (x *SearchSpatialsQueryList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchSpatialsQueryList.ProtoReflect.Descriptor instead.
 func (*SearchSpatialsQueryList) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{4}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *SearchSpatialsQueryList) GetQueries() []*SearchSpatialsQuery {
@@ -595,7 +830,7 @@ type SearchSpatialsQuery struct {
 
 func (x *SearchSpatialsQuery) Reset() {
 	*x = SearchSpatialsQuery{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[5]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -607,7 +842,7 @@ func (x *SearchSpatialsQuery) String() string {
 func (*SearchSpatialsQuery) ProtoMessage() {}
 
 func (x *SearchSpatialsQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[5]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -620,7 +855,7 @@ func (x *SearchSpatialsQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchSpatialsQuery.ProtoReflect.Descriptor instead.
 func (*SearchSpatialsQuery) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{5}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SearchSpatialsQuery) GetQuery() isSearchSpatialsQuery_Query {
@@ -759,7 +994,7 @@ type GetSpatialRequest struct {
 
 func (x *GetSpatialRequest) Reset() {
 	*x = GetSpatialRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[6]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -771,7 +1006,7 @@ func (x *GetSpatialRequest) String() string {
 func (*GetSpatialRequest) ProtoMessage() {}
 
 func (x *GetSpatialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[6]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -784,7 +1019,7 @@ func (x *GetSpatialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSpatialRequest.ProtoReflect.Descriptor instead.
 func (*GetSpatialRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{6}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetSpatialRequest) GetSpatialRid() string {
@@ -803,7 +1038,7 @@ type GetSpatialResponse struct {
 
 func (x *GetSpatialResponse) Reset() {
 	*x = GetSpatialResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[7]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -815,7 +1050,7 @@ func (x *GetSpatialResponse) String() string {
 func (*GetSpatialResponse) ProtoMessage() {}
 
 func (x *GetSpatialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[7]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -828,7 +1063,7 @@ func (x *GetSpatialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSpatialResponse.ProtoReflect.Descriptor instead.
 func (*GetSpatialResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{7}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetSpatialResponse) GetSpatial() *Spatial {
@@ -847,7 +1082,7 @@ type BatchGetSpatialsRequest struct {
 
 func (x *BatchGetSpatialsRequest) Reset() {
 	*x = BatchGetSpatialsRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[8]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -859,7 +1094,7 @@ func (x *BatchGetSpatialsRequest) String() string {
 func (*BatchGetSpatialsRequest) ProtoMessage() {}
 
 func (x *BatchGetSpatialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[8]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -872,7 +1107,7 @@ func (x *BatchGetSpatialsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetSpatialsRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetSpatialsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{8}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *BatchGetSpatialsRequest) GetSpatialRids() []string {
@@ -893,7 +1128,7 @@ type BatchGetSpatialsResponse struct {
 
 func (x *BatchGetSpatialsResponse) Reset() {
 	*x = BatchGetSpatialsResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[9]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -905,7 +1140,7 @@ func (x *BatchGetSpatialsResponse) String() string {
 func (*BatchGetSpatialsResponse) ProtoMessage() {}
 
 func (x *BatchGetSpatialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[9]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -918,7 +1153,7 @@ func (x *BatchGetSpatialsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetSpatialsResponse.ProtoReflect.Descriptor instead.
 func (*BatchGetSpatialsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{9}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *BatchGetSpatialsResponse) GetSpatials() []*Spatial {
@@ -946,7 +1181,7 @@ type SearchSpatialsRequest struct {
 
 func (x *SearchSpatialsRequest) Reset() {
 	*x = SearchSpatialsRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[10]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -958,7 +1193,7 @@ func (x *SearchSpatialsRequest) String() string {
 func (*SearchSpatialsRequest) ProtoMessage() {}
 
 func (x *SearchSpatialsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[10]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -971,7 +1206,7 @@ func (x *SearchSpatialsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchSpatialsRequest.ProtoReflect.Descriptor instead.
 func (*SearchSpatialsRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{10}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SearchSpatialsRequest) GetQuery() *SearchSpatialsQuery {
@@ -1022,7 +1257,7 @@ type SearchSpatialsResponse struct {
 
 func (x *SearchSpatialsResponse) Reset() {
 	*x = SearchSpatialsResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[11]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1034,7 +1269,7 @@ func (x *SearchSpatialsResponse) String() string {
 func (*SearchSpatialsResponse) ProtoMessage() {}
 
 func (x *SearchSpatialsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[11]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1047,7 +1282,7 @@ func (x *SearchSpatialsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SearchSpatialsResponse.ProtoReflect.Descriptor instead.
 func (*SearchSpatialsResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{11}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SearchSpatialsResponse) GetSpatials() []*Spatial {
@@ -1078,7 +1313,7 @@ type CreateSpatialRequest struct {
 
 func (x *CreateSpatialRequest) Reset() {
 	*x = CreateSpatialRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[12]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +1325,7 @@ func (x *CreateSpatialRequest) String() string {
 func (*CreateSpatialRequest) ProtoMessage() {}
 
 func (x *CreateSpatialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[12]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +1338,7 @@ func (x *CreateSpatialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSpatialRequest.ProtoReflect.Descriptor instead.
 func (*CreateSpatialRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{12}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateSpatialRequest) GetSpatial() *Spatial {
@@ -1136,7 +1371,7 @@ type CreateSpatialResponse struct {
 
 func (x *CreateSpatialResponse) Reset() {
 	*x = CreateSpatialResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[13]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1148,7 +1383,7 @@ func (x *CreateSpatialResponse) String() string {
 func (*CreateSpatialResponse) ProtoMessage() {}
 
 func (x *CreateSpatialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[13]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1161,7 +1396,7 @@ func (x *CreateSpatialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSpatialResponse.ProtoReflect.Descriptor instead.
 func (*CreateSpatialResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{13}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateSpatialResponse) GetSpatial() *Spatial {
@@ -1185,7 +1420,7 @@ type UpdateSpatialRequest struct {
 
 func (x *UpdateSpatialRequest) Reset() {
 	*x = UpdateSpatialRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[14]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1197,7 +1432,7 @@ func (x *UpdateSpatialRequest) String() string {
 func (*UpdateSpatialRequest) ProtoMessage() {}
 
 func (x *UpdateSpatialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[14]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1210,7 +1445,7 @@ func (x *UpdateSpatialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSpatialRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSpatialRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{14}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UpdateSpatialRequest) GetSpatial() *Spatial {
@@ -1236,7 +1471,7 @@ type UpdateSpatialResponse struct {
 
 func (x *UpdateSpatialResponse) Reset() {
 	*x = UpdateSpatialResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[15]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1248,7 +1483,7 @@ func (x *UpdateSpatialResponse) String() string {
 func (*UpdateSpatialResponse) ProtoMessage() {}
 
 func (x *UpdateSpatialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[15]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1261,7 +1496,7 @@ func (x *UpdateSpatialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSpatialResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSpatialResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{15}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UpdateSpatialResponse) GetSpatial() *Spatial {
@@ -1280,7 +1515,7 @@ type ArchiveSpatialRequest struct {
 
 func (x *ArchiveSpatialRequest) Reset() {
 	*x = ArchiveSpatialRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[16]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1292,7 +1527,7 @@ func (x *ArchiveSpatialRequest) String() string {
 func (*ArchiveSpatialRequest) ProtoMessage() {}
 
 func (x *ArchiveSpatialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[16]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1305,7 +1540,7 @@ func (x *ArchiveSpatialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveSpatialRequest.ProtoReflect.Descriptor instead.
 func (*ArchiveSpatialRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{16}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ArchiveSpatialRequest) GetSpatialRid() string {
@@ -1323,7 +1558,7 @@ type ArchiveSpatialResponse struct {
 
 func (x *ArchiveSpatialResponse) Reset() {
 	*x = ArchiveSpatialResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[17]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1335,7 +1570,7 @@ func (x *ArchiveSpatialResponse) String() string {
 func (*ArchiveSpatialResponse) ProtoMessage() {}
 
 func (x *ArchiveSpatialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[17]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1348,7 +1583,7 @@ func (x *ArchiveSpatialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchiveSpatialResponse.ProtoReflect.Descriptor instead.
 func (*ArchiveSpatialResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{17}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{19}
 }
 
 type UnarchiveSpatialRequest struct {
@@ -1360,7 +1595,7 @@ type UnarchiveSpatialRequest struct {
 
 func (x *UnarchiveSpatialRequest) Reset() {
 	*x = UnarchiveSpatialRequest{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[18]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1372,7 +1607,7 @@ func (x *UnarchiveSpatialRequest) String() string {
 func (*UnarchiveSpatialRequest) ProtoMessage() {}
 
 func (x *UnarchiveSpatialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[18]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1385,7 +1620,7 @@ func (x *UnarchiveSpatialRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnarchiveSpatialRequest.ProtoReflect.Descriptor instead.
 func (*UnarchiveSpatialRequest) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{18}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UnarchiveSpatialRequest) GetSpatialRid() string {
@@ -1403,7 +1638,7 @@ type UnarchiveSpatialResponse struct {
 
 func (x *UnarchiveSpatialResponse) Reset() {
 	*x = UnarchiveSpatialResponse{}
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[19]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1415,7 +1650,7 @@ func (x *UnarchiveSpatialResponse) String() string {
 func (*UnarchiveSpatialResponse) ProtoMessage() {}
 
 func (x *UnarchiveSpatialResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[19]
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1428,7 +1663,648 @@ func (x *UnarchiveSpatialResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnarchiveSpatialResponse.ProtoReflect.Descriptor instead.
 func (*UnarchiveSpatialResponse) Descriptor() ([]byte, []int) {
-	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{19}
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{21}
+}
+
+type GetSpatialVersionRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersionRid string                 `protobuf:"bytes,1,opt,name=spatial_version_rid,json=spatialVersionRid,proto3" json:"spatial_version_rid,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GetSpatialVersionRequest) Reset() {
+	*x = GetSpatialVersionRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSpatialVersionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSpatialVersionRequest) ProtoMessage() {}
+
+func (x *GetSpatialVersionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSpatialVersionRequest.ProtoReflect.Descriptor instead.
+func (*GetSpatialVersionRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetSpatialVersionRequest) GetSpatialVersionRid() string {
+	if x != nil {
+		return x.SpatialVersionRid
+	}
+	return ""
+}
+
+type GetSpatialVersionResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersion *SpatialVersion        `protobuf:"bytes,1,opt,name=spatial_version,json=spatialVersion,proto3" json:"spatial_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetSpatialVersionResponse) Reset() {
+	*x = GetSpatialVersionResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSpatialVersionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSpatialVersionResponse) ProtoMessage() {}
+
+func (x *GetSpatialVersionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSpatialVersionResponse.ProtoReflect.Descriptor instead.
+func (*GetSpatialVersionResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetSpatialVersionResponse) GetSpatialVersion() *SpatialVersion {
+	if x != nil {
+		return x.SpatialVersion
+	}
+	return nil
+}
+
+type BatchGetSpatialVersionsRequest struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersionRids []string               `protobuf:"bytes,1,rep,name=spatial_version_rids,json=spatialVersionRids,proto3" json:"spatial_version_rids,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *BatchGetSpatialVersionsRequest) Reset() {
+	*x = BatchGetSpatialVersionsRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetSpatialVersionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetSpatialVersionsRequest) ProtoMessage() {}
+
+func (x *BatchGetSpatialVersionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetSpatialVersionsRequest.ProtoReflect.Descriptor instead.
+func (*BatchGetSpatialVersionsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *BatchGetSpatialVersionsRequest) GetSpatialVersionRids() []string {
+	if x != nil {
+		return x.SpatialVersionRids
+	}
+	return nil
+}
+
+type BatchGetSpatialVersionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The requested versions that exist and whose spatial the caller can read, in no particular
+	// order. Other RIDs are omitted without error.
+	SpatialVersions []*SpatialVersion `protobuf:"bytes,1,rep,name=spatial_versions,json=spatialVersions,proto3" json:"spatial_versions,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *BatchGetSpatialVersionsResponse) Reset() {
+	*x = BatchGetSpatialVersionsResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BatchGetSpatialVersionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BatchGetSpatialVersionsResponse) ProtoMessage() {}
+
+func (x *BatchGetSpatialVersionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BatchGetSpatialVersionsResponse.ProtoReflect.Descriptor instead.
+func (*BatchGetSpatialVersionsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *BatchGetSpatialVersionsResponse) GetSpatialVersions() []*SpatialVersion {
+	if x != nil {
+		return x.SpatialVersions
+	}
+	return nil
+}
+
+// Deliberately unpaged. Resolving which version covers a given instant needs every window at
+// once, so a partial page cannot answer the only question this request exists to serve, and
+// paging it would just push callers into fetching every page anyway. A spatial is expected to
+// hold tens of versions.
+type ListSpatialVersionsRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	SpatialRid string                 `protobuf:"bytes,1,opt,name=spatial_rid,json=spatialRid,proto3" json:"spatial_rid,omitempty"`
+	// Archived statuses to include. Defaults to NOT_ARCHIVED when empty.
+	ArchivedStatuses []types.ArchivedStatus `protobuf:"varint,2,rep,packed,name=archived_statuses,json=archivedStatuses,proto3,enum=nominal.types.ArchivedStatus" json:"archived_statuses,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ListSpatialVersionsRequest) Reset() {
+	*x = ListSpatialVersionsRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSpatialVersionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSpatialVersionsRequest) ProtoMessage() {}
+
+func (x *ListSpatialVersionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSpatialVersionsRequest.ProtoReflect.Descriptor instead.
+func (*ListSpatialVersionsRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListSpatialVersionsRequest) GetSpatialRid() string {
+	if x != nil {
+		return x.SpatialRid
+	}
+	return ""
+}
+
+func (x *ListSpatialVersionsRequest) GetArchivedStatuses() []types.ArchivedStatus {
+	if x != nil {
+		return x.ArchivedStatuses
+	}
+	return nil
+}
+
+type ListSpatialVersionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Versions in time order: by start timestamp ascending, with versions that have no start
+	// timestamp last, then by creation time.
+	SpatialVersions []*SpatialVersion `protobuf:"bytes,1,rep,name=spatial_versions,json=spatialVersions,proto3" json:"spatial_versions,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ListSpatialVersionsResponse) Reset() {
+	*x = ListSpatialVersionsResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSpatialVersionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSpatialVersionsResponse) ProtoMessage() {}
+
+func (x *ListSpatialVersionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSpatialVersionsResponse.ProtoReflect.Descriptor instead.
+func (*ListSpatialVersionsResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ListSpatialVersionsResponse) GetSpatialVersions() []*SpatialVersion {
+	if x != nil {
+		return x.SpatialVersions
+	}
+	return nil
+}
+
+type CreateSpatialVersionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The spatial to create the version under. The version inherits the spatial's workspace,
+	// labels and markings; permission is checked against the spatial, so a version is never
+	// independently shareable.
+	SpatialRid string `protobuf:"bytes,1,opt,name=spatial_rid,json=spatialRid,proto3" json:"spatial_rid,omitempty"`
+	// The version to create. Server-managed fields are ignored.
+	SpatialVersion *SpatialVersion `protobuf:"bytes,2,opt,name=spatial_version,json=spatialVersion,proto3" json:"spatial_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateSpatialVersionRequest) Reset() {
+	*x = CreateSpatialVersionRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSpatialVersionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSpatialVersionRequest) ProtoMessage() {}
+
+func (x *CreateSpatialVersionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSpatialVersionRequest.ProtoReflect.Descriptor instead.
+func (*CreateSpatialVersionRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *CreateSpatialVersionRequest) GetSpatialRid() string {
+	if x != nil {
+		return x.SpatialRid
+	}
+	return ""
+}
+
+func (x *CreateSpatialVersionRequest) GetSpatialVersion() *SpatialVersion {
+	if x != nil {
+		return x.SpatialVersion
+	}
+	return nil
+}
+
+type CreateSpatialVersionResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersion *SpatialVersion        `protobuf:"bytes,1,opt,name=spatial_version,json=spatialVersion,proto3" json:"spatial_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *CreateSpatialVersionResponse) Reset() {
+	*x = CreateSpatialVersionResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateSpatialVersionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateSpatialVersionResponse) ProtoMessage() {}
+
+func (x *CreateSpatialVersionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateSpatialVersionResponse.ProtoReflect.Descriptor instead.
+func (*CreateSpatialVersionResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *CreateSpatialVersionResponse) GetSpatialVersion() *SpatialVersion {
+	if x != nil {
+		return x.SpatialVersion
+	}
+	return nil
+}
+
+type UpdateSpatialVersionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Version carrying the RID and desired values.
+	SpatialVersion *SpatialVersion `protobuf:"bytes,1,opt,name=spatial_version,json=spatialVersion,proto3" json:"spatial_version,omitempty"`
+	// Fields to update. Supported paths are title, description, type_metadata, start_timestamp,
+	// end_timestamp, and source_handle. Selected optional fields must be present. Must contain
+	// at least one path. Max 6 paths, enforced by the handler.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateSpatialVersionRequest) Reset() {
+	*x = UpdateSpatialVersionRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSpatialVersionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSpatialVersionRequest) ProtoMessage() {}
+
+func (x *UpdateSpatialVersionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSpatialVersionRequest.ProtoReflect.Descriptor instead.
+func (*UpdateSpatialVersionRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *UpdateSpatialVersionRequest) GetSpatialVersion() *SpatialVersion {
+	if x != nil {
+		return x.SpatialVersion
+	}
+	return nil
+}
+
+func (x *UpdateSpatialVersionRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+type UpdateSpatialVersionResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersion *SpatialVersion        `protobuf:"bytes,1,opt,name=spatial_version,json=spatialVersion,proto3" json:"spatial_version,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *UpdateSpatialVersionResponse) Reset() {
+	*x = UpdateSpatialVersionResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateSpatialVersionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateSpatialVersionResponse) ProtoMessage() {}
+
+func (x *UpdateSpatialVersionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateSpatialVersionResponse.ProtoReflect.Descriptor instead.
+func (*UpdateSpatialVersionResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *UpdateSpatialVersionResponse) GetSpatialVersion() *SpatialVersion {
+	if x != nil {
+		return x.SpatialVersion
+	}
+	return nil
+}
+
+type ArchiveSpatialVersionRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersionRid string                 `protobuf:"bytes,1,opt,name=spatial_version_rid,json=spatialVersionRid,proto3" json:"spatial_version_rid,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *ArchiveSpatialVersionRequest) Reset() {
+	*x = ArchiveSpatialVersionRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveSpatialVersionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveSpatialVersionRequest) ProtoMessage() {}
+
+func (x *ArchiveSpatialVersionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArchiveSpatialVersionRequest.ProtoReflect.Descriptor instead.
+func (*ArchiveSpatialVersionRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *ArchiveSpatialVersionRequest) GetSpatialVersionRid() string {
+	if x != nil {
+		return x.SpatialVersionRid
+	}
+	return ""
+}
+
+type ArchiveSpatialVersionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArchiveSpatialVersionResponse) Reset() {
+	*x = ArchiveSpatialVersionResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArchiveSpatialVersionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArchiveSpatialVersionResponse) ProtoMessage() {}
+
+func (x *ArchiveSpatialVersionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArchiveSpatialVersionResponse.ProtoReflect.Descriptor instead.
+func (*ArchiveSpatialVersionResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{33}
+}
+
+type UnarchiveSpatialVersionRequest struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SpatialVersionRid string                 `protobuf:"bytes,1,opt,name=spatial_version_rid,json=spatialVersionRid,proto3" json:"spatial_version_rid,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UnarchiveSpatialVersionRequest) Reset() {
+	*x = UnarchiveSpatialVersionRequest{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnarchiveSpatialVersionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnarchiveSpatialVersionRequest) ProtoMessage() {}
+
+func (x *UnarchiveSpatialVersionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnarchiveSpatialVersionRequest.ProtoReflect.Descriptor instead.
+func (*UnarchiveSpatialVersionRequest) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *UnarchiveSpatialVersionRequest) GetSpatialVersionRid() string {
+	if x != nil {
+		return x.SpatialVersionRid
+	}
+	return ""
+}
+
+type UnarchiveSpatialVersionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UnarchiveSpatialVersionResponse) Reset() {
+	*x = UnarchiveSpatialVersionResponse{}
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UnarchiveSpatialVersionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UnarchiveSpatialVersionResponse) ProtoMessage() {}
+
+func (x *UnarchiveSpatialVersionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_nominal_protos_spatial_v2_spatial_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UnarchiveSpatialVersionResponse.ProtoReflect.Descriptor instead.
+func (*UnarchiveSpatialVersionResponse) Descriptor() ([]byte, []int) {
+	return file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP(), []int{35}
 }
 
 var File_nominal_protos_spatial_v2_spatial_proto protoreflect.FileDescriptor
@@ -1448,7 +2324,10 @@ const file_nominal_protos_spatial_v2_spatial_proto_rawDesc = "" +
 	"\x13SpatialTypeMetadata\x12I\n" +
 	"\vpoint_cloud\x18\x01 \x01(\v2&.nominal.spatial.v2.PointCloudMetadataH\x00R\n" +
 	"pointCloudB\x1e\n" +
-	"\x15spatial_type_metadata\x12\x05\xbaH\x02\b\x01\"\xcd\b\n" +
+	"\x15spatial_type_metadata\x12\x05\xbaH\x02\b\x01\"_\n" +
+	"\x17SpatialVersionsMetadata\x12!\n" +
+	"\fnum_versions\x18\x01 \x01(\x05R\vnumVersions\x12!\n" +
+	"\fnum_overlaps\x18\x02 \x01(\x05R\vnumOverlaps\"\xc2\t\n" +
 	"\aSpatial\x12>\n" +
 	"\x03rid\x18\x01 \x01(\tB,\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.SpatialRidR\x03rid\x12\x1e\n" +
@@ -1474,10 +2353,39 @@ const file_nominal_protos_spatial_v2_spatial_proto_rawDesc = "" +
 	"\rtype_metadata\x18\v \x01(\v2'.nominal.spatial.v2.SpatialTypeMetadataR\ftypeMetadata\x12H\n" +
 	"\x0fstart_timestamp\x18\f \x01(\v2\x1a.google.protobuf.TimestampH\x01R\x0estartTimestamp\x88\x01\x01\x12D\n" +
 	"\rend_timestamp\x18\r \x01(\v2\x1a.google.protobuf.TimestampH\x02R\fendTimestamp\x88\x01\x01\x12?\n" +
-	"\rsource_handle\x18\x0e \x01(\v2\x15.nominal.types.HandleH\x03R\fsourceHandle\x88\x01\x01\x1a=\n" +
+	"\rsource_handle\x18\x0e \x01(\v2\x15.nominal.types.HandleH\x03R\fsourceHandle\x88\x01\x01\x12]\n" +
+	"\x11versions_metadata\x18\x0f \x01(\v2+.nominal.spatial.v2.SpatialVersionsMetadataH\x04R\x10versionsMetadata\x88\x01\x01\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0e\n" +
+	"\f_descriptionB\x12\n" +
+	"\x10_start_timestampB\x10\n" +
+	"\x0e_end_timestampB\x10\n" +
+	"\x0e_source_handleB\x14\n" +
+	"\x12_versions_metadata\"\x80\a\n" +
+	"\x0eSpatialVersion\x12E\n" +
+	"\x03rid\x18\x01 \x01(\tB3\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.api.rids.SpatialVersionRidR\x03rid\x12M\n" +
+	"\vspatial_rid\x18\x02 \x01(\tB,\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a \n" +
+	"\x1eio.nominal.api.rids.SpatialRidR\n" +
+	"spatialRid\x12\x1e\n" +
+	"\x05title\x18\x03 \x01(\tB\b\xbaH\x05r\x03\x18\x80 R\x05title\x120\n" +
+	"\vdescription\x18\x04 \x01(\tB\t\xbaH\x06r\x04\x18\x80\x80\x04H\x00R\vdescription\x88\x01\x01\x12O\n" +
+	"\n" +
+	"created_by\x18\x05 \x01(\tB0\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a$\n" +
+	"\"com.palantir.ri.ResourceIdentifierR\tcreatedBy\x129\n" +
+	"\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
+	"\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1f\n" +
+	"\vis_archived\x18\b \x01(\bR\n" +
+	"isArchived\x127\n" +
+	"\x11dagger_model_uuid\x18\t \x01(\tB\v\xbaH\b\xd8\x01\x01r\x03\xb0\x01\x01R\x0fdaggerModelUuid\x12L\n" +
+	"\rtype_metadata\x18\n" +
+	" \x01(\v2'.nominal.spatial.v2.SpatialTypeMetadataR\ftypeMetadata\x12H\n" +
+	"\x0fstart_timestamp\x18\v \x01(\v2\x1a.google.protobuf.TimestampH\x01R\x0estartTimestamp\x88\x01\x01\x12D\n" +
+	"\rend_timestamp\x18\f \x01(\v2\x1a.google.protobuf.TimestampH\x02R\fendTimestamp\x88\x01\x01\x12?\n" +
+	"\rsource_handle\x18\r \x01(\v2\x15.nominal.types.HandleH\x03R\fsourceHandle\x88\x01\x01B\x0e\n" +
 	"\f_descriptionB\x12\n" +
 	"\x10_start_timestampB\x10\n" +
 	"\x0e_end_timestampB\x10\n" +
@@ -1555,20 +2463,61 @@ const file_nominal_protos_spatial_v2_spatial_proto_rawDesc = "" +
 	"\vspatial_rid\x18\x01 \x01(\tB,\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a \n" +
 	"\x1eio.nominal.api.rids.SpatialRidR\n" +
 	"spatialRid\"\x1a\n" +
-	"\x18UnarchiveSpatialResponse*I\n" +
+	"\x18UnarchiveSpatialResponse\"\x7f\n" +
+	"\x18GetSpatialVersionRequest\x12c\n" +
+	"\x13spatial_version_rid\x18\x01 \x01(\tB3\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.api.rids.SpatialVersionRidR\x11spatialVersionRid\"h\n" +
+	"\x19GetSpatialVersionResponse\x12K\n" +
+	"\x0fspatial_version\x18\x01 \x01(\v2\".nominal.spatial.v2.SpatialVersionR\x0espatialVersion\"\x8f\x01\n" +
+	"\x1eBatchGetSpatialVersionsRequest\x12m\n" +
+	"\x14spatial_version_rids\x18\x01 \x03(\tB;\xbaH\r\x92\x01\n" +
+	"\x10\xe8\a\"\x05r\x03\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.api.rids.SpatialVersionRidR\x12spatialVersionRids\"p\n" +
+	"\x1fBatchGetSpatialVersionsResponse\x12M\n" +
+	"\x10spatial_versions\x18\x01 \x03(\v2\".nominal.spatial.v2.SpatialVersionR\x0fspatialVersions\"\xca\x01\n" +
+	"\x1aListSpatialVersionsRequest\x12M\n" +
+	"\vspatial_rid\x18\x01 \x01(\tB,\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a \n" +
+	"\x1eio.nominal.api.rids.SpatialRidR\n" +
+	"spatialRid\x12]\n" +
+	"\x11archived_statuses\x18\x02 \x03(\x0e2\x1d.nominal.types.ArchivedStatusB\x11\xbaH\x0e\x92\x01\v\x10\x02\"\a\x82\x01\x04\x10\x01 \x00R\x10archivedStatuses\"l\n" +
+	"\x1bListSpatialVersionsResponse\x12M\n" +
+	"\x10spatial_versions\x18\x01 \x03(\v2\".nominal.spatial.v2.SpatialVersionR\x0fspatialVersions\"\xb9\x01\n" +
+	"\x1bCreateSpatialVersionRequest\x12M\n" +
+	"\vspatial_rid\x18\x01 \x01(\tB,\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a \n" +
+	"\x1eio.nominal.api.rids.SpatialRidR\n" +
+	"spatialRid\x12K\n" +
+	"\x0fspatial_version\x18\x02 \x01(\v2\".nominal.spatial.v2.SpatialVersionR\x0espatialVersion\"k\n" +
+	"\x1cCreateSpatialVersionResponse\x12K\n" +
+	"\x0fspatial_version\x18\x01 \x01(\v2\".nominal.spatial.v2.SpatialVersionR\x0espatialVersion\"\xa7\x01\n" +
+	"\x1bUpdateSpatialVersionRequest\x12K\n" +
+	"\x0fspatial_version\x18\x01 \x01(\v2\".nominal.spatial.v2.SpatialVersionR\x0espatialVersion\x12;\n" +
+	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
+	"updateMask\"k\n" +
+	"\x1cUpdateSpatialVersionResponse\x12K\n" +
+	"\x0fspatial_version\x18\x01 \x01(\v2\".nominal.spatial.v2.SpatialVersionR\x0espatialVersion\"\x83\x01\n" +
+	"\x1cArchiveSpatialVersionRequest\x12c\n" +
+	"\x13spatial_version_rid\x18\x01 \x01(\tB3\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.api.rids.SpatialVersionRidR\x11spatialVersionRid\"\x1f\n" +
+	"\x1dArchiveSpatialVersionResponse\"\x85\x01\n" +
+	"\x1eUnarchiveSpatialVersionRequest\x12c\n" +
+	"\x13spatial_version_rid\x18\x01 \x01(\tB3\xbaH\x05r\x03\x18\x80\b\x9a\xb2\x1a'\n" +
+	"%io.nominal.api.rids.SpatialVersionRidR\x11spatialVersionRid\"!\n" +
+	"\x1fUnarchiveSpatialVersionResponse*I\n" +
 	"\vSpatialType\x12\x1c\n" +
 	"\x18SPATIAL_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18SPATIAL_TYPE_POINT_CLOUD\x10\x01*Y\n" +
 	"\x10SpatialSortField\x12\"\n" +
 	"\x1eSPATIAL_SORT_FIELD_UNSPECIFIED\x10\x00\x12!\n" +
-	"\x1dSPATIAL_SORT_FIELD_CREATED_AT\x10\x01*\xea\x01\n" +
+	"\x1dSPATIAL_SORT_FIELD_CREATED_AT\x10\x01*\xc0\x02\n" +
 	"\fSpatialError\x12H\n" +
 	"\x1cSPATIAL_ERROR_NOT_AUTHORIZED\x10\x00\x1a&\xb2\xb2\x1a\"\n" +
 	"\x11PERMISSION_DENIED\x12\rNotAuthorized\x12E\n" +
 	"\x1fSPATIAL_ERROR_SPATIAL_NOT_FOUND\x10\x01\x1a \xb2\xb2\x1a\x1c\n" +
 	"\tNOT_FOUND\x12\x0fSpatialNotFound\x12I\n" +
 	"\x1dSPATIAL_ERROR_INVALID_REQUEST\x10\x02\x1a&\xb2\xb2\x1a\"\n" +
-	"\x10INVALID_ARGUMENT\x12\x0eInvalidRequest2\xa9\b\n" +
+	"\x10INVALID_ARGUMENT\x12\x0eInvalidRequest\x12T\n" +
+	"'SPATIAL_ERROR_SPATIAL_VERSION_NOT_FOUND\x10\x03\x1a'\xb2\xb2\x1a#\n" +
+	"\tNOT_FOUND\x12\x16SpatialVersionNotFound2\xa9\b\n" +
 	"\x0eSpatialService\x12\x87\x01\n" +
 	"\n" +
 	"GetSpatial\x12%.nominal.spatial.v2.GetSpatialRequest\x1a&.nominal.spatial.v2.GetSpatialResponse\"*\x82\xd3\xe4\x93\x02$\x12\"/spatial/v2/spatials/{spatial_rid}\x12\x98\x01\n" +
@@ -1577,7 +2526,16 @@ const file_nominal_protos_spatial_v2_spatial_proto_rawDesc = "" +
 	"\rCreateSpatial\x12(.nominal.spatial.v2.CreateSpatialRequest\x1a).nominal.spatial.v2.CreateSpatialResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/spatial/v2/spatials\x12\x93\x01\n" +
 	"\rUpdateSpatial\x12(.nominal.spatial.v2.UpdateSpatialRequest\x1a).nominal.spatial.v2.UpdateSpatialResponse\"-\x82\xd3\xe4\x93\x02':\x01*\x1a\"/spatial/v2/spatials/{spatial.rid}\x12\x9b\x01\n" +
 	"\x0eArchiveSpatial\x12).nominal.spatial.v2.ArchiveSpatialRequest\x1a*.nominal.spatial.v2.ArchiveSpatialResponse\"2\x82\xd3\xe4\x93\x02,\"*/spatial/v2/spatials/{spatial_rid}/archive\x12\xa3\x01\n" +
-	"\x10UnarchiveSpatial\x12+.nominal.spatial.v2.UnarchiveSpatialRequest\x1a,.nominal.spatial.v2.UnarchiveSpatialResponse\"4\x82\xd3\xe4\x93\x02.\",/spatial/v2/spatials/{spatial_rid}/unarchiveB\xe1\x01\n" +
+	"\x10UnarchiveSpatial\x12+.nominal.spatial.v2.UnarchiveSpatialRequest\x1a,.nominal.spatial.v2.UnarchiveSpatialResponse\"4\x82\xd3\xe4\x93\x02.\",/spatial/v2/spatials/{spatial_rid}/unarchive2\x93\n" +
+	"\n" +
+	"\x15SpatialVersionService\x12\xac\x01\n" +
+	"\x11GetSpatialVersion\x12,.nominal.spatial.v2.GetSpatialVersionRequest\x1a-.nominal.spatial.v2.GetSpatialVersionResponse\":\x82\xd3\xe4\x93\x024\x122/spatial/v2/spatial-versions/{spatial_version_rid}\x12\xb5\x01\n" +
+	"\x17BatchGetSpatialVersions\x122.nominal.spatial.v2.BatchGetSpatialVersionsRequest\x1a3.nominal.spatial.v2.BatchGetSpatialVersionsResponse\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/spatial/v2/spatial-versions/batch-get\x12\xa4\x01\n" +
+	"\x13ListSpatialVersions\x12..nominal.spatial.v2.ListSpatialVersionsRequest\x1a/.nominal.spatial.v2.ListSpatialVersionsResponse\",\x82\xd3\xe4\x93\x02&:\x01*\"!/spatial/v2/spatial-versions/list\x12\xa2\x01\n" +
+	"\x14CreateSpatialVersion\x12/.nominal.spatial.v2.CreateSpatialVersionRequest\x1a0.nominal.spatial.v2.CreateSpatialVersionResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/spatial/v2/spatial-versions\x12\xb8\x01\n" +
+	"\x14UpdateSpatialVersion\x12/.nominal.spatial.v2.UpdateSpatialVersionRequest\x1a0.nominal.spatial.v2.UpdateSpatialVersionResponse\"=\x82\xd3\xe4\x93\x027:\x01*\x1a2/spatial/v2/spatial-versions/{spatial_version.rid}\x12\xc0\x01\n" +
+	"\x15ArchiveSpatialVersion\x120.nominal.spatial.v2.ArchiveSpatialVersionRequest\x1a1.nominal.spatial.v2.ArchiveSpatialVersionResponse\"B\x82\xd3\xe4\x93\x02<\":/spatial/v2/spatial-versions/{spatial_version_rid}/archive\x12\xc8\x01\n" +
+	"\x17UnarchiveSpatialVersion\x122.nominal.spatial.v2.UnarchiveSpatialVersionRequest\x1a3.nominal.spatial.v2.UnarchiveSpatialVersionResponse\"D\x82\xd3\xe4\x93\x02>\"</spatial/v2/spatial-versions/{spatial_version_rid}/unarchiveB\xe1\x01\n" +
 	"\x16com.nominal.spatial.v2B\fSpatialProtoP\x01ZOgithub.com/nominal-io/nominal-api-protos-go/nominal/protos/spatial/v2;spatialv2\xa2\x02\x03NSX\xaa\x02\x12Nominal.Spatial.V2\xca\x02\x12Nominal\\Spatial\\V2\xe2\x02\x1eNominal\\Spatial\\V2\\GPBMetadata\xea\x02\x14Nominal::Spatial::V2b\x06proto3"
 
 var (
@@ -1593,83 +2551,129 @@ func file_nominal_protos_spatial_v2_spatial_proto_rawDescGZIP() []byte {
 }
 
 var file_nominal_protos_spatial_v2_spatial_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_nominal_protos_spatial_v2_spatial_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_nominal_protos_spatial_v2_spatial_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_nominal_protos_spatial_v2_spatial_proto_goTypes = []any{
-	(SpatialType)(0),                 // 0: nominal.spatial.v2.SpatialType
-	(SpatialSortField)(0),            // 1: nominal.spatial.v2.SpatialSortField
-	(SpatialError)(0),                // 2: nominal.spatial.v2.SpatialError
-	(*PointCloudMetadata)(nil),       // 3: nominal.spatial.v2.PointCloudMetadata
-	(*SpatialTypeMetadata)(nil),      // 4: nominal.spatial.v2.SpatialTypeMetadata
-	(*Spatial)(nil),                  // 5: nominal.spatial.v2.Spatial
-	(*SpatialSortOptions)(nil),       // 6: nominal.spatial.v2.SpatialSortOptions
-	(*SearchSpatialsQueryList)(nil),  // 7: nominal.spatial.v2.SearchSpatialsQueryList
-	(*SearchSpatialsQuery)(nil),      // 8: nominal.spatial.v2.SearchSpatialsQuery
-	(*GetSpatialRequest)(nil),        // 9: nominal.spatial.v2.GetSpatialRequest
-	(*GetSpatialResponse)(nil),       // 10: nominal.spatial.v2.GetSpatialResponse
-	(*BatchGetSpatialsRequest)(nil),  // 11: nominal.spatial.v2.BatchGetSpatialsRequest
-	(*BatchGetSpatialsResponse)(nil), // 12: nominal.spatial.v2.BatchGetSpatialsResponse
-	(*SearchSpatialsRequest)(nil),    // 13: nominal.spatial.v2.SearchSpatialsRequest
-	(*SearchSpatialsResponse)(nil),   // 14: nominal.spatial.v2.SearchSpatialsResponse
-	(*CreateSpatialRequest)(nil),     // 15: nominal.spatial.v2.CreateSpatialRequest
-	(*CreateSpatialResponse)(nil),    // 16: nominal.spatial.v2.CreateSpatialResponse
-	(*UpdateSpatialRequest)(nil),     // 17: nominal.spatial.v2.UpdateSpatialRequest
-	(*UpdateSpatialResponse)(nil),    // 18: nominal.spatial.v2.UpdateSpatialResponse
-	(*ArchiveSpatialRequest)(nil),    // 19: nominal.spatial.v2.ArchiveSpatialRequest
-	(*ArchiveSpatialResponse)(nil),   // 20: nominal.spatial.v2.ArchiveSpatialResponse
-	(*UnarchiveSpatialRequest)(nil),  // 21: nominal.spatial.v2.UnarchiveSpatialRequest
-	(*UnarchiveSpatialResponse)(nil), // 22: nominal.spatial.v2.UnarchiveSpatialResponse
-	nil,                              // 23: nominal.spatial.v2.Spatial.PropertiesEntry
-	(*timestamppb.Timestamp)(nil),    // 24: google.protobuf.Timestamp
-	(*types.Handle)(nil),             // 25: nominal.types.Handle
-	(*types.Property)(nil),           // 26: nominal.types.Property
-	(types.ArchivedStatus)(0),        // 27: nominal.types.ArchivedStatus
-	(*fieldmaskpb.FieldMask)(nil),    // 28: google.protobuf.FieldMask
+	(SpatialType)(0),                        // 0: nominal.spatial.v2.SpatialType
+	(SpatialSortField)(0),                   // 1: nominal.spatial.v2.SpatialSortField
+	(SpatialError)(0),                       // 2: nominal.spatial.v2.SpatialError
+	(*PointCloudMetadata)(nil),              // 3: nominal.spatial.v2.PointCloudMetadata
+	(*SpatialTypeMetadata)(nil),             // 4: nominal.spatial.v2.SpatialTypeMetadata
+	(*SpatialVersionsMetadata)(nil),         // 5: nominal.spatial.v2.SpatialVersionsMetadata
+	(*Spatial)(nil),                         // 6: nominal.spatial.v2.Spatial
+	(*SpatialVersion)(nil),                  // 7: nominal.spatial.v2.SpatialVersion
+	(*SpatialSortOptions)(nil),              // 8: nominal.spatial.v2.SpatialSortOptions
+	(*SearchSpatialsQueryList)(nil),         // 9: nominal.spatial.v2.SearchSpatialsQueryList
+	(*SearchSpatialsQuery)(nil),             // 10: nominal.spatial.v2.SearchSpatialsQuery
+	(*GetSpatialRequest)(nil),               // 11: nominal.spatial.v2.GetSpatialRequest
+	(*GetSpatialResponse)(nil),              // 12: nominal.spatial.v2.GetSpatialResponse
+	(*BatchGetSpatialsRequest)(nil),         // 13: nominal.spatial.v2.BatchGetSpatialsRequest
+	(*BatchGetSpatialsResponse)(nil),        // 14: nominal.spatial.v2.BatchGetSpatialsResponse
+	(*SearchSpatialsRequest)(nil),           // 15: nominal.spatial.v2.SearchSpatialsRequest
+	(*SearchSpatialsResponse)(nil),          // 16: nominal.spatial.v2.SearchSpatialsResponse
+	(*CreateSpatialRequest)(nil),            // 17: nominal.spatial.v2.CreateSpatialRequest
+	(*CreateSpatialResponse)(nil),           // 18: nominal.spatial.v2.CreateSpatialResponse
+	(*UpdateSpatialRequest)(nil),            // 19: nominal.spatial.v2.UpdateSpatialRequest
+	(*UpdateSpatialResponse)(nil),           // 20: nominal.spatial.v2.UpdateSpatialResponse
+	(*ArchiveSpatialRequest)(nil),           // 21: nominal.spatial.v2.ArchiveSpatialRequest
+	(*ArchiveSpatialResponse)(nil),          // 22: nominal.spatial.v2.ArchiveSpatialResponse
+	(*UnarchiveSpatialRequest)(nil),         // 23: nominal.spatial.v2.UnarchiveSpatialRequest
+	(*UnarchiveSpatialResponse)(nil),        // 24: nominal.spatial.v2.UnarchiveSpatialResponse
+	(*GetSpatialVersionRequest)(nil),        // 25: nominal.spatial.v2.GetSpatialVersionRequest
+	(*GetSpatialVersionResponse)(nil),       // 26: nominal.spatial.v2.GetSpatialVersionResponse
+	(*BatchGetSpatialVersionsRequest)(nil),  // 27: nominal.spatial.v2.BatchGetSpatialVersionsRequest
+	(*BatchGetSpatialVersionsResponse)(nil), // 28: nominal.spatial.v2.BatchGetSpatialVersionsResponse
+	(*ListSpatialVersionsRequest)(nil),      // 29: nominal.spatial.v2.ListSpatialVersionsRequest
+	(*ListSpatialVersionsResponse)(nil),     // 30: nominal.spatial.v2.ListSpatialVersionsResponse
+	(*CreateSpatialVersionRequest)(nil),     // 31: nominal.spatial.v2.CreateSpatialVersionRequest
+	(*CreateSpatialVersionResponse)(nil),    // 32: nominal.spatial.v2.CreateSpatialVersionResponse
+	(*UpdateSpatialVersionRequest)(nil),     // 33: nominal.spatial.v2.UpdateSpatialVersionRequest
+	(*UpdateSpatialVersionResponse)(nil),    // 34: nominal.spatial.v2.UpdateSpatialVersionResponse
+	(*ArchiveSpatialVersionRequest)(nil),    // 35: nominal.spatial.v2.ArchiveSpatialVersionRequest
+	(*ArchiveSpatialVersionResponse)(nil),   // 36: nominal.spatial.v2.ArchiveSpatialVersionResponse
+	(*UnarchiveSpatialVersionRequest)(nil),  // 37: nominal.spatial.v2.UnarchiveSpatialVersionRequest
+	(*UnarchiveSpatialVersionResponse)(nil), // 38: nominal.spatial.v2.UnarchiveSpatialVersionResponse
+	nil,                                     // 39: nominal.spatial.v2.Spatial.PropertiesEntry
+	(*timestamppb.Timestamp)(nil),           // 40: google.protobuf.Timestamp
+	(*types.Handle)(nil),                    // 41: nominal.types.Handle
+	(*types.Property)(nil),                  // 42: nominal.types.Property
+	(types.ArchivedStatus)(0),               // 43: nominal.types.ArchivedStatus
+	(*fieldmaskpb.FieldMask)(nil),           // 44: google.protobuf.FieldMask
 }
 var file_nominal_protos_spatial_v2_spatial_proto_depIdxs = []int32{
 	3,  // 0: nominal.spatial.v2.SpatialTypeMetadata.point_cloud:type_name -> nominal.spatial.v2.PointCloudMetadata
-	23, // 1: nominal.spatial.v2.Spatial.properties:type_name -> nominal.spatial.v2.Spatial.PropertiesEntry
-	24, // 2: nominal.spatial.v2.Spatial.created_at:type_name -> google.protobuf.Timestamp
-	24, // 3: nominal.spatial.v2.Spatial.updated_at:type_name -> google.protobuf.Timestamp
+	39, // 1: nominal.spatial.v2.Spatial.properties:type_name -> nominal.spatial.v2.Spatial.PropertiesEntry
+	40, // 2: nominal.spatial.v2.Spatial.created_at:type_name -> google.protobuf.Timestamp
+	40, // 3: nominal.spatial.v2.Spatial.updated_at:type_name -> google.protobuf.Timestamp
 	4,  // 4: nominal.spatial.v2.Spatial.type_metadata:type_name -> nominal.spatial.v2.SpatialTypeMetadata
-	24, // 5: nominal.spatial.v2.Spatial.start_timestamp:type_name -> google.protobuf.Timestamp
-	24, // 6: nominal.spatial.v2.Spatial.end_timestamp:type_name -> google.protobuf.Timestamp
-	25, // 7: nominal.spatial.v2.Spatial.source_handle:type_name -> nominal.types.Handle
-	1,  // 8: nominal.spatial.v2.SpatialSortOptions.field:type_name -> nominal.spatial.v2.SpatialSortField
-	8,  // 9: nominal.spatial.v2.SearchSpatialsQueryList.queries:type_name -> nominal.spatial.v2.SearchSpatialsQuery
-	26, // 10: nominal.spatial.v2.SearchSpatialsQuery.property:type_name -> nominal.types.Property
-	7,  // 11: nominal.spatial.v2.SearchSpatialsQuery.and:type_name -> nominal.spatial.v2.SearchSpatialsQueryList
-	7,  // 12: nominal.spatial.v2.SearchSpatialsQuery.or:type_name -> nominal.spatial.v2.SearchSpatialsQueryList
-	0,  // 13: nominal.spatial.v2.SearchSpatialsQuery.spatial_type:type_name -> nominal.spatial.v2.SpatialType
-	5,  // 14: nominal.spatial.v2.GetSpatialResponse.spatial:type_name -> nominal.spatial.v2.Spatial
-	5,  // 15: nominal.spatial.v2.BatchGetSpatialsResponse.spatials:type_name -> nominal.spatial.v2.Spatial
-	8,  // 16: nominal.spatial.v2.SearchSpatialsRequest.query:type_name -> nominal.spatial.v2.SearchSpatialsQuery
-	6,  // 17: nominal.spatial.v2.SearchSpatialsRequest.sort_options:type_name -> nominal.spatial.v2.SpatialSortOptions
-	27, // 18: nominal.spatial.v2.SearchSpatialsRequest.archived_statuses:type_name -> nominal.types.ArchivedStatus
-	5,  // 19: nominal.spatial.v2.SearchSpatialsResponse.spatials:type_name -> nominal.spatial.v2.Spatial
-	5,  // 20: nominal.spatial.v2.CreateSpatialRequest.spatial:type_name -> nominal.spatial.v2.Spatial
-	5,  // 21: nominal.spatial.v2.CreateSpatialResponse.spatial:type_name -> nominal.spatial.v2.Spatial
-	5,  // 22: nominal.spatial.v2.UpdateSpatialRequest.spatial:type_name -> nominal.spatial.v2.Spatial
-	28, // 23: nominal.spatial.v2.UpdateSpatialRequest.update_mask:type_name -> google.protobuf.FieldMask
-	5,  // 24: nominal.spatial.v2.UpdateSpatialResponse.spatial:type_name -> nominal.spatial.v2.Spatial
-	9,  // 25: nominal.spatial.v2.SpatialService.GetSpatial:input_type -> nominal.spatial.v2.GetSpatialRequest
-	11, // 26: nominal.spatial.v2.SpatialService.BatchGetSpatials:input_type -> nominal.spatial.v2.BatchGetSpatialsRequest
-	13, // 27: nominal.spatial.v2.SpatialService.SearchSpatials:input_type -> nominal.spatial.v2.SearchSpatialsRequest
-	15, // 28: nominal.spatial.v2.SpatialService.CreateSpatial:input_type -> nominal.spatial.v2.CreateSpatialRequest
-	17, // 29: nominal.spatial.v2.SpatialService.UpdateSpatial:input_type -> nominal.spatial.v2.UpdateSpatialRequest
-	19, // 30: nominal.spatial.v2.SpatialService.ArchiveSpatial:input_type -> nominal.spatial.v2.ArchiveSpatialRequest
-	21, // 31: nominal.spatial.v2.SpatialService.UnarchiveSpatial:input_type -> nominal.spatial.v2.UnarchiveSpatialRequest
-	10, // 32: nominal.spatial.v2.SpatialService.GetSpatial:output_type -> nominal.spatial.v2.GetSpatialResponse
-	12, // 33: nominal.spatial.v2.SpatialService.BatchGetSpatials:output_type -> nominal.spatial.v2.BatchGetSpatialsResponse
-	14, // 34: nominal.spatial.v2.SpatialService.SearchSpatials:output_type -> nominal.spatial.v2.SearchSpatialsResponse
-	16, // 35: nominal.spatial.v2.SpatialService.CreateSpatial:output_type -> nominal.spatial.v2.CreateSpatialResponse
-	18, // 36: nominal.spatial.v2.SpatialService.UpdateSpatial:output_type -> nominal.spatial.v2.UpdateSpatialResponse
-	20, // 37: nominal.spatial.v2.SpatialService.ArchiveSpatial:output_type -> nominal.spatial.v2.ArchiveSpatialResponse
-	22, // 38: nominal.spatial.v2.SpatialService.UnarchiveSpatial:output_type -> nominal.spatial.v2.UnarchiveSpatialResponse
-	32, // [32:39] is the sub-list for method output_type
-	25, // [25:32] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	40, // 5: nominal.spatial.v2.Spatial.start_timestamp:type_name -> google.protobuf.Timestamp
+	40, // 6: nominal.spatial.v2.Spatial.end_timestamp:type_name -> google.protobuf.Timestamp
+	41, // 7: nominal.spatial.v2.Spatial.source_handle:type_name -> nominal.types.Handle
+	5,  // 8: nominal.spatial.v2.Spatial.versions_metadata:type_name -> nominal.spatial.v2.SpatialVersionsMetadata
+	40, // 9: nominal.spatial.v2.SpatialVersion.created_at:type_name -> google.protobuf.Timestamp
+	40, // 10: nominal.spatial.v2.SpatialVersion.updated_at:type_name -> google.protobuf.Timestamp
+	4,  // 11: nominal.spatial.v2.SpatialVersion.type_metadata:type_name -> nominal.spatial.v2.SpatialTypeMetadata
+	40, // 12: nominal.spatial.v2.SpatialVersion.start_timestamp:type_name -> google.protobuf.Timestamp
+	40, // 13: nominal.spatial.v2.SpatialVersion.end_timestamp:type_name -> google.protobuf.Timestamp
+	41, // 14: nominal.spatial.v2.SpatialVersion.source_handle:type_name -> nominal.types.Handle
+	1,  // 15: nominal.spatial.v2.SpatialSortOptions.field:type_name -> nominal.spatial.v2.SpatialSortField
+	10, // 16: nominal.spatial.v2.SearchSpatialsQueryList.queries:type_name -> nominal.spatial.v2.SearchSpatialsQuery
+	42, // 17: nominal.spatial.v2.SearchSpatialsQuery.property:type_name -> nominal.types.Property
+	9,  // 18: nominal.spatial.v2.SearchSpatialsQuery.and:type_name -> nominal.spatial.v2.SearchSpatialsQueryList
+	9,  // 19: nominal.spatial.v2.SearchSpatialsQuery.or:type_name -> nominal.spatial.v2.SearchSpatialsQueryList
+	0,  // 20: nominal.spatial.v2.SearchSpatialsQuery.spatial_type:type_name -> nominal.spatial.v2.SpatialType
+	6,  // 21: nominal.spatial.v2.GetSpatialResponse.spatial:type_name -> nominal.spatial.v2.Spatial
+	6,  // 22: nominal.spatial.v2.BatchGetSpatialsResponse.spatials:type_name -> nominal.spatial.v2.Spatial
+	10, // 23: nominal.spatial.v2.SearchSpatialsRequest.query:type_name -> nominal.spatial.v2.SearchSpatialsQuery
+	8,  // 24: nominal.spatial.v2.SearchSpatialsRequest.sort_options:type_name -> nominal.spatial.v2.SpatialSortOptions
+	43, // 25: nominal.spatial.v2.SearchSpatialsRequest.archived_statuses:type_name -> nominal.types.ArchivedStatus
+	6,  // 26: nominal.spatial.v2.SearchSpatialsResponse.spatials:type_name -> nominal.spatial.v2.Spatial
+	6,  // 27: nominal.spatial.v2.CreateSpatialRequest.spatial:type_name -> nominal.spatial.v2.Spatial
+	6,  // 28: nominal.spatial.v2.CreateSpatialResponse.spatial:type_name -> nominal.spatial.v2.Spatial
+	6,  // 29: nominal.spatial.v2.UpdateSpatialRequest.spatial:type_name -> nominal.spatial.v2.Spatial
+	44, // 30: nominal.spatial.v2.UpdateSpatialRequest.update_mask:type_name -> google.protobuf.FieldMask
+	6,  // 31: nominal.spatial.v2.UpdateSpatialResponse.spatial:type_name -> nominal.spatial.v2.Spatial
+	7,  // 32: nominal.spatial.v2.GetSpatialVersionResponse.spatial_version:type_name -> nominal.spatial.v2.SpatialVersion
+	7,  // 33: nominal.spatial.v2.BatchGetSpatialVersionsResponse.spatial_versions:type_name -> nominal.spatial.v2.SpatialVersion
+	43, // 34: nominal.spatial.v2.ListSpatialVersionsRequest.archived_statuses:type_name -> nominal.types.ArchivedStatus
+	7,  // 35: nominal.spatial.v2.ListSpatialVersionsResponse.spatial_versions:type_name -> nominal.spatial.v2.SpatialVersion
+	7,  // 36: nominal.spatial.v2.CreateSpatialVersionRequest.spatial_version:type_name -> nominal.spatial.v2.SpatialVersion
+	7,  // 37: nominal.spatial.v2.CreateSpatialVersionResponse.spatial_version:type_name -> nominal.spatial.v2.SpatialVersion
+	7,  // 38: nominal.spatial.v2.UpdateSpatialVersionRequest.spatial_version:type_name -> nominal.spatial.v2.SpatialVersion
+	44, // 39: nominal.spatial.v2.UpdateSpatialVersionRequest.update_mask:type_name -> google.protobuf.FieldMask
+	7,  // 40: nominal.spatial.v2.UpdateSpatialVersionResponse.spatial_version:type_name -> nominal.spatial.v2.SpatialVersion
+	11, // 41: nominal.spatial.v2.SpatialService.GetSpatial:input_type -> nominal.spatial.v2.GetSpatialRequest
+	13, // 42: nominal.spatial.v2.SpatialService.BatchGetSpatials:input_type -> nominal.spatial.v2.BatchGetSpatialsRequest
+	15, // 43: nominal.spatial.v2.SpatialService.SearchSpatials:input_type -> nominal.spatial.v2.SearchSpatialsRequest
+	17, // 44: nominal.spatial.v2.SpatialService.CreateSpatial:input_type -> nominal.spatial.v2.CreateSpatialRequest
+	19, // 45: nominal.spatial.v2.SpatialService.UpdateSpatial:input_type -> nominal.spatial.v2.UpdateSpatialRequest
+	21, // 46: nominal.spatial.v2.SpatialService.ArchiveSpatial:input_type -> nominal.spatial.v2.ArchiveSpatialRequest
+	23, // 47: nominal.spatial.v2.SpatialService.UnarchiveSpatial:input_type -> nominal.spatial.v2.UnarchiveSpatialRequest
+	25, // 48: nominal.spatial.v2.SpatialVersionService.GetSpatialVersion:input_type -> nominal.spatial.v2.GetSpatialVersionRequest
+	27, // 49: nominal.spatial.v2.SpatialVersionService.BatchGetSpatialVersions:input_type -> nominal.spatial.v2.BatchGetSpatialVersionsRequest
+	29, // 50: nominal.spatial.v2.SpatialVersionService.ListSpatialVersions:input_type -> nominal.spatial.v2.ListSpatialVersionsRequest
+	31, // 51: nominal.spatial.v2.SpatialVersionService.CreateSpatialVersion:input_type -> nominal.spatial.v2.CreateSpatialVersionRequest
+	33, // 52: nominal.spatial.v2.SpatialVersionService.UpdateSpatialVersion:input_type -> nominal.spatial.v2.UpdateSpatialVersionRequest
+	35, // 53: nominal.spatial.v2.SpatialVersionService.ArchiveSpatialVersion:input_type -> nominal.spatial.v2.ArchiveSpatialVersionRequest
+	37, // 54: nominal.spatial.v2.SpatialVersionService.UnarchiveSpatialVersion:input_type -> nominal.spatial.v2.UnarchiveSpatialVersionRequest
+	12, // 55: nominal.spatial.v2.SpatialService.GetSpatial:output_type -> nominal.spatial.v2.GetSpatialResponse
+	14, // 56: nominal.spatial.v2.SpatialService.BatchGetSpatials:output_type -> nominal.spatial.v2.BatchGetSpatialsResponse
+	16, // 57: nominal.spatial.v2.SpatialService.SearchSpatials:output_type -> nominal.spatial.v2.SearchSpatialsResponse
+	18, // 58: nominal.spatial.v2.SpatialService.CreateSpatial:output_type -> nominal.spatial.v2.CreateSpatialResponse
+	20, // 59: nominal.spatial.v2.SpatialService.UpdateSpatial:output_type -> nominal.spatial.v2.UpdateSpatialResponse
+	22, // 60: nominal.spatial.v2.SpatialService.ArchiveSpatial:output_type -> nominal.spatial.v2.ArchiveSpatialResponse
+	24, // 61: nominal.spatial.v2.SpatialService.UnarchiveSpatial:output_type -> nominal.spatial.v2.UnarchiveSpatialResponse
+	26, // 62: nominal.spatial.v2.SpatialVersionService.GetSpatialVersion:output_type -> nominal.spatial.v2.GetSpatialVersionResponse
+	28, // 63: nominal.spatial.v2.SpatialVersionService.BatchGetSpatialVersions:output_type -> nominal.spatial.v2.BatchGetSpatialVersionsResponse
+	30, // 64: nominal.spatial.v2.SpatialVersionService.ListSpatialVersions:output_type -> nominal.spatial.v2.ListSpatialVersionsResponse
+	32, // 65: nominal.spatial.v2.SpatialVersionService.CreateSpatialVersion:output_type -> nominal.spatial.v2.CreateSpatialVersionResponse
+	34, // 66: nominal.spatial.v2.SpatialVersionService.UpdateSpatialVersion:output_type -> nominal.spatial.v2.UpdateSpatialVersionResponse
+	36, // 67: nominal.spatial.v2.SpatialVersionService.ArchiveSpatialVersion:output_type -> nominal.spatial.v2.ArchiveSpatialVersionResponse
+	38, // 68: nominal.spatial.v2.SpatialVersionService.UnarchiveSpatialVersion:output_type -> nominal.spatial.v2.UnarchiveSpatialVersionResponse
+	55, // [55:69] is the sub-list for method output_type
+	41, // [41:55] is the sub-list for method input_type
+	41, // [41:41] is the sub-list for extension type_name
+	41, // [41:41] is the sub-list for extension extendee
+	0,  // [0:41] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_spatial_v2_spatial_proto_init() }
@@ -1681,8 +2685,9 @@ func file_nominal_protos_spatial_v2_spatial_proto_init() {
 	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[1].OneofWrappers = []any{
 		(*SpatialTypeMetadata_PointCloud)(nil),
 	}
-	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[2].OneofWrappers = []any{}
-	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[5].OneofWrappers = []any{
+	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[3].OneofWrappers = []any{}
+	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[4].OneofWrappers = []any{}
+	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[7].OneofWrappers = []any{
 		(*SearchSpatialsQuery_SearchText)(nil),
 		(*SearchSpatialsQuery_Label)(nil),
 		(*SearchSpatialsQuery_Property)(nil),
@@ -1691,18 +2696,18 @@ func file_nominal_protos_spatial_v2_spatial_proto_init() {
 		(*SearchSpatialsQuery_WorkspaceRid)(nil),
 		(*SearchSpatialsQuery_SpatialType)(nil),
 	}
-	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[10].OneofWrappers = []any{}
-	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[11].OneofWrappers = []any{}
 	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[12].OneofWrappers = []any{}
+	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[13].OneofWrappers = []any{}
+	file_nominal_protos_spatial_v2_spatial_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_nominal_protos_spatial_v2_spatial_proto_rawDesc), len(file_nominal_protos_spatial_v2_spatial_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   21,
+			NumMessages:   37,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_nominal_protos_spatial_v2_spatial_proto_goTypes,
 		DependencyIndexes: file_nominal_protos_spatial_v2_spatial_proto_depIdxs,

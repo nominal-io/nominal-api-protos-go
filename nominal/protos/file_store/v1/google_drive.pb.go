@@ -30,10 +30,14 @@ type GoogleDriveVirtualDriveConnectionDetails struct {
 	// This cannot be modified after creating a drive. Attempting to do so will
 	// result in the request being rejected.
 	FolderId string `protobuf:"bytes,1,opt,name=folder_id,json=folderId,proto3" json:"folder_id,omitempty"`
-	// Secret holding the Google service-account JSON used to read the folder (scoped drive.readonly).
+	// Secret holding the Google service-account JSON used to read the folder (scoped drive.readonly). Exactly one of
+	// this or workload_identity is set; empty means unset.
 	CredentialsSecretRid string `protobuf:"bytes,2,opt,name=credentials_secret_rid,json=credentialsSecretRid,proto3" json:"credentials_secret_rid,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// Reads the folder through workload identity federation, as the service account the folder is shared with. Fails
+	// with GCP_WORKLOAD_IDENTITY_NOT_CONFIGURED on a deployment without federation.
+	WorkloadIdentity *GcpWorkloadIdentityCredentials `protobuf:"bytes,3,opt,name=workload_identity,json=workloadIdentity,proto3" json:"workload_identity,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GoogleDriveVirtualDriveConnectionDetails) Reset() {
@@ -78,6 +82,13 @@ func (x *GoogleDriveVirtualDriveConnectionDetails) GetCredentialsSecretRid() str
 		return x.CredentialsSecretRid
 	}
 	return ""
+}
+
+func (x *GoogleDriveVirtualDriveConnectionDetails) GetWorkloadIdentity() *GcpWorkloadIdentityCredentials {
+	if x != nil {
+		return x.WorkloadIdentity
+	}
+	return nil
 }
 
 type GoogleDriveFileIdentity struct {
@@ -200,11 +211,15 @@ var File_nominal_protos_file_store_v1_google_drive_proto protoreflect.FileDescri
 
 const file_nominal_protos_file_store_v1_google_drive_proto_rawDesc = "" +
 	"\n" +
-	"/nominal/protos/file_store/v1/google_drive.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xc9\x01\n" +
+	"/nominal/protos/file_store/v1/google_drive.proto\x12\x15nominal.file_store.v1\x1a\x1bbuf/validate/validate.proto\x1a8nominal/protos/file_store/v1/gcp_workload_identity.proto\x1a!nominal/protos/gen/v1/alias.proto\"\xe7\x05\n" +
 	"(GoogleDriveVirtualDriveConnectionDetails\x12.\n" +
-	"\tfolder_id\x18\x01 \x01(\tB\x11\xbaH\x0er\f\x10\x01\x18\xff\x012\x05^\\S+$R\bfolderId\x12m\n" +
-	"\x16credentials_secret_rid\x18\x02 \x01(\tB7\xbaH\x0er\f\x10\x01\x18\x80\x042\x05^\\S+$\x9a\xb2\x1a\"\n" +
-	" io.nominal.secrets.api.SecretRidR\x14credentialsSecretRid\"s\n" +
+	"\tfolder_id\x18\x01 \x01(\tB\x11\xbaH\x0er\f\x10\x01\x18\xff\x012\x05^\\S+$R\bfolderId\x12k\n" +
+	"\x16credentials_secret_rid\x18\x02 \x01(\tB5\xbaH\fr\n" +
+	"\x18\x80\x042\x05^\\S*$\x9a\xb2\x1a\"\n" +
+	" io.nominal.secrets.api.SecretRidR\x14credentialsSecretRid\x12b\n" +
+	"\x11workload_identity\x18\x03 \x01(\v25.nominal.file_store.v1.GcpWorkloadIdentityCredentialsR\x10workloadIdentity:\xb9\x03\xbaH\xb5\x03\x1a\xbf\x01\n" +
+	"1google_drive_virtual_drive.exactly_one_credential\x12Fexactly one of credentials_secret_rid or workload_identity must be set\x1aB(this.credentials_secret_rid != '') != has(this.workload_identity)\x1a\xf0\x01\n" +
+	"Egoogle_drive_virtual_drive.workload_identity_requires_service_account\x12Tworkload_identity.service_account_email is required for a Google Drive virtual drive\x1aQ!has(this.workload_identity) || has(this.workload_identity.service_account_email)\"s\n" +
 	"\x17GoogleDriveFileIdentity\x12?\n" +
 	"\tdrive_rid\x18\x01 \x01(\tB\"\x9a\xb2\x1a\x1e\n" +
 	"\x1cio.nominal.api.rids.DriveRidR\bdriveRid\x12\x17\n" +
@@ -234,13 +249,15 @@ var file_nominal_protos_file_store_v1_google_drive_proto_goTypes = []any{
 	(*GoogleDriveVirtualDriveConnectionDetails)(nil), // 0: nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetails
 	(*GoogleDriveFileIdentity)(nil),                  // 1: nominal.file_store.v1.GoogleDriveFileIdentity
 	(*GoogleDriveFileRevisionRef)(nil),               // 2: nominal.file_store.v1.GoogleDriveFileRevisionRef
+	(*GcpWorkloadIdentityCredentials)(nil),           // 3: nominal.file_store.v1.GcpWorkloadIdentityCredentials
 }
 var file_nominal_protos_file_store_v1_google_drive_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: nominal.file_store.v1.GoogleDriveVirtualDriveConnectionDetails.workload_identity:type_name -> nominal.file_store.v1.GcpWorkloadIdentityCredentials
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_nominal_protos_file_store_v1_google_drive_proto_init() }
@@ -248,6 +265,7 @@ func file_nominal_protos_file_store_v1_google_drive_proto_init() {
 	if File_nominal_protos_file_store_v1_google_drive_proto != nil {
 		return
 	}
+	file_nominal_protos_file_store_v1_gcp_workload_identity_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
